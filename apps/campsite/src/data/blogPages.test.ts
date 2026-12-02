@@ -25,9 +25,8 @@ describe("resolveBlogPage", () => {
     expect(page).toEqual({ kind: "post", post });
   });
 
-  it("finds a project and a tool", () => {
+  it("finds a project", () => {
     expect(resolveBlogPage({ kind: "project", slug: "catmaps" })?.kind).toBe("project");
-    expect(resolveBlogPage({ kind: "tool", slug: "mynoise" })?.kind).toBe("tool");
   });
 
   it("resolves a tag to every post carrying it", () => {
@@ -61,7 +60,6 @@ describe("resolveBlogPage", () => {
   it("returns null when the slug names nothing", () => {
     expect(resolveBlogPage({ kind: "post", slug: "never-written" })).toBeNull();
     expect(resolveBlogPage({ kind: "project", slug: "never-built" })).toBeNull();
-    expect(resolveBlogPage({ kind: "tool", slug: "never-used" })).toBeNull();
   });
 });
 
@@ -105,7 +103,6 @@ describe("pathForLegacySlug", () => {
   it("sends a flat slug to whichever directory now holds it", () => {
     // projects.ts still publishes this link, so it has to keep resolving.
     expect(pathForLegacySlug("photobroom")).toBe("/blog/projects/photobroom.html");
-    expect(pathForLegacySlug("mynoise")).toBe("/blog/tools/mynoise.html");
     expect(pathForLegacySlug(slugify(posts[0].title))).toBe(
       `/blog/posts/${slugify(posts[0].title)}.html`,
     );

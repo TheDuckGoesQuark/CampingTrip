@@ -123,6 +123,13 @@
   border-bottom: 0;
 }
 
+/* Pixel art at its native size: smoothing or scaling it would blur the grid. */
+.blog-prose .pixel-mark {
+  display: block;
+  margin: 0 0 var(--space-m);
+  image-rendering: pixelated;
+}
+
 .blog-prose .run-strip {
   margin: var(--space-l) 0;
 }

@@ -3,9 +3,9 @@
  * strings are visible design: a trailing `.html` and a directory per kind are
  * the point, not an implementation detail.
  *
- * Namespacing by kind also removes a real hazard — posts, projects and tools
- * used to share one flat slug namespace, where a post and a project with the
- * same title silently resolved to whichever list was searched first.
+ * Namespacing by kind also removes a real hazard: in one flat slug namespace a
+ * post and a project with the same title silently resolve to whichever list is
+ * searched first.
  */
 const ROOT = "/blog";
 
@@ -18,7 +18,6 @@ export const blogPaths = {
   post: (slug: string) => `${ROOT}/posts/${encodeURIComponent(slug)}.html`,
   tag: (tag: string) => `${ROOT}/tags/${encodeURIComponent(tag)}.html`,
   project: (slug: string) => `${ROOT}/projects/${encodeURIComponent(slug)}.html`,
-  tool: (slug: string) => `${ROOT}/tools/${encodeURIComponent(slug)}.html`,
   /** The CV. There is one, so it is a file beside `index.html`, not a directory. */
   cv: `${ROOT}/cv.html`,
   /**
@@ -66,7 +65,6 @@ export type BlogRef =
   | { kind: "post"; slug: string }
   | { kind: "tag"; tag: string }
   | { kind: "project"; slug: string }
-  | { kind: "tool"; slug: string }
   | { kind: "cv" }
   | { kind: "cvCondensed" }
   | { kind: "desk"; slug: string }
@@ -90,7 +88,6 @@ const DIRECTORIES: Record<string, (slug: string) => BlogRef> = {
   posts: (slug) => (slug === "index" ? { kind: "archive" } : { kind: "post", slug }),
   tags: (slug) => ({ kind: "tag", tag: slug }),
   projects: (slug) => ({ kind: "project", slug }),
-  tools: (slug) => ({ kind: "tool", slug }),
   desk: (slug) => ({ kind: "desk", slug }),
   subscribe: (name) => (name === "index" ? { kind: "subscribe" } : { kind: "notice", name }),
   newsletter: (slug) => (slug === "index" ? { kind: "issues" } : { kind: "issue", slug }),
@@ -146,8 +143,6 @@ export function blogPathFor(ref: BlogRef): string {
       return blogPaths.tag(ref.tag);
     case "project":
       return blogPaths.project(ref.slug);
-    case "tool":
-      return blogPaths.tool(ref.slug);
     case "cv":
       return blogPaths.cv;
     case "cvCondensed":

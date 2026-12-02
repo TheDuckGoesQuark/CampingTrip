@@ -2,7 +2,6 @@ import { Card, Icon, Link, Tag, Text, Tile } from "@jordanscamp/ds";
 import { Link as RouterLink } from "react-router-dom";
 
 import { bookmarks } from "../../data/bookmarks";
-import { slugify } from "../../data/slug";
 import { personalWork, professionalWork, type WorkItem } from "../../data/work";
 import { useDocumentId } from "../../prerender/renderTarget";
 import { blogPaths } from "../../routing/blogPaths";
@@ -11,6 +10,7 @@ import type { Bookmark } from "../../types/project";
 import { asset } from "../../utils/assetPath";
 import { CONTACT_ID } from "./ContactFooter";
 import FeedPanel from "./FeedPanel";
+import { offsiteLinkProps } from "./offsiteLink";
 
 import shared from "./blog.module.css";
 import styles from "./HomePage.module.css";
@@ -116,7 +116,7 @@ export default function HomePage() {
           </Text>
           <ul className={styles.toolGrid}>
             {bookmarks.map((bookmark) => (
-              <ToolCard key={bookmark.title} bookmark={bookmark} />
+              <ToolCard key={bookmark.label} bookmark={bookmark} />
             ))}
           </ul>
         </section>
@@ -248,22 +248,24 @@ function WorkRow({ item }: { item: WorkItem }) {
 }
 
 function ToolCard({ bookmark }: { bookmark: Bookmark }) {
+  const { link, hint } = bookmark;
+  const anchor = link.startsWith("/") ? (
+    <RouterLink to={link} title={hint} />
+  ) : (
+    <a href={link} title={hint} {...offsiteLinkProps(link)} />
+  );
   return (
     <li>
-      <Card
-        render={<RouterLink to={blogPaths.tool(slugify(bookmark.title))} />}
-        tone="sunken"
-        padding="sm"
-      >
+      <Card render={anchor} tone="sunken" padding="sm">
         <div className={styles.toolCard}>
           <Tile
-            label={bookmark.title}
+            label={bookmark.label}
             color={bookmark.color}
             size="sm"
             icon={asset(bookmark.icon)}
           />
           <Text variant="body-sm" as="span">
-            <strong>{bookmark.title}</strong>
+            <strong>{bookmark.label}</strong>
           </Text>
         </div>
       </Card>
