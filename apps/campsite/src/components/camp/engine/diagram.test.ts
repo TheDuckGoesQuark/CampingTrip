@@ -22,6 +22,15 @@ describe("a machine's diagram", () => {
     );
   });
 
+  it("draws both ways out of a state that two guarded edges leave", () => {
+    expect(diagramOf("berries")).toContain(
+      [
+        "  gooseBerries --> gooseByFire: the fire is burning and fish are running in the wide river",
+        "  gooseBerries --> chased: the fire is burning",
+      ].join("\n"),
+    );
+  });
+
   it("marks a fallback edge as otherwise", () => {
     expect(diagramOf("moka")).toContain("  fresh --> stale: otherwise");
     expect(diagramOf("shovel")).toContain("  bowl --> pond\n");

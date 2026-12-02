@@ -58,6 +58,7 @@ export const LEVELS = {
     shrivelled: 1,
     goose: 2,
     gooseBerries: 3,
+    chased: 3,
     gooseByFire: 4,
   },
   lights: {
@@ -115,7 +116,7 @@ const MISHAPS: { readonly [I in Item]: readonly StateOf<I>[] } = {
   axe: ["idle"],
   shovel: ["strandedStream", "strandedWide"],
   matches: ["spent"],
-  berries: ["shrivelled"],
+  berries: ["shrivelled", "chased"],
   lights: ["dormant", "alone", "burnt"],
   moka: ["scorched", "stale"],
   guitar: ["sad", "burnt"],
@@ -161,6 +162,8 @@ export const guards = {
   foodReady: { label: "the food is ready", test: foodReady },
   pondOrMore: { label: "there is a pond", test: pondOrMore },
   noPond: { label: "there is no pond", test: (camp) => !pondOrMore(camp) },
+  // A river that cut the forest off has no fish, which is the only way the goose can miss them.
+  riverWide: { label: "fish are running in the wide river", test: is("shovel", "wide") },
   forestReachable: {
     label: "the forest can be reached",
     test: (camp) => !is("shovel", "strandedStream", "strandedWide")(camp),
@@ -243,7 +246,9 @@ export const MACHINES: { readonly [I in Item]: Machine<I> } = {
       { from: "out", to: "goose", when: [g.pondOrMore] },
       { from: "out", to: "shrivelled" },
       { from: "goose", to: "gooseBerries" },
-      { from: "gooseBerries", to: "gooseByFire", when: [g.fireBurning] },
+      // The cat comes with the fire, and only a fish from the river keeps it off the goose.
+      { from: "gooseBerries", to: "gooseByFire", when: [g.fireBurning, g.riverWide] },
+      { from: "gooseBerries", to: "chased", when: [g.fireBurning] },
     ],
   },
   lights: {
