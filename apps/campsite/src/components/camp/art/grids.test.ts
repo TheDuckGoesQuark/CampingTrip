@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import * as berries from "./berries";
 import * as campfire from "./campfire";
+import * as cards from "./cards";
 import * as cat from "./cat";
 import * as cookingPot from "./cookingPot";
+import * as emotes from "./emotes";
 import * as fairyLights from "./fairyLights";
+import * as firePit from "./firePit";
+import * as fish from "./fish";
 import * as forest from "./forest";
 import * as goose from "./goose";
 import * as ground from "./ground";
@@ -24,9 +28,13 @@ import * as wood from "./wood";
 const modules: Record<string, Record<string, PixelGrid>> = {
   berries,
   campfire,
+  cards,
   cat,
   cookingPot,
+  emotes,
   fairyLights,
+  firePit,
+  fish,
   forest,
   goose,
   ground,
@@ -57,5 +65,12 @@ describe.each(grids)("%s", (_name, grid) => {
   it("uses only palette keys", () => {
     const unknown = [...new Set(grid.join(""))].filter((key) => !allowed.has(key));
     expect(unknown).toEqual([]);
+  });
+});
+
+describe("the cards", () => {
+  it("are all one size", () => {
+    const sizes = Object.values(cards).map((grid) => `${grid[0].length}x${grid.length}`);
+    expect(new Set(sizes).size).toBe(1);
   });
 });
