@@ -6,6 +6,27 @@ All planned and deferred work, organised by priority.
 
 ## Next Up
 
+### Blog: the camp game in the GROW post
+
+An order puzzle on a campsite, played inline in the GROW post. Eight buttons
+(tent, axe, shovel, matches, berries, fairy lights, moka pot, guitar), each
+pressed once, and one order takes everything to its top level. The rules are in
+`components/camp/engine/rules.ts`; `rules.test.ts` proves the single best order.
+
+Still to build, in order:
+
+- Art, second pass: every level of every item, walk frames for whoever
+  travels, and the friend and crowd cut from the guest sheet. The first pass of
+  pixel grids is in `components/camp/art`.
+- The scene: a canvas at a whole-number scale, real buttons under it, each
+  turn's outcome announced as a sentence, the level tally and named endings,
+  with found endings kept in the browser.
+- Sound, synthesised in the style of `src/audio/soundEffects.ts`, on the
+  site's mute switch, with a slot for a recorded guitar part.
+
+Before it ships, Jordan asks each person whose sprite appears. The crowd is a
+list, so anyone who declines is one line removed.
+
 ### Contact — nothing limits how often one sender may post
 
 `/api/contact` is public and unauthenticated, and the only ceiling anywhere is
