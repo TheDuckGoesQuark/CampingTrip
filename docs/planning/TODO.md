@@ -13,21 +13,26 @@ An order puzzle on a campsite, played inline in the GROW post. Eight buttons
 pressed once, and one order takes everything to its top level. The rules are in
 `components/camp/engine/rules.ts`; `rules.test.ts` proves the single best order.
 
-The scene is playable in the post: `components/camp/CampGame.tsx`, with what
-is drawn decided in `components/camp/scene` and every sentence a reader sees in
-`components/camp/strings.ts`.
+The scene is playable in the post: `components/camp/CampGame.tsx`. Each
+transition plays a scripted cinematic from `components/camp/scene/cinematics`
+(its README has the step vocabulary and the preview command), and a turn's
+beats run side by side where they share no actor. The sentences a screen
+reader hears are in `components/camp/strings.ts`.
 
-Still to build, in order:
+Still to do, in order:
 
-- Art refinements: a stone ring for the camp circle (an earth patch stands in
-  for it), a seated or settled goose, the lone `tree` grid has no place in the
-  scene yet, and the wording in `strings.ts` is a first draft for Jordan to
-  rewrite.
+- Art the cinematics asked for and did not have: Jordan walking with the
+  guitar, a seated mug frame so coffee can be drunk sitting down, a pour frame,
+  a sad face, a big log lying by the pile until it becomes the bridge, a
+  settled goose, and a grill that reads as a grill. The bridge being laid, the
+  fish in the goose's beak and the friend's laugh and clap frames are the
+  weakest pictures in place.
+- Pacing: fetching a log takes several seconds on every turn after the first.
+- The wording in `strings.ts` is a first draft for Jordan to rewrite.
+- Not yet checked: a real screen reader, a browser other than Chromium, and
+  the dark colour scheme.
 - Sound, synthesised in the style of `src/audio/soundEffects.ts`, on the
   site's mute switch, with a slot for a recorded guitar part.
-
-Before it ships, Jordan asks each person whose sprite appears. The crowd is a
-list, so anyone who declines is one line removed.
 
 ### Contact — nothing limits how often one sender may post
 

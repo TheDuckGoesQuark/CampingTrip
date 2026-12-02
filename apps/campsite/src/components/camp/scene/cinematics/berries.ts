@@ -1,3 +1,236 @@
-import type { Cinematic } from "./steps";
+import { guards } from "../../engine/rules";
+import { type Point, SPOTS } from "../layout";
+import { dash, flicker, ripple, tossedIn } from "./moves";
+import {
+  animate,
+  arc,
+  carry,
+  type Cinematic,
+  emote,
+  enter,
+  exit,
+  express,
+  face,
+  hop,
+  lean,
+  par,
+  remove,
+  seq,
+  spawn,
+  type Pace,
+  type Step,
+  swap,
+  wait,
+  walk,
+} from "./steps";
 
-export const berries: readonly Cinematic<"berries">[] = [];
+/** Behind the fire, clear of its flames. */
+const ROUND_THE_BACK = { x: 104, y: 116 };
+/** Between the tent and the fire, where the way to a seat leaves the ring of stones alone. */
+const PAST_THE_FIRE = { x: 78, y: 122 };
+const BY_THE_BERRIES = { x: 138, y: 128 };
+const RIGHT_OF_THE_TENT = { x: 177, y: 112 };
+const AT_THE_RIVER = { x: 174, y: 67 };
+const WHERE_THE_FISH_JUMPS = { x: 148, y: 60 };
+const ROUND_THE_SEAT = { x: 160, y: 161 };
+const THROUGH_THE_CROWD = { x: 152, y: 150 };
+
+const laugh = (actor: string, ms: number): Step =>
+  seq(
+    ...Array.from({ length: Math.round(ms / 360) }, () =>
+      seq(express(actor, "laughA"), wait(180), express(actor, "laughB"), wait(180)),
+    ),
+    express(actor, null),
+  );
+
+const setOut = (carrying: boolean): Step =>
+  seq(
+    ...(carrying ? [carry("jordan", "punnet", "berries")] : []),
+    walk("jordan", PAST_THE_FIRE),
+    walk("jordan", ROUND_THE_BACK),
+    walk("jordan", BY_THE_BERRIES),
+    face("jordan", "right"),
+    animate("jordan", "crouchA", 450),
+    remove("punnet"),
+    swap(),
+    animate("jordan", "crouchA", 500),
+    express("jordan", "smile"),
+    par(hop("jordan", 320, 4), emote("jordan", "emoteHeart", 900)),
+    express("jordan", null),
+    walk("jordan", ROUND_THE_BACK),
+    walk("jordan", PAST_THE_FIRE),
+    walk("jordan", "home"),
+    wait(250),
+  );
+
+interface Errand {
+  /** The way from where the goose rests to the river, and the way back to where it will rest. */
+  readonly out: readonly Point[];
+  readonly back: readonly Point[];
+  /** Where the fish leaves its beak and where it lands, in front of the cat. */
+  readonly fish: { readonly from: Point; readonly to: Point };
+  /** How fast it goes out: it always hurries back. */
+  readonly pace?: Pace;
+}
+
+/** The goose fetches a fish from the river and lays it in front of the cat, which eats it. */
+const fishForTheCat = ({ out, back, fish, pace = "walk" }: Errand): Step =>
+  seq(
+    ...out.map((point) => walk("goose", point, { pace })),
+    walk("goose", AT_THE_RIVER, { pace }),
+    face("goose", "left"),
+    wait(250),
+    par(
+      flicker("leaping", ["fishJumpA", "fishJumpB", "fishJumpC"], WHERE_THE_FISH_JUMPS, 540, {
+        frameMs: 180,
+      }),
+      seq(wait(300), animate("goose", "gooseCatchA", 240)),
+    ),
+    par(animate("goose", "gooseCatchB", 300), ripple({ x: 160, y: 62 }, "ripple", true)),
+    swap(),
+    par(
+      animate("goose", "gooseCatchC", 700),
+      seq(wait(150), express("jordan", "surprised"), emote("jordan", "emoteExclaim", 700)),
+    ),
+    express("jordan", "smile"),
+    carry("goose", "fish", "fishGround", { inFrame: true }),
+    ...back.map((point) => walk("goose", point, { pace: "hurry" })),
+    walk("goose", "home", { pace: "hurry" }),
+    face("goose", "left"),
+    remove("fish"),
+    spawn("fishDown", "fishGround", fish.from),
+    par(lean("goose", 300, -2), arc("fishDown", fish.to, { ms: 300, height: 5 })),
+    animate("cat", "sit", 350),
+    par(animate("cat", "greet", 600, { frameMs: 300 }), emote("cat", "emoteExclaim", 600)),
+    par(
+      animate("cat", "eat", 1500, { frameMs: 250 }),
+      seq(wait(1000), remove("fishDown")),
+      seq(wait(300), express("friend", "smile")),
+    ),
+    par(
+      animate("cat", "sit", 900),
+      emote("cat", "emoteHeart", 900),
+      animate("goose", "dance", 900, { frameMs: 150 }),
+      seq(wait(200), emote("jordan", "emoteHeart", 700)),
+    ),
+    express("jordan", null),
+    express("friend", null),
+    wait(300),
+  );
+
+export const berries: readonly Cinematic<"berries">[] = [
+  {
+    item: "berries",
+    to: "waiting",
+    script: tossedIn("berries", SPOTS.berries, { x: 168, y: 204 }),
+  },
+  {
+    item: "berries",
+    to: "out",
+    when: ({ before }) => before.items.berries === "waiting",
+    script: setOut(false),
+  },
+  { item: "berries", to: "out", script: setOut(true) },
+  {
+    item: "berries",
+    to: "shrivelled",
+    script: seq(
+      wait(300),
+      swap(),
+      wait(500),
+      emote("jordan", "emoteEllipsisC", 900),
+      emote("jordan", "emoteSweat", 900),
+      wait(250),
+    ),
+  },
+  {
+    item: "berries",
+    to: "goose",
+    script: seq(
+      swap(),
+      enter("goose", "offstage"),
+      par(
+        walk("goose", "home", { pace: "stroll" }),
+        seq(
+          wait(900),
+          par(
+            animate("jordan", "startled", 800),
+            hop("jordan", 300, 4),
+            seq(express("jordan", "surprised"), emote("jordan", "emoteExclaim", 900)),
+          ),
+        ),
+      ),
+      wait(200),
+      animate("goose", "look", 700),
+      par(emote("goose", "emoteEllipsisC", 900), seq(wait(450), animate("goose", "look", 450))),
+      emote("jordan", "emoteQuestion", 800),
+      express("jordan", null),
+      wait(250),
+    ),
+  },
+  {
+    item: "berries",
+    to: "gooseBerries",
+    script: seq(
+      par(lean("goose", 300, -3), animate("goose", "gooseCatchA", 300)),
+      swap(),
+      par(lean("goose", 300, -3), animate("goose", "gooseCatchA", 150)),
+      wait(250),
+      par(
+        seq(
+          walk("goose", { x: 150, y: 131 }, { pace: "stroll" }),
+          hop("goose", 260, 3),
+          hop("goose", 260, 3),
+          walk("goose", "home", { pace: "stroll" }),
+        ),
+        seq(wait(500), par(laugh("jordan", 1440), emote("jordan", "emoteLaughA", 1300))),
+      ),
+      wait(250),
+    ),
+  },
+  {
+    item: "berries",
+    to: "gooseByFire",
+    when: ({ before }) => guards.crowdHere.test(before),
+    script: fishForTheCat({
+      out: [THROUGH_THE_CROWD, RIGHT_OF_THE_TENT],
+      back: [RIGHT_OF_THE_TENT, THROUGH_THE_CROWD],
+      fish: { from: { x: 114, y: 158 }, to: { x: 103, y: 150 } },
+      pace: "hurry",
+    }),
+  },
+  {
+    item: "berries",
+    to: "gooseByFire",
+    script: fishForTheCat({
+      out: [RIGHT_OF_THE_TENT],
+      back: [RIGHT_OF_THE_TENT, ROUND_THE_SEAT],
+      fish: { from: { x: 114, y: 163 }, to: { x: 110, y: 163 } },
+    }),
+  },
+  {
+    item: "berries",
+    to: "chased",
+    script: seq(
+      face("cat", "right"),
+      par(
+        animate("cat", "alarmed", 900, { frameMs: 180 }),
+        emote("cat", "emoteExclaim", 800),
+        seq(wait(400), animate("goose", "honk", 500, { frameMs: 170 })),
+      ),
+      par(
+        seq(dash("goose", "offstage", 800, "flee"), exit("goose")),
+        seq(dash("cat", ROUND_THE_SEAT, 750, "run"), dash("cat", { x: 214, y: 132 }, 800, "run")),
+        seq(wait(300), express("jordan", "surprised"), emote("jordan", "emoteExclaim", 800)),
+      ),
+      swap(),
+      wait(500),
+      par(
+        seq(walk("cat", ROUND_THE_SEAT, { pace: "hurry" }), walk("cat", "home", { pace: "hurry" })),
+        seq(wait(600), par(laugh("jordan", 1440), emote("jordan", "emoteLaughA", 1300))),
+      ),
+      par(animate("cat", "greet", 1000, { frameMs: 250 }), emote("cat", "emoteSparkleA", 900)),
+      wait(300),
+    ),
+  },
+];

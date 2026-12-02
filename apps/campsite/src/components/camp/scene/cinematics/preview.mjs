@@ -18,7 +18,7 @@ const { values, positionals } = parseArgs({
 const [order] = positionals;
 if (!order) {
   console.error(
-    "usage: preview.mjs <presses,comma,separated> [--beat N] [--every MS] [--out FILE]",
+    "usage: preview.mjs <presses,comma,separated> [--beat N|all] [--every MS] [--out FILE]",
   );
   process.exit(1);
 }

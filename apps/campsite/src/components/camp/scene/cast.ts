@@ -30,6 +30,13 @@ export interface Cell {
   readonly head: Point;
 }
 
+/** A bout of an idle animation every so often: `for` milliseconds of every `every`. */
+export interface Rhythm {
+  readonly every: number;
+  readonly for: number;
+  readonly frameMs?: number;
+}
+
 export interface Member {
   readonly id: ActorId;
   /** Where it rests: the middle of its feet. */
@@ -39,6 +46,10 @@ export interface Member {
   readonly rest: Look;
   /** The animation it loops while it rests, if it does more than hold `rest`. */
   readonly idle?: string;
+  /** When `idle` plays in bouts and not all the time. */
+  readonly rhythm?: Rhythm;
+  /** The face it wears while it rests, and the share of the time it wears it. */
+  readonly mood?: { readonly face: string; readonly share: number };
   /** Its named animations, each a list of frame names: a person's frames, or an animal's grids. */
   readonly animations: Readonly<Record<string, readonly string[]>>;
   readonly row?: number;
@@ -145,6 +156,30 @@ function playing(member: Member): Member {
   return rest ? { ...member, rest, idle } : member;
 }
 
+/** Standing with what the row's mug frame holds, where the art has one. */
+function withMug(member: Member): Member {
+  const [rest] = looksOf(member, "mug");
+  return rest ? { ...member, rest } : member;
+}
+
+// The cat and its friend share a rhythm, so her hand and its purr keep time.
+const STROKING: Rhythm = { every: 6400, for: 4600, frameMs: 420 };
+const SIPPING: Rhythm = { every: 5600, for: 800 };
+const DANCING: Rhythm = { every: 7000, for: 2600, frameMs: 200 };
+const SMILING = { face: "smile", share: 1 };
+const SMILING_ON_AND_OFF = { face: "smile", share: 0.6 };
+
+/** The friend on her feet with a mug, as the gathering has her. */
+function sipping(member: Member): Member {
+  const [rest] = looksOf(member, "mugA");
+  return rest ? { ...member, rest, idle: "mugB", rhythm: SIPPING } : member;
+}
+
+function stroking(member: Member): Member {
+  const [rest] = looksOf(member, "strokeSeatedA");
+  return rest ? { ...member, rest, idle: "strokeSeated", rhythm: STROKING } : member;
+}
+
 export function holdsGuitar(look: Look): boolean {
   return "frame" in look && look.frame.startsWith("guitar");
 }
@@ -154,29 +189,32 @@ export function castOf(camp: Camp): Member[] {
   const { items } = camp;
   const cast: Member[] = [];
   const burning = guards.fireBurning.test(camp);
+  const gathered = guards.crowdHere.test(camp);
 
   if (items.tent !== "unplaced") {
     const jordan = burning
       ? person("jordan", PERSON_ROWS.jordan, SEATS.left[0], "right", true)
       : person("jordan", PERSON_ROWS.jordan, HOMES.jordan, "right");
-    cast.push(guards.guitarPlayed.test(camp) ? playing(jordan) : jordan);
+    const player = guards.guitarPlayed.test(camp) ? playing(jordan) : jordan;
+    cast.push(gathered ? { ...player, mood: SMILING } : player);
   }
   if (guards.friendHere.test(camp)) {
-    cast.push(
-      burning
-        ? person("friend", PERSON_ROWS.friend, SEATS.right[0], "left", true)
-        : person("friend", PERSON_ROWS.friend, HOMES.friend, "left"),
-    );
+    const standing = person("friend", PERSON_ROWS.friend, HOMES.friendStanding, "left");
+    if (gathered) cast.push({ ...sipping(standing), mood: SMILING });
+    else if (burning) cast.push(person("friend", PERSON_ROWS.friend, SEATS.right[0], "left", true));
+    else cast.push(person("friend", PERSON_ROWS.friend, HOMES.friend, "left"));
   }
   if (burning) {
-    const asleep = guards.night.test(camp);
+    // Nobody sleeps through the gathering: the cat sits up by its friend to be stroked.
+    const asleep = guards.night.test(camp) && !gathered;
     cast.push({
       id: "cat",
-      at: HOMES.cat,
-      facing: "right",
+      at: gathered ? HOMES.catStroked : HOMES.cat,
+      facing: gathered ? "left" : "right",
       seated: false,
       rest: { grid: asleep ? "catAsleep" : "catSitting" },
-      idle: asleep ? "sleep" : undefined,
+      idle: gathered ? "stroked" : asleep ? "sleep" : undefined,
+      rhythm: gathered ? STROKING : undefined,
       animations: {
         walk: ["catWalkA", "catWalkB"],
         run: ["catRunA", "catRunB"],
@@ -196,10 +234,13 @@ export function castOf(camp: Camp): Member[] {
     const fed = items.berries !== "goose";
     cast.push({
       id: "goose",
-      at: items.berries === "gooseByFire" ? HOMES.gooseByFire : HOMES.goose,
+      // The music brings it to the fire, fish or no fish.
+      at: gathered || items.berries === "gooseByFire" ? HOMES.gooseByFire : HOMES.goose,
       facing: "left",
       seated: false,
       rest: { grid: fed ? "gooseBerries" : "goose" },
+      idle: gathered ? "dance" : undefined,
+      rhythm: gathered ? DANCING : undefined,
       animations: {
         walk: fed ? ["gooseBerriesWalkA", "gooseBerriesWalkB"] : ["gooseWalkA", "gooseWalkB"],
         carry: ["gooseFishWalkA", "gooseFishWalkB"],
@@ -215,7 +256,11 @@ export function castOf(camp: Camp): Member[] {
     CROWD.forEach((member, index) => {
       const facing = member.x > SCENE.width / 2 ? "left" : "right";
       const at = { x: member.x, y: member.y };
-      cast.push(person(CROWD_IDS[index], member.row, at, facing, member.seated ?? false));
+      const id = CROWD_IDS[index];
+      const resting = person(id, member.row, at, facing, member.seated ?? false);
+      const posed =
+        id === "catFriend" ? stroking(resting) : member.mug ? withMug(resting) : resting;
+      cast.push({ ...posed, mood: SMILING_ON_AND_OFF });
     });
   }
   return cast;

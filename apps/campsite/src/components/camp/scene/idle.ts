@@ -20,6 +20,8 @@ const FISH_REACH = 8;
 const LOOK_EVERY_MS = 3700;
 const LOOK_FOR_MS = 600;
 const BREATH_MS = 1100;
+const MOOD_EVERY_MS = 6800;
+const MOOD_SPREAD_MS = 4100;
 const JUMP = ["fishJumpA", "fishJumpB", "fishJumpC", "fishJumpD"] as const;
 const SPLASH = ["splashRingA", "splashRingB"] as const;
 /** Either side of the bridge, clear of it. */
@@ -44,12 +46,28 @@ export function blinks(id: ActorId, clock: number): boolean {
   return (clock + ((seed * 104_729) % every)) % every < BLINK_FOR_MS;
 }
 
+/**
+ * The face a resting actor wears at this instant, if any: its mood comes and goes on a beat of its
+ * own, and it blinks in between.
+ */
+export function idleFace(member: Member, clock: number): string | undefined {
+  const { mood, id } = member;
+  if (mood) {
+    const seed = hash(id);
+    const every = MOOD_EVERY_MS + ((seed * 7919) % MOOD_SPREAD_MS);
+    if ((clock + ((seed * 104_729) % every)) % every < every * mood.share) return mood.face;
+  }
+  return blinks(id, clock) ? "blink" : undefined;
+}
+
 /** A resting actor's look at this instant: whatever it does while nothing is happening. */
 export function idleLook(member: Member, clock: number): Look {
   const loop = member.idle ? looksOf(member, member.idle) : [];
-  if (loop.length > 0) {
-    const pace = member.id === "cat" ? BREATH_MS : FRAME_MS;
-    return loop[Math.floor(clock / pace) % loop.length];
+  const { rhythm } = member;
+  const since = rhythm ? clock % rhythm.every : clock;
+  if (loop.length > 0 && (!rhythm || since < rhythm.for)) {
+    const pace = rhythm?.frameMs ?? (member.id === "cat" ? BREATH_MS : FRAME_MS);
+    return loop[Math.floor(since / pace) % loop.length];
   }
   if (!("grid" in member.rest)) return member.rest;
   if (member.rest.grid === "goose") {

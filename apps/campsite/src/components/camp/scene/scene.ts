@@ -8,10 +8,12 @@ import {
   PERSON_CELL,
   PERSON_ROWS,
 } from "../art/people";
-import { type Camp, guards, logsOf, type StateOf } from "../engine/rules";
-import { castOf, cellOf, holdsGuitar } from "./cast";
+import { type Camp, guards, ITEMS, logsOf, type StateOf } from "../engine/rules";
+import { castOf, cellOf, holdsGuitar, type Look } from "./cast";
 import {
   type ActorPose,
+  type Claims,
+  claimsOf,
   type Compiled,
   type PropPose,
   restingPose,
@@ -19,7 +21,7 @@ import {
   stagingAt,
 } from "./cinematics/evaluate";
 import { type GridName, sizeOf } from "./grids";
-import { blinks, FRAME_MS, idleLook, leapOf } from "./idle";
+import { blinks, FRAME_MS, idleFace, idleLook, leapOf } from "./idle";
 import {
   BRIDGE_LIFT,
   CUPS,
@@ -227,7 +229,7 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
       op: { kind: "grid", id: "tent", grid: "tent", x: TENT_LEFT, y, flipped: true },
       depth: TENT_BASE,
     });
-    if (is(items.tent, "twoTents", "full")) {
+    if (is(items.tent, "twoTents", "full") || guards.friendHere.test(camp)) {
       out.push({
         op: { kind: "grid", id: "tentFriend", grid: "tentFriend", x: FRIEND_TENT_LEFT, y },
         depth: TENT_BASE,
@@ -279,7 +281,7 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   }
   if (items.lights === "alone") out.push(...lightsOn("tent", "fairyLightsLit", true));
   if (items.lights === "burnt") out.push(...lightsOn("tent", "fairyLightsBurnt", false));
-  if (items.lights === "held") out.push(...lightsOn("between", "fairyLightsUnlit", false));
+  if (items.lights === "held") out.push(stand("lights", "fairyLightsCoil", SPOTS.coil));
   if (is(items.lights, "strung", "everywhere")) {
     out.push(...lightsOn("between", "fairyLightsLit", true));
   }
@@ -352,7 +354,8 @@ function actorStanding(pose: ActorPose, clock: number, idle: boolean): Standing[
     const x = Math.round(feet.x - size.width / 2);
     const y = feet.y - PERSON_CELL.height - inset.y;
     top = feet.y - PERSON_CELL.height + cell.head.y;
-    const expression = pose.expression ?? (blinks(id, clock) ? "blink" : undefined);
+    const resting = idle ? idleFace(member, clock) : blinks(id, clock) ? "blink" : undefined;
+    const expression = pose.expression ?? resting;
     const head = { x: inset.x + cell.head.x, y: inset.y + cell.head.y };
     const face = faceOf(look.row, expression, head, { x, y, width: size.width }, flipped);
     out.push({
@@ -410,13 +413,14 @@ function castStanding(
   ];
 }
 
+/** One beat's say over a layer of the picture: what it hides, blinks, shows early and raises. */
 function staged<T extends { op: DrawOp }>(
   staging: Staging,
   shown: readonly T[],
-  before: readonly T[],
+  without: readonly T[],
   after: readonly T[],
 ): T[] {
-  const old = new Set(before.map((entry) => entry.op.id));
+  const old = new Set(without.map((entry) => entry.op.id));
   const kept = shown.filter(
     ({ op }) => !staging.hidden.has(op.id) && !(staging.blinkedOut && !old.has(op.id)),
   );
@@ -431,59 +435,129 @@ function staged<T extends { op: DrawOp }>(
 
 const wrap = (ops: readonly DrawOp[]) => ops.map((op) => ({ op }));
 
+function idleScene(camp: Camp, clock: number, frame: number): Scene {
+  const cast = castOf(camp).map(restingPose);
+  const standing = [...things(camp, frame, clock), ...castStanding(camp, cast, clock, true)];
+  return {
+    ops: [...ground(camp, frame), ...byDepth(standing)],
+    night: nightOf(camp),
+    glow: glowOf(camp),
+  };
+}
+
+interface Running {
+  readonly staging: Staging;
+  readonly claims: Claims;
+  /** The items its transition sets, and what they were. */
+  readonly sets: Partial<Camp["items"]>;
+  readonly reverts: Partial<Camp["items"]>;
+  readonly share: number;
+  readonly dusk: number;
+}
+
+function itemsOf({ before, after }: Compiled, camp: Camp): Partial<Camp["items"]> {
+  const changed = ITEMS.filter((item) => before.items[item] !== after.items[item]);
+  return Object.fromEntries(changed.map((item) => [item, camp.items[item]]));
+}
+
+function running({ cinematic, time }: Playing): Running {
+  const { before, after, duration } = cinematic;
+  return {
+    staging: stagingAt(cinematic, time),
+    claims: claimsOf(cinematic),
+    sets: itemsOf(cinematic, after),
+    reverts: itemsOf(cinematic, before),
+    share: duration === 0 ? 1 : time / duration,
+    dusk: nightOf(after) - nightOf(before),
+  };
+}
+
+const withItems = (camp: Camp, items: Partial<Camp["items"]>): Camp => ({
+  ...camp,
+  items: { ...camp.items, ...items },
+});
+
+const sameLook = (a: Look, b: Look | undefined) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A reaction laid over an actor someone else has the body of: it takes the body only if it is free. */
+function reacted(pose: ActorPose, reaction: ActorPose, owned: boolean): ActorPose {
+  const takesBody = !pose.acting && reaction.acting;
+  return {
+    ...pose,
+    look: takesBody ? reaction.look : pose.look,
+    acting: pose.acting || reaction.acting,
+    facing: owned ? pose.facing : reaction.facing,
+    nudge: { x: pose.nudge.x + reaction.nudge.x, y: pose.nudge.y + reaction.nudge.y },
+    expression: pose.expression ?? reaction.expression,
+    emote: pose.emote ?? reaction.emote,
+  };
+}
+
+/**
+ * The camp while cinematics play over it, any that are running at once claiming different
+ * actors. `base` is the camp with every finished transition in it and none of the playing ones.
+ */
+export function sceneOfBeats(base: Camp, clock: number, playing: readonly Playing[]): Scene {
+  const frame = Math.floor(clock / FRAME_MS) % 2;
+  const beats = playing.filter(({ cinematic, time }) => time < cinematic.duration).map(running);
+  const done = playing
+    .filter(({ cinematic, time }) => time >= cinematic.duration)
+    .reduce((camp, { cinematic }) => withItems(camp, itemsOf(cinematic, cinematic.after)), base);
+  if (beats.length === 0) return idleScene(done, clock, frame);
+
+  const shown = beats
+    .filter((beat) => beat.staging.swapped)
+    .reduce((camp, beat) => withItems(camp, beat.sets), done);
+
+  const resting = new Map(castOf(shown).map((member) => [member.id, restingPose(member)]));
+  const ids = new Set([
+    ...resting.keys(),
+    ...beats.flatMap((beat) => [...beat.claims.movers, ...beat.claims.reactors]),
+  ]);
+  const of = (beat: Running, id: string) => beat.staging.actors.find((pose) => pose.id === id);
+  const poses = [...ids].flatMap((id) => {
+    const owner = beats.find((beat) => beat.claims.movers.has(id));
+    const body = owner ? of(owner, id) : resting.get(id);
+    if (!body) return [];
+    return beats
+      .filter((beat) => beat.claims.reactors.has(id))
+      .flatMap((beat) => of(beat, id) ?? [])
+      .reduce((pose, reaction) => reacted(pose, reaction, owner !== undefined), body);
+  });
+  const cast = poses.flatMap((pose) =>
+    actorStanding(pose, clock, !pose.acting && sameLook(pose.look, resting.get(pose.id)?.look)),
+  );
+  const player = poses.find((pose) => pose.id === "jordan");
+  const tune = player && isGuitar(player) ? notes(shown, clock, player.at) : [];
+
+  const layer = <T extends { op: DrawOp }>(of: (camp: Camp) => T[]): T[] =>
+    beats.reduce(
+      (picture, beat) =>
+        staged(
+          beat.staging,
+          picture,
+          of(withItems(shown, beat.reverts)),
+          of(withItems(shown, beat.sets)),
+        ),
+      of(shown),
+    );
+
+  const standing = [
+    ...layer((camp) => things(camp, frame, clock)),
+    ...cast,
+    ...tune,
+    ...beats.flatMap((beat) => beat.staging.props.map(propStanding)),
+  ];
+  const floor = layer((camp) => wrap(ground(camp, frame))).map((entry) => entry.op);
+  const night = beats.reduce((sum, beat) => sum + beat.dusk * beat.share, nightOf(done));
+  return { ops: [...floor, ...byDepth(standing)], night, glow: glowOf(shown) };
+}
+
 /**
  * The camp as a list of things to draw at `clock`, which drives everything that idles. While
  * a cinematic plays, `camp` is the camp before its transition.
  */
 export function sceneOf(camp: Camp, clock: number, playing?: Playing): Scene {
-  const frame = Math.floor(clock / FRAME_MS) % 2;
-  if (!playing || playing.time >= playing.cinematic.duration) {
-    const settled = playing ? playing.cinematic.after : camp;
-    const cast = castOf(settled).map(restingPose);
-    const standing = [
-      ...things(settled, frame, clock),
-      ...castStanding(settled, cast, clock, true),
-    ];
-    return {
-      ops: [...ground(settled, frame), ...byDepth(standing)],
-      night: nightOf(settled),
-      glow: glowOf(settled),
-    };
-  }
-
-  const { cinematic, time } = playing;
-  const { before, after, duration } = cinematic;
-  const staging = stagingAt(cinematic, time);
-  const shown = staging.swapped ? after : before;
-  const idle = new Set(castOf(shown).map((member) => member.id));
-  const cast = staging.actors.flatMap((pose) =>
-    actorStanding(pose, clock, idle.has(pose.id) && pose.look === pose.member.rest),
-  );
-  const player = staging.actors.find((pose) => pose.id === "jordan");
-  const tune = player && isGuitar(player) ? notes(shown, clock, player.at) : [];
-
-  const standing = [
-    ...staged(
-      staging,
-      things(shown, frame, clock),
-      things(before, frame, clock),
-      things(after, frame, clock),
-    ),
-    ...cast,
-    ...tune,
-    ...staging.props.map(propStanding),
-  ];
-  const floor = staged(
-    staging,
-    wrap(ground(shown, frame)),
-    wrap(ground(before, frame)),
-    wrap(ground(after, frame)),
-  ).map((entry) => entry.op);
-
-  const share = duration === 0 ? 1 : time / duration;
-  return {
-    ops: [...floor, ...byDepth(standing)],
-    night: nightOf(before) + (nightOf(after) - nightOf(before)) * share,
-    glow: glowOf(shown),
-  };
+  if (!playing) return idleScene(camp, clock, Math.floor(clock / FRAME_MS) % 2);
+  return sceneOfBeats(playing.cinematic.before, clock, [playing]);
 }

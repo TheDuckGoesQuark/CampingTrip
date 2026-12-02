@@ -31,6 +31,8 @@ export interface ActorPose {
   readonly nudge: Point;
   readonly facing: Facing;
   readonly look: Look;
+  /** Whether a walk or an animation has its body at this instant. */
+  readonly acting: boolean;
   readonly seated: boolean;
   readonly expression: string | null;
   readonly emote: string | null;
@@ -202,6 +204,42 @@ export function compile(script: Step, before: Camp, after: Camp): Compiled {
   return { before, after, clips: ordered, duration };
 }
 
+const MOVES = new Set<Leaf["do"]>(["walk", "enter", "exit", "carry"]);
+
+/** What a cinematic lays claim to: two that share a claim cannot play at once. */
+export interface Claims {
+  /** Actors it walks, brings on or off, hands a prop, or leaves resting somewhere new. */
+  readonly movers: ReadonlySet<ActorId>;
+  /** Actors it only has react on the spot: turn, emote, hop, change face, play an animation. */
+  readonly reactors: ReadonlySet<ActorId>;
+  /** Scenery it hides, shows or raises by id. */
+  readonly scenery: ReadonlySet<string>;
+}
+
+const claimed = new WeakMap<Compiled, Claims>();
+
+export function claimsOf(compiled: Compiled): Claims {
+  const known = claimed.get(compiled) ?? claim(compiled);
+  claimed.set(compiled, known);
+  return known;
+}
+
+function claim(compiled: Compiled): Claims {
+  const movers = new Set<ActorId>();
+  const touched = new Set<ActorId>();
+  const scenery = new Set<string>();
+  for (const { step } of compiled.clips) {
+    if ("actor" in step) (MOVES.has(step.do) ? movers : touched).add(step.actor);
+    if ("id" in step) scenery.add(step.id);
+  }
+  for (const [id, { was, home }] of members(compiled.before, compiled.after)) {
+    const stays = was && home && sameSpot(was.at, home.at) && was.seated === home.seated;
+    if (!stays) movers.add(id);
+  }
+  const reactors = new Set([...touched].filter((id) => !movers.has(id)));
+  return { movers, reactors, scenery };
+}
+
 interface Acting {
   at: Point;
   facing: Facing;
@@ -220,6 +258,8 @@ interface Placed {
   lit: boolean;
   carrier: ActorId | null;
   inFrame: boolean;
+  /** The row it is sorted by when it is not the one it stands on. */
+  depth?: number;
 }
 
 const sameSpot = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
@@ -296,12 +336,12 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         state.at = lerp(from, to, share);
         state.onstage = true;
         const home = cast.get(step.actor)?.home;
+        if (to.x !== from.x) state.facing = to.x < from.x ? "left" : "right";
         if (!active) {
           if (home && sameSpot(to, home.at)) state.facing = home.facing;
           break;
         }
         state.busy = true;
-        if (to.x !== from.x) state.facing = to.x < from.x ? "left" : "right";
         const member = cast.get(step.actor)?.home ?? cast.get(step.actor)?.was;
         const carrying = [...placed.values()].some(
           (prop) => prop.carrier === step.actor && prop.inFrame,
@@ -382,6 +422,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
           lit: step.lit,
           carrier: null,
           inFrame: false,
+          depth: step.depth,
         });
         break;
       case "arc": {
@@ -422,6 +463,9 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const blinkedOut =
     swapped && blinks && sinceSwap < BLINK_FOR_MS && Math.floor(sinceSwap / BLINK_MS) % 2 === 1;
 
+  const inFrameHands = new Set(
+    [...placed.values()].flatMap((prop) => (prop.carrier && prop.inFrame ? [prop.carrier] : [])),
+  );
   const actors: ActorPose[] = [];
   for (const [id, { was, home }] of cast) {
     const resting = swapped ? home : was;
@@ -435,21 +479,28 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     if (!member) continue;
     const settled = !state.busy && sameSpot(state.at, member.at);
     const [standing] = member.row === undefined ? [] : looksOf(member, "stand");
+    const [holding] = inFrameHands.has(id) ? looksOf(member, "carry") : [];
+    const still = holding ?? (settled ? member.rest : (standing ?? member.rest));
     actors.push({
       id,
       member,
       at: state.at,
       nudge: state.nudge,
       facing: state.facing,
-      look: state.look ?? (settled ? member.rest : (standing ?? member.rest)),
-      seated: settled && member.seated,
+      look: state.look ?? still,
+      acting: state.busy,
+      seated: settled && !holding && member.seated,
       expression: state.expression,
       emote: state.emote,
     });
   }
 
   const poses = new Map(actors.map((pose) => [pose.id, pose]));
-  const drawn = [...placed].filter(([, prop]) => !(prop.carrier && prop.inFrame));
+  const inTheFrames = (prop: Placed) => {
+    const carrier = prop.inFrame && prop.carrier ? poses.get(prop.carrier) : undefined;
+    return carrier !== undefined && looksOf(carrier.member, "carry").length > 0;
+  };
+  const drawn = [...placed].filter(([, prop]) => !inTheFrames(prop));
   const props: PropPose[] = drawn.map(([id, prop]) => {
     const carrier = prop.carrier ? poses.get(prop.carrier) : undefined;
     if (!carrier) {
@@ -458,7 +509,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         sprite: prop.sprite,
         at: prop.at,
         lift: prop.lift,
-        depth: prop.at.y,
+        depth: prop.depth ?? prop.at.y,
         lit: prop.lit,
         flipped: false,
       };
@@ -487,6 +538,7 @@ export function restingPose(member: Member): ActorPose {
     nudge: { x: 0, y: 0 },
     facing: member.facing,
     look: member.rest,
+    acting: false,
     seated: member.seated,
     expression: null,
     emote: null,

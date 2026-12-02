@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { type Item, play } from "../../engine/rules";
 import { HOMES, SCENE, SPOTS } from "../layout";
-import { compile, looseEnds, stagingAt } from "./evaluate";
+import { claimsOf, compile, looseEnds, stagingAt } from "./evaluate";
 import {
   animate,
   arc,
@@ -100,6 +100,13 @@ describe("walking", () => {
     const back = seq(script, walk("jordan", "was", { ms: 1000 }));
     expect(poseOf(back, 500)?.facing).toBe("right");
     expect(poseOf(back, 2500)?.facing).toBe("left");
+  });
+
+  it("stays facing the way it went once it has arrived", () => {
+    const there = seq(walk("jordan", "byPile", { ms: 1000 }), wait(500));
+    expect(poseOf(there, 1200)?.facing).toBe("left");
+    const up = seq(there, walk("jordan", { x: 40, y: 100 }, { ms: 500 }), wait(200));
+    expect(poseOf(up, 2100)?.facing).toBe("left");
   });
 
   it("starts the second leg where the first ended", () => {
@@ -257,6 +264,26 @@ describe("props", () => {
     expect(propOf(script, 1050, "newLog")?.at).toEqual(SPOTS.forestPath);
   });
 
+  it("keeps a prop its frames draw in sight while the actor stands still with it", () => {
+    const script = seq(
+      carry("jordan", "newLog", "log", { inFrame: true }),
+      walk("jordan", "forestPath", { ms: 1000 }),
+      wait(600),
+      remove("newLog"),
+      wait(200),
+    );
+    expect(poseOf(script, 1300)).toMatchObject({ look: { frame: "carryLogA" }, acting: false });
+    expect(propOf(script, 1300, "newLog")).toBeUndefined();
+    expect(poseOf(script, 1700)?.look).toMatchObject({ frame: "standing" });
+  });
+
+  it("draws the prop in the hands of an actor with no carry frames, whatever it was told", () => {
+    const camp = play(BEST.slice(0, 3));
+    const script = seq(carry("cat", "fish", "fishGround", { inFrame: true }), wait(300));
+    const held = stagingAt(compile(script, camp, camp), 100).props;
+    expect(held.map((prop) => prop.id)).toEqual(["fish"]);
+  });
+
   it("drops a carried prop at the actor's feet, or at a place", () => {
     const held = seq(carry("jordan", "newLog", "log"), walk("jordan", "byPile"));
     const atFeet = seq(held, drop("newLog"), wait(100));
@@ -336,6 +363,39 @@ describe("the picture of the camp", () => {
   it("is the same staging for the same time, whenever it is asked", () => {
     const compiled = run(seq(walk("jordan", "forest"), swap(), walk("jordan", "home")));
     expect(stagingAt(compiled, 1234)).toEqual(stagingAt(compiled, 1234));
+  });
+});
+
+describe("claimsOf", () => {
+  it("claims whoever a script walks, brings on, takes off or hands a prop", () => {
+    const camp = play(BEST.slice(0, 6));
+    const script = seq(walk("jordan", "fire"), carry("friend", "coil", "fairyLightsCoil"));
+    expect([...claimsOf(compile(script, camp, camp)).movers].sort()).toEqual(["friend", "jordan"]);
+  });
+
+  it("leaves an actor who only reacts on the spot unclaimed", () => {
+    const camp = play(BEST.slice(0, 6));
+    const script = seq(
+      emote("jordan", "emoteHeart", 300),
+      hop("friend"),
+      animate("cat", "stretch", 300),
+      face("jordan", "left"),
+    );
+    const claims = claimsOf(compile(script, camp, camp));
+    expect([...claims.movers]).toEqual([]);
+    expect([...claims.reactors].sort()).toEqual(["cat", "friend", "jordan"]);
+  });
+
+  it("claims whoever the transition leaves resting somewhere new, scripted or not", () => {
+    const before = play(BEST.slice(0, 2));
+    const lit = play(BEST.slice(0, 3));
+    const claims = claimsOf(compile(seq(swap(), wait(100)), before, lit));
+    expect([...claims.movers].sort()).toEqual(["cat", "jordan"]);
+  });
+
+  it("claims the scenery a script hides, shows or raises", () => {
+    const claims = claimsOf(run(seq(hide("axe"), show("tent"), raise("pile0a", 100), swap())));
+    expect([...claims.scenery].sort()).toEqual(["axe", "pile0a", "tent"]);
   });
 });
 
