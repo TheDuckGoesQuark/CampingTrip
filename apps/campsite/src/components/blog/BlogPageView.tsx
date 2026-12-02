@@ -12,7 +12,6 @@ import PostPage from "./PostPage";
 import PrivacyPage from "./PrivacyPage";
 import ProjectPage from "./ProjectPage";
 import SubscribePage from "./SubscribePage";
-import ToolPage from "./ToolPage";
 
 import styles from "./BlogPageView.module.css";
 
@@ -44,8 +43,6 @@ function PageBody({ page }: { page: BrowserPage }) {
       return <PostPage post={page.post} />;
     case "project":
       return <ProjectPage project={page.project} />;
-    case "tool":
-      return <ToolPage bookmark={page.bookmark} />;
     case "cv":
       return <CvPage cv={page.cv} />;
     case "cvCondensed":

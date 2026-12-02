@@ -17,7 +17,6 @@ describe("blogPaths", () => {
     expect(blogPaths.post("mixing-drums")).toBe("/blog/posts/mixing-drums.html");
     expect(blogPaths.tag("music")).toBe("/blog/tags/music.html");
     expect(blogPaths.project("catmaps")).toBe("/blog/projects/catmaps.html");
-    expect(blogPaths.tool("mynoise")).toBe("/blog/tools/mynoise.html");
     expect(blogPaths.cv).toBe("/blog/cv.html");
   });
 
@@ -60,7 +59,6 @@ describe("parseBlogPath", () => {
       kind: "project",
       slug: "catmaps",
     });
-    expect(parseBlogPath("/blog/tools/mynoise.html")).toEqual({ kind: "tool", slug: "mynoise" });
     expect(parseBlogPath("/blog/desk/words-with-friends-txt")).toEqual({
       kind: "desk",
       slug: "words-with-friends-txt",
@@ -95,7 +93,6 @@ describe("parseBlogPath", () => {
       { kind: "post", slug: "mixing-drums" },
       { kind: "tag", tag: "music" },
       { kind: "project", slug: "catmaps" },
-      { kind: "tool", slug: "mynoise" },
       { kind: "cv" },
       { kind: "desk", slug: "words-with-friends-txt" },
       { kind: "about" },

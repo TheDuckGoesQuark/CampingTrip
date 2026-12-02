@@ -6,6 +6,36 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
+## Things I think are cool: a tile is an icon, a label and a link
+
+**Date**: 2026-12-02
+
+**What changed**: a `Bookmark` is `icon`, `label`, `link`, with an optional
+`hint` and `color`. The Eyezmaze tile opens the GROW post, which is published
+and carries the copy and logo of the page the tile used to open. The myNoise
+tile opens mynoise.net, with its blurb as the tile's tooltip. The `tool` page
+kind is gone: `ToolPage`, the `/blog/tools/` directory, its sitemap entries and
+its legacy-slug lookup.
+
+**Why**: the tool page was a blurb and a link on a page of its own, and the
+Eyezmaze one repeated the post's opening paragraph.
+
+**Decisions**:
+
+- Every tile shares one shape. Keeping a page for myNoise alone would have
+  made `link` either a URL or "has a page".
+- The Eyezmaze tile's link is derived from the post's title, so renaming the
+  post cannot strand it.
+- `/blog/tools/*.html` is left to drop out of the index. A static host has no
+  redirect to give it, and an unknown URL already answers with the landing page.
+- Two tests asserted on "some post is a draft". With every post published, the
+  feed and sitemap checks run over an empty list and the preview check is
+  skipped until a draft exists.
+
+**Deferred**: the post's bridge paragraph (see the "content to write" item in TODO).
+
+---
+
 ## A favicon, and a landing description in Jordan's words
 
 **Date**: 2026-11-24

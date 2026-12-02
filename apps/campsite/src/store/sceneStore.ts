@@ -43,7 +43,7 @@ export interface SceneState {
   browserPath: string | null;
   /**
    * Open tabs in the browser window, in tab order. Paths rather than slugs,
-   * because a tab can be a post, a tag, a project or a tool, and a path already
+   * because a tab can be a post, a tag or a project, and a path already
    * says which.
    */
   openBlogPaths: string[];
