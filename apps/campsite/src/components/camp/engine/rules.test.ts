@@ -1,6 +1,28 @@
 import { describe, expect, it } from "vitest";
 
-import { endingOf, isBest, ITEMS, MAX_LEVEL, play, type Ending, type Item } from "./rules";
+import {
+  apply,
+  emptyCamp,
+  endingOf,
+  grow,
+  guards,
+  isBest,
+  isFinished,
+  isMishap,
+  ITEMS,
+  levelOf,
+  LEVELS,
+  logsOf,
+  MACHINES,
+  MAX_LEVEL,
+  play,
+  press,
+  start,
+  type Camp,
+  type Ending,
+  type Item,
+  type Transition,
+} from "./rules";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
 
@@ -16,22 +38,82 @@ function* orders(items: readonly Item[]): Generator<Item[]> {
   }
 }
 
+const isStart = (transition: Transition) =>
+  transition.from === "unplaced" || transition.from === "waiting";
+
+const edgeKey = (item: Item, from: string, to: string) => `${item}: ${from} to ${to}`;
+
+const keyOf = (transition: Transition) =>
+  edgeKey(transition.item, isStart(transition) ? "start" : transition.from, transition.to);
+
+function everyOrder() {
+  const best: Item[][] = [];
+  const endings = new Map<Ending, number>();
+  const statesReached = new Set<string>();
+  const edgesTaken = new Set<string>();
+  const turnsChangingAnItemTwice: Item[][] = [];
+  const turnsNotStartingThePressedItem: Item[][] = [];
+
+  for (const order of orders(ITEMS)) {
+    let camp = emptyCamp;
+    for (const item of order) {
+      camp = press(camp, item);
+      const changed = camp.lastTurn.map((transition) => transition.item);
+      if (new Set(changed).size !== changed.length) turnsChangingAnItemTwice.push(order);
+      if (changed.filter((other) => other === item).length !== 1) {
+        turnsNotStartingThePressedItem.push(order);
+      }
+      for (const transition of camp.lastTurn) {
+        statesReached.add(`${transition.item}: ${transition.to}`);
+        edgesTaken.add(keyOf(transition));
+      }
+    }
+    if (isBest(camp)) best.push(order);
+    const ending = endingOf(camp);
+    endings.set(ending, (endings.get(ending) ?? 0) + 1);
+  }
+  return {
+    best,
+    endings,
+    statesReached,
+    edgesTaken,
+    turnsChangingAnItemTwice,
+    turnsNotStartingThePressedItem,
+  };
+}
+
+const all = everyOrder();
+
 describe("the best order", () => {
   it("takes every item to its top level", () => {
     const camp = play(BEST);
     for (const item of ITEMS) {
-      expect(camp.items[item], item).toEqual({ level: MAX_LEVEL[item] });
+      expect(levelOf(camp, item), item).toBe(MAX_LEVEL[item]);
+      expect(isMishap(camp, item), item).toBe(false);
     }
+    expect(camp.items).toEqual({
+      tent: "full",
+      axe: "log7",
+      shovel: "wide",
+      matches: "feast",
+      berries: "gooseByFire",
+      lights: "everywhere",
+      moka: "shared",
+      guitar: "gathering",
+    });
     expect(endingOf(camp)).toBe("gathering");
   });
 
   it("is the only one", () => {
-    const best = [...orders(ITEMS)].filter((order) => isBest(play(order)));
-    expect(best).toEqual([BEST]);
+    expect(all.best).toEqual([BEST]);
   });
 
   it("brings out the cat, the goose, the friend and the crowd", () => {
-    expect(play(BEST)).toMatchObject({ cat: true, goose: true, friend: true, crowd: true });
+    const camp = play(BEST);
+    expect(guards.fireBurning.test(camp)).toBe(true);
+    expect(guards.gooseHere.test(camp)).toBe(true);
+    expect(guards.friendHere.test(camp)).toBe(true);
+    expect(guards.crowdHere.test(camp)).toBe(true);
   });
 });
 
@@ -40,77 +122,204 @@ describe("a press", () => {
     expect(play(["tent", "axe", "axe"])).toEqual(play(["tent", "axe"]));
   });
 
+  it("does nothing once the game is finished", () => {
+    const camp = play(BEST);
+    expect(isFinished(camp)).toBe(true);
+    expect(press(camp, "tent")).toBe(camp);
+  });
+
   it("waits for the tent, and starts the turn after it goes up", () => {
-    const waiting = play(["axe"]);
-    expect(waiting.items.axe.level).toBe(0);
-    expect(play(["axe", "tent"]).wood).toBe(0);
-    expect(play(["axe", "tent", "shovel"]).wood).toBe(1);
+    expect(play(["axe"]).items.axe).toBe("waiting");
+    expect(play(["axe", "tent"]).items.axe).toBe("waiting");
+    expect(play(["axe", "tent", "shovel"]).items.axe).toBe("log1");
+  });
+
+  it("judges everything that waited against the same camp", () => {
+    const camp = play(["guitar", "matches", "tent", "shovel"]);
+    expect(camp.items).toMatchObject({ guitar: "sad", matches: "spent" });
+  });
+
+  it("records the turn's transitions, the placement first", () => {
+    expect(play(["tent", "axe", "matches"]).lastTurn).toEqual([
+      { item: "matches", from: "unplaced", to: "lit" },
+      { item: "tent", from: "pitched", to: "circle" },
+      { item: "axe", from: "log1", to: "log2" },
+    ]);
+  });
+
+  it("starts the pressed item exactly once", () => {
+    expect(all.turnsNotStartingThePressedItem).toEqual([]);
+  });
+
+  it("never changes an item twice in a turn", () => {
+    expect(all.turnsChangingAnItemTwice).toEqual([]);
+  });
+});
+
+describe("the reducer", () => {
+  it("offers a start only to an item not yet in use", () => {
+    const camp = play(["tent", "axe"]);
+    expect(start(camp, "axe")).toEqual([]);
+    expect(start(camp, "shovel")).toEqual([{ item: "shovel", from: "unplaced", to: "bowl" }]);
+  });
+
+  it("offers no growth when no edge's guards pass", () => {
+    expect(grow(play(["tent"]), "tent")).toEqual([]);
+  });
+
+  it("applies a transition to one item and leaves the rest", () => {
+    const before = play(["tent", "axe"]);
+    const after = apply(before, { item: "axe", from: "log1", to: "log2" });
+    expect(after.items).toEqual({ ...before.items, axe: "log2" });
+  });
+});
+
+describe("levels", () => {
+  it("count logs in bands", () => {
+    const camp = play(["tent", "axe", "berries", "moka", "lights"]);
+    expect(logsOf(camp)).toBe(4);
+    expect(levelOf(camp, "axe")).toBe(3);
+  });
+
+  it("stay at nought until an item is in use", () => {
+    const camp = play(["axe"]);
+    expect(levelOf(camp, "axe")).toBe(0);
+    expect(levelOf(camp, "tent")).toBe(0);
   });
 });
 
 describe("mishaps", () => {
-  it("spends the matches when there is no wood", () => {
-    const camp = play(["tent", "matches", "axe"]);
-    expect(camp.items.matches).toEqual({ level: 1, fate: "spent" });
-    expect(camp.night).toBe(false);
+  const mishapAfter = (order: Item[], item: Item) => {
+    const camp: Camp = play(order);
+    expect(isMishap(camp, item), item).toBe(true);
+    return camp;
+  };
+
+  it("spends the matches when there is nothing to burn", () => {
+    const camp = mishapAfter(["tent", "matches", "axe"], "matches");
+    expect(camp.items.matches).toBe("spent");
+    expect(guards.night.test(camp)).toBe(false);
   });
 
   it("burns the guitar when it is the only fuel", () => {
-    const camp = play(["tent", "guitar", "matches"]);
-    expect(camp.items.guitar.fate).toBe("burnt");
-    expect(camp.items.matches).toEqual({ level: 1 });
+    const camp = mishapAfter(["tent", "guitar", "matches"], "guitar");
+    expect(camp.items).toMatchObject({ guitar: "burnt", matches: "litWithGuitar" });
+  });
+
+  it("burns the guitar a turn late when it was played the turn the fire caught", () => {
+    const caught = play(["matches", "tent", "guitar"]);
+    expect(caught.items).toMatchObject({ guitar: "sad", matches: "litWithGuitar" });
+    expect(press(caught, "axe").items).toMatchObject({ guitar: "burnt", matches: "night" });
   });
 
   it("cuts the forest off when the stream arrives before a big log", () => {
-    const stranded = play(["tent", "shovel", "axe", "matches"]);
-    expect(stranded).toMatchObject({ forestCutOff: true, bridge: false });
-    expect(play([...stranded.placed, "berries", "moka"]).wood).toBe(stranded.wood);
+    const stranded = mishapAfter(["tent", "shovel", "axe", "matches"], "shovel");
+    expect(stranded.items.shovel).toBe("strandedStream");
+    expect(guards.forestReachable.test(stranded)).toBe(false);
+    expect(logsOf(play([...stranded.placed, "berries", "moka"]))).toBe(logsOf(stranded));
+  });
+
+  it("leaves the axe idle when it starts with the forest cut off", () => {
+    const camp = mishapAfter(["tent", "shovel", "berries", "moka", "axe", "lights"], "axe");
+    expect(camp.items.axe).toBe("idle");
+    expect(logsOf(camp)).toBe(0);
   });
 
   it("bridges the stream with a big log", () => {
     const camp = play(["tent", "axe", "matches", "shovel", "berries", "lights"]);
-    expect(camp).toMatchObject({ forestCutOff: false, bridge: true });
+    expect(camp.items.shovel).toBe("stream");
+    expect(isMishap(camp, "shovel")).toBe(false);
   });
 
   it("shrivels berries left out with no pond", () => {
-    const camp = play(["tent", "berries", "shovel", "axe"]);
-    expect(camp.items.berries).toEqual({ level: 1, fate: "shrivelled" });
-    expect(camp.goose).toBe(false);
+    const camp = mishapAfter(["tent", "berries", "shovel", "axe"], "berries");
+    expect(camp.items.berries).toBe("shrivelled");
+    expect(guards.gooseHere.test(camp)).toBe(false);
   });
 
   it("leaves the lights on the ground by day, and nobody comes to help string them", () => {
-    expect(play(["tent", "lights"]).items.lights.fate).toBe("dormant");
-    const camp = play(["tent", "lights", "axe", "matches", "shovel", "berries"]);
-    expect(camp.items.lights).toEqual({ level: 2, fate: "alone" });
-    expect(camp.friend).toBe(false);
+    expect(mishapAfter(["tent", "lights"], "lights").items.lights).toBe("dormant");
+    const order: Item[] = ["tent", "lights", "axe", "matches", "shovel", "berries"];
+    const camp = mishapAfter(order, "lights");
+    expect(camp.items.lights).toBe("alone");
+    expect(guards.friendHere.test(camp)).toBe(false);
   });
 
   it("burns the lights beside a large fire with no water", () => {
-    const camp = play(["tent", "axe", "matches", "berries", "moka", "lights"]);
-    expect(camp.items.lights.fate).toBe("burnt");
+    const order: Item[] = ["tent", "axe", "matches", "berries", "moka", "lights"];
+    expect(mishapAfter(order, "lights").items.lights).toBe("burnt");
   });
 
   it("scorches the moka pot on a fire with no water", () => {
-    expect(play(["tent", "axe", "matches", "moka"]).items.moka.fate).toBe("scorched");
+    expect(mishapAfter(["tent", "axe", "matches", "moka"], "moka").items.moka).toBe("scorched");
   });
 
-  it("lets the coffee go cold when the guitar comes a turn late", () => {
-    const camp = play(["tent", "axe", "matches", "shovel", "berries", "moka", "lights", "guitar"]);
-    expect(camp.items.moka).toEqual({ level: 2, fate: "cold" });
-    expect(camp.crowd).toBe(false);
+  it("brews an unlit moka pot once there is fire and a pond", () => {
+    const camp = play(["tent", "moka", "axe", "shovel", "matches"]);
+    expect(camp.items.moka).toBe("unlit");
+    expect(press(camp, "berries").items.moka).toBe("fresh");
+  });
+
+  it("lets the coffee go stale when the guitar comes a turn late", () => {
+    const order: Item[] = [
+      "tent",
+      "axe",
+      "matches",
+      "shovel",
+      "berries",
+      "moka",
+      "lights",
+      "guitar",
+    ];
+    const camp = mishapAfter(order, "moka");
+    expect(camp.items.moka).toBe("stale");
+    expect(guards.crowdHere.test(camp)).toBe(false);
   });
 
   it("plays a sad song to an empty camp", () => {
-    expect(play(["tent", "guitar"]).items.guitar).toEqual({ level: 1, fate: "sad" });
+    expect(mishapAfter(["tent", "guitar"], "guitar").items.guitar).toBe("sad");
+  });
+});
+
+describe("the machines", () => {
+  const startEdges = ITEMS.flatMap((item) =>
+    MACHINES[item].start.map((edge) => edgeKey(item, "start", edge.to)),
+  );
+  const growEdges = ITEMS.flatMap((item) =>
+    MACHINES[item].grow.map((edge) => edgeKey(item, edge.from, edge.to)),
+  );
+  const edges = [...startEdges, ...growEdges];
+
+  it("have one edge at most between any two states", () => {
+    expect(edges.length).toBe(new Set(edges).size);
+  });
+
+  it("have no state that no order reaches", () => {
+    const states = ITEMS.flatMap((item) =>
+      Object.keys(LEVELS[item])
+        .filter((state) => state !== "unplaced")
+        .map((state) => `${item}: ${state}`),
+    );
+    expect(states.filter((state) => !all.statesReached.has(state))).toEqual([]);
+  });
+
+  it("have no edge that no order takes", () => {
+    expect(edges.filter((edge) => !all.edgesTaken.has(edge))).toEqual([]);
+  });
+
+  it("take no transition that is not an edge", () => {
+    expect([...all.edgesTaken].filter((taken) => !edges.includes(taken))).toEqual([]);
   });
 });
 
 describe("endings", () => {
   it("can each be reached", () => {
-    const reached = new Set<Ending>();
-    for (const order of orders(ITEMS)) reached.add(endingOf(play(order)));
-    expect(reached).toEqual(
+    expect(new Set(all.endings.keys())).toEqual(
       new Set<Ending>(["gathering", "burntGuitar", "stranded", "coldNight", "goose", "quiet"]),
     );
+  });
+
+  it("give the gathering to one order alone", () => {
+    expect(all.endings.get("gathering")).toBe(1);
   });
 });

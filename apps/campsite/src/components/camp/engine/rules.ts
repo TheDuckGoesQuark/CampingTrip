@@ -1,8 +1,6 @@
 /**
- * The camp game's rules: a pure function from the buttons pressed so far to the
- * state of the camp. One press is one turn. On a turn the pressed item is
- * placed, then every item placed on an earlier turn grows by at most one level,
- * each judged against the camp as it stood after the placement.
+ * One press is one turn: the pressed item is placed, then every item placed on an earlier
+ * turn grows by at most one step, each judged against the camp as it stood after the placement.
  */
 
 export const ITEMS = [
@@ -18,125 +16,344 @@ export const ITEMS = [
 
 export type Item = (typeof ITEMS)[number];
 
-export const MAX_LEVEL: Record<Item, number> = {
-  tent: 4,
-  axe: 4,
-  shovel: 4,
-  matches: 5,
-  berries: 4,
-  lights: 4,
-  moka: 3,
-  guitar: 4,
-};
+export const LEVELS = {
+  tent: { unplaced: 0, pitched: 1, circle: 2, twoTents: 3, full: 4 },
+  axe: {
+    unplaced: 0,
+    waiting: 0,
+    idle: 1,
+    log1: 1,
+    log2: 2,
+    log3: 2,
+    log4: 3,
+    log5: 3,
+    log6: 3,
+    log7: 4,
+  },
+  shovel: {
+    unplaced: 0,
+    waiting: 0,
+    bowl: 1,
+    pond: 2,
+    stream: 3,
+    wide: 4,
+    strandedStream: 3,
+    strandedWide: 4,
+  },
+  matches: {
+    unplaced: 0,
+    waiting: 0,
+    spent: 1,
+    lit: 1,
+    litWithGuitar: 1,
+    night: 2,
+    large: 3,
+    cooking: 4,
+    feast: 5,
+  },
+  berries: {
+    unplaced: 0,
+    waiting: 0,
+    out: 1,
+    shrivelled: 1,
+    goose: 2,
+    gooseBerries: 3,
+    gooseByFire: 4,
+  },
+  lights: {
+    unplaced: 0,
+    waiting: 0,
+    dormant: 1,
+    burnt: 1,
+    alone: 2,
+    held: 2,
+    strung: 3,
+    everywhere: 4,
+  },
+  moka: { unplaced: 0, waiting: 0, unlit: 1, scorched: 1, fresh: 2, stale: 2, shared: 3 },
+  guitar: { unplaced: 0, waiting: 0, sad: 1, burnt: 1, heard: 2, shared: 3, gathering: 4 },
+} as const;
 
-export type Fate =
-  | "spent"
-  | "burnt"
-  | "shrivelled"
-  | "dormant"
-  | "alone"
-  | "scorched"
-  | "cold"
-  | "sad";
+export type StateOf<I extends Item> = keyof (typeof LEVELS)[I] & string;
 
-export interface ItemState {
-  /** 0 until the item is in someone's hands: a press before the tent only waits. */
-  level: number;
-  fate?: Fate;
-}
+export type CampItems = { readonly [I in Item]: StateOf<I> };
 
-export type CampEvent =
-  | "jordanArrives"
-  | "itemWaits"
-  | "woodFetched"
-  | "fireLit"
-  | "matchesSpent"
-  | "guitarBurnsAsFuel"
-  | "catArrives"
-  | "nightFalls"
-  | "fireGrows"
-  | "potOn"
-  | "foodReady"
-  | "riverDug"
-  | "riverGrows"
-  | "bridgeBuilt"
-  | "forestCutOff"
-  | "berriesOut"
-  | "gooseArrives"
-  | "gooseBringsBerries"
-  | "gooseJoinsFire"
-  | "berriesShrivel"
-  | "lightsDormant"
-  | "lightsBurn"
-  | "lightsStrungAlone"
-  | "friendArrives"
-  | "lightsStrung"
-  | "lightsEverywhere"
-  | "mokaWaits"
-  | "coffeeBrewed"
-  | "coffeeScorched"
-  | "coffeeCold"
-  | "coffeeShared"
-  | "songSad"
-  | "songHeard"
-  | "songShared"
-  | "crowdArrives"
-  | "circleForms"
-  | "secondTent"
-  | "campFull";
+export type Transition = {
+  [I in Item]: { readonly item: I; readonly from: StateOf<I>; readonly to: StateOf<I> };
+}[Item];
 
 export interface Camp {
-  placed: readonly Item[];
-  items: Record<Item, ItemState>;
-  jordanSince: number | null;
-  /** Logs fetched in total. Nothing spends them: the count is the axe's progress. */
-  wood: number;
-  river: number;
-  bridge: boolean;
-  forestCutOff: boolean;
-  night: boolean;
-  cat: boolean;
-  goose: boolean;
-  friend: boolean;
-  crowd: boolean;
-  coffeeHotUntil: number | null;
-  events: readonly CampEvent[];
+  readonly placed: readonly Item[];
+  readonly items: CampItems;
+  /** What the latest press changed, in the order the renderer should animate it. */
+  readonly lastTurn: readonly Transition[];
+}
+
+export interface Guard {
+  readonly label: string;
+  readonly test: (camp: Camp) => boolean;
+}
+
+export interface StartEdge<I extends Item> {
+  readonly to: StateOf<I>;
+  readonly when?: readonly Guard[];
+}
+
+export interface GrowEdge<I extends Item> extends StartEdge<I> {
+  readonly from: StateOf<I>;
+}
+
+export interface Machine<I extends Item> {
+  readonly start: readonly StartEdge<I>[];
+  readonly grow: readonly GrowEdge<I>[];
 }
 
 export type Ending = "gathering" | "burntGuitar" | "stranded" | "coldNight" | "goose" | "quiet";
 
-const POND = 2;
-const STREAM = 3;
-const BIG_LOG = 4;
-const LIGHTS_LIT = 3;
-const FIRE_LARGE = 3;
-const FOOD_READY = 5;
+const MISHAPS: { readonly [I in Item]: readonly StateOf<I>[] } = {
+  tent: [],
+  axe: ["idle"],
+  shovel: ["strandedStream", "strandedWide"],
+  matches: ["spent"],
+  berries: ["shrivelled"],
+  lights: ["dormant", "alone", "burnt"],
+  moka: ["scorched", "stale"],
+  guitar: ["sad", "burnt"],
+};
+
+const LOGS: Record<StateOf<"axe">, number> = {
+  unplaced: 0,
+  waiting: 0,
+  idle: 0,
+  log1: 1,
+  log2: 2,
+  log3: 3,
+  log4: 4,
+  log5: 5,
+  log6: 6,
+  log7: 7,
+};
+
+export function logsOf(camp: Camp): number {
+  return LOGS[camp.items.axe];
+}
+
+function is<I extends Item>(item: I, ...states: StateOf<I>[]): (camp: Camp) => boolean {
+  return (camp) => states.includes(camp.items[item]);
+}
+
+const fireBurning = is("matches", "lit", "litWithGuitar", "night", "large", "cooking", "feast");
+const pondOrMore = is("shovel", "pond", "stream", "wide", "strandedStream", "strandedWide");
+const friendHere = is("lights", "held", "strung", "everywhere");
+const gooseHere = is("berries", "goose", "gooseBerries", "gooseByFire");
+const coffeeFresh = is("moka", "fresh");
+const foodReady = is("matches", "feast");
+
+export const guards = {
+  noTent: { label: "no tent yet", test: is("tent", "unplaced") },
+  fireBurning: { label: "the fire is burning", test: fireBurning },
+  fireLitWithGuitar: {
+    label: "the fire was lit with the guitar",
+    test: is("matches", "litWithGuitar"),
+  },
+  night: { label: "it is night", test: is("matches", "night", "large", "cooking", "feast") },
+  fireLarge: { label: "the fire is large", test: is("matches", "large", "cooking", "feast") },
+  foodReady: { label: "the food is ready", test: foodReady },
+  pondOrMore: { label: "there is a pond", test: pondOrMore },
+  noPond: { label: "there is no pond", test: (camp) => !pondOrMore(camp) },
+  forestReachable: {
+    label: "the forest can be reached",
+    test: (camp) => !is("shovel", "strandedStream", "strandedWide")(camp),
+  },
+  someLogs: { label: "there are logs", test: (camp) => logsOf(camp) >= 1 },
+  threeLogs: { label: "there are three logs", test: (camp) => logsOf(camp) >= 3 },
+  bigLog: { label: "there is a big log", test: (camp) => logsOf(camp) >= 4 },
+  friendHere: { label: "the friend is here", test: friendHere },
+  lightsLit: { label: "the lights are lit", test: is("lights", "strung", "everywhere") },
+  gooseHere: { label: "the goose is here", test: gooseHere },
+  coffeeFresh: { label: "the coffee is fresh", test: coffeeFresh },
+  coffeeOrFood: {
+    label: "there is fresh coffee or food",
+    test: (camp) => coffeeFresh(camp) || foodReady(camp),
+  },
+  crowdHere: { label: "the crowd is here", test: is("guitar", "gathering") },
+  guitarPlayed: {
+    label: "the guitar has been played",
+    test: is("guitar", "sad", "heard", "shared", "gathering"),
+  },
+  // The cat sits by any burning fire, so a fire is always an audience of one.
+  someoneListening: {
+    label: "someone is listening",
+    test: (camp) => friendHere(camp) || gooseHere(camp) || fireBurning(camp),
+  },
+} satisfies Record<string, Guard>;
+
+const g = guards;
+const waitsForTent = { to: "waiting", when: [g.noTent] } as const;
+
+export const MACHINES: { readonly [I in Item]: Machine<I> } = {
+  tent: {
+    start: [{ to: "pitched" }],
+    grow: [
+      { from: "pitched", to: "circle", when: [g.fireBurning] },
+      { from: "circle", to: "twoTents", when: [g.friendHere] },
+      { from: "twoTents", to: "full", when: [g.crowdHere] },
+    ],
+  },
+  axe: {
+    start: [waitsForTent, { to: "log1", when: [g.forestReachable] }, { to: "idle" }],
+    grow: [
+      { from: "log1", to: "log2", when: [g.forestReachable] },
+      { from: "log2", to: "log3", when: [g.forestReachable] },
+      { from: "log3", to: "log4", when: [g.forestReachable] },
+      { from: "log4", to: "log5", when: [g.forestReachable] },
+      { from: "log5", to: "log6", when: [g.forestReachable] },
+      { from: "log6", to: "log7", when: [g.forestReachable] },
+    ],
+  },
+  shovel: {
+    start: [waitsForTent, { to: "bowl" }],
+    grow: [
+      { from: "bowl", to: "pond" },
+      // The stream runs between the camp and the forest; one big log spans it.
+      { from: "pond", to: "stream", when: [g.bigLog] },
+      { from: "pond", to: "strandedStream" },
+      { from: "stream", to: "wide" },
+      { from: "strandedStream", to: "strandedWide" },
+    ],
+  },
+  matches: {
+    start: [
+      waitsForTent,
+      { to: "lit", when: [g.someLogs] },
+      { to: "litWithGuitar", when: [g.guitarPlayed] },
+      { to: "spent" },
+    ],
+    grow: [
+      { from: "lit", to: "night" },
+      { from: "litWithGuitar", to: "night" },
+      { from: "night", to: "large", when: [g.threeLogs] },
+      { from: "large", to: "cooking", when: [g.friendHere] },
+      { from: "cooking", to: "feast" },
+    ],
+  },
+  berries: {
+    start: [waitsForTent, { to: "out" }],
+    grow: [
+      { from: "out", to: "goose", when: [g.pondOrMore] },
+      { from: "out", to: "shrivelled" },
+      { from: "goose", to: "gooseBerries" },
+      { from: "gooseBerries", to: "gooseByFire", when: [g.fireBurning] },
+    ],
+  },
+  lights: {
+    start: [
+      waitsForTent,
+      // A large fire throws sparks, and only water close by keeps them off the string.
+      { to: "burnt", when: [g.fireLarge, g.noPond] },
+      { to: "held", when: [g.night] },
+      { to: "dormant" },
+    ],
+    grow: [
+      { from: "dormant", to: "alone", when: [g.night] },
+      { from: "held", to: "strung" },
+      { from: "strung", to: "everywhere" },
+    ],
+  },
+  moka: {
+    start: [
+      waitsForTent,
+      { to: "fresh", when: [g.fireBurning, g.pondOrMore] },
+      { to: "scorched", when: [g.fireBurning] },
+      { to: "unlit" },
+    ],
+    grow: [
+      { from: "unlit", to: "fresh", when: [g.fireBurning, g.pondOrMore] },
+      { from: "fresh", to: "shared", when: [g.crowdHere] },
+      { from: "fresh", to: "stale" },
+    ],
+  },
+  guitar: {
+    start: [
+      waitsForTent,
+      {
+        to: "gathering",
+        when: [g.friendHere, g.gooseHere, g.coffeeFresh, g.lightsLit, g.foodReady],
+      },
+      { to: "shared", when: [g.friendHere, g.coffeeOrFood] },
+      { to: "heard", when: [g.someoneListening] },
+      { to: "sad" },
+    ],
+    grow: [
+      { from: "sad", to: "burnt", when: [g.fireLitWithGuitar] },
+      { from: "heard", to: "burnt", when: [g.fireLitWithGuitar] },
+    ],
+  },
+};
+
+export const MAX_LEVEL = Object.fromEntries(
+  ITEMS.map((item) => [item, Math.max(...Object.values(LEVELS[item]))]),
+) as Record<Item, number>;
 
 export const emptyCamp: Camp = {
   placed: [],
   items: {
-    tent: { level: 0 },
-    axe: { level: 0 },
-    shovel: { level: 0 },
-    matches: { level: 0 },
-    berries: { level: 0 },
-    lights: { level: 0 },
-    moka: { level: 0 },
-    guitar: { level: 0 },
+    tent: "unplaced",
+    axe: "unplaced",
+    shovel: "unplaced",
+    matches: "unplaced",
+    berries: "unplaced",
+    lights: "unplaced",
+    moka: "unplaced",
+    guitar: "unplaced",
   },
-  jordanSince: null,
-  wood: 0,
-  river: 0,
-  bridge: false,
-  forestCutOff: false,
-  night: false,
-  cat: false,
-  goose: false,
-  friend: false,
-  crowd: false,
-  coffeeHotUntil: null,
-  events: [],
+  lastTurn: [],
 };
+
+function follow<I extends Item>(camp: Camp, item: I, edges: readonly StartEdge<I>[]): Transition[] {
+  const from = camp.items[item];
+  const edge = edges.find((candidate) => (candidate.when ?? []).every((guard) => guard.test(camp)));
+  if (!edge || edge.to === from) return [];
+  return [{ item, from, to: edge.to } as Transition];
+}
+
+export function start<I extends Item>(camp: Camp, item: I): Transition[] {
+  const state: string = camp.items[item];
+  if (state !== "unplaced" && state !== "waiting") return [];
+  return follow(camp, item, MACHINES[item].start);
+}
+
+export function grow<I extends Item>(camp: Camp, item: I): Transition[] {
+  const from = camp.items[item];
+  return follow(
+    camp,
+    item,
+    MACHINES[item].grow.filter((edge) => edge.from === from),
+  );
+}
+
+export function apply(camp: Camp, transition: Transition): Camp {
+  return { ...camp, items: { ...camp.items, [transition.item]: transition.to } };
+}
+
+export function press(camp: Camp, item: Item): Camp {
+  if (camp.placed.includes(item) || isFinished(camp)) return camp;
+
+  // Whatever was pressed before the tent starts the turn after the tent goes up.
+  const tentWasUp = !guards.noTent.test(camp);
+  const placing = start(camp, item);
+  const placed = placing.reduce(apply, camp);
+  const growing = camp.placed.flatMap((earlier) => {
+    if (placed.items[earlier] !== "waiting") return grow(placed, earlier);
+    return tentWasUp ? start(placed, earlier) : [];
+  });
+
+  return {
+    ...growing.reduce(apply, placed),
+    placed: [...camp.placed, item],
+    lastTurn: [...placing, ...growing],
+  };
+}
 
 export function play(order: readonly Item[]): Camp {
   return order.reduce(press, emptyCamp);
@@ -146,284 +363,25 @@ export function isFinished(camp: Camp): boolean {
   return camp.placed.length === ITEMS.length;
 }
 
-export function press(camp: Camp, item: Item): Camp {
-  if (camp.placed.includes(item) || isFinished(camp)) return camp;
+export function levelOf(camp: Camp, item: Item): number {
+  const levels: Record<string, number> = LEVELS[item];
+  return levels[camp.items[item]];
+}
 
-  const turn = camp.placed.length + 1;
-  const draft: Draft = {
-    ...camp,
-    placed: [...camp.placed, item],
-    items: { ...camp.items },
-    events: [],
-  };
-
-  const earlier = camp.placed;
-  // Whatever was pressed before the tent starts the turn after the tent goes up.
-  const picksUpWaiting = camp.jordanSince !== null;
-
-  if (item === "tent" || camp.jordanSince !== null) {
-    start(draft, item, turn);
-  } else {
-    draft.events.push("itemWaits");
-  }
-
-  const placed: Camp = freeze(draft);
-  const next: Draft = { ...placed, items: { ...placed.items }, events: [...placed.events] };
-  for (const other of earlier) {
-    if (placed.items[other].level === 0) {
-      if (picksUpWaiting) start(next, other, turn);
-    } else {
-      grow(placed, next, other, turn);
-    }
-  }
-  return freeze(next);
+export function isMishap(camp: Camp, item: Item): boolean {
+  const mishaps: readonly string[] = MISHAPS[item];
+  return mishaps.includes(camp.items[item]);
 }
 
 export function isBest(camp: Camp): boolean {
-  return ITEMS.every((item) => {
-    const state = camp.items[item];
-    return state.level === MAX_LEVEL[item] && state.fate === undefined;
-  });
+  return ITEMS.every((item) => levelOf(camp, item) === MAX_LEVEL[item] && !isMishap(camp, item));
 }
 
 export function endingOf(camp: Camp): Ending {
   if (isBest(camp)) return "gathering";
-  if (camp.items.guitar.fate === "burnt") return "burntGuitar";
-  if (camp.forestCutOff) return "stranded";
-  if (!isLit(camp)) return "coldNight";
-  if (camp.goose && !camp.friend) return "goose";
+  if (camp.items.guitar === "burnt") return "burntGuitar";
+  if (!guards.forestReachable.test(camp)) return "stranded";
+  if (!guards.fireBurning.test(camp)) return "coldNight";
+  if (guards.gooseHere.test(camp) && !guards.friendHere.test(camp)) return "goose";
   return "quiet";
-}
-
-type Draft = { -readonly [Key in keyof Camp]: Camp[Key] } & { events: CampEvent[] };
-
-function freeze(draft: Draft): Camp {
-  return draft;
-}
-
-function isLit(camp: Camp): boolean {
-  const fire = camp.items.matches;
-  return fire.level > 0 && fire.fate === undefined;
-}
-
-function set(draft: Draft, item: Item, level: number, fate?: Fate): void {
-  draft.items[item] = fate ? { level, fate } : { level };
-}
-
-function start(draft: Draft, item: Item, turn: number): void {
-  switch (item) {
-    case "tent":
-      draft.jordanSince = turn;
-      set(draft, "tent", 1);
-      draft.events.push("jordanArrives");
-      return;
-    case "axe":
-      set(draft, "axe", 1);
-      if (!draft.forestCutOff) {
-        draft.wood = 1;
-        draft.events.push("woodFetched");
-      }
-      return;
-    case "shovel":
-      draft.river = 1;
-      set(draft, "shovel", 1);
-      draft.events.push("riverDug");
-      return;
-    case "matches":
-      startFire(draft);
-      return;
-    case "berries":
-      set(draft, "berries", 1);
-      draft.events.push("berriesOut");
-      return;
-    case "lights":
-      startLights(draft);
-      return;
-    case "moka":
-      startMoka(draft, turn);
-      return;
-    case "guitar":
-      playGuitar(draft, turn);
-      return;
-  }
-}
-
-function startFire(draft: Draft): void {
-  const guitar = draft.items.guitar;
-  if (draft.wood === 0 && guitar.level > 0 && guitar.fate !== "burnt") {
-    set(draft, "guitar", guitar.level, "burnt");
-    draft.events.push("guitarBurnsAsFuel");
-  } else if (draft.wood === 0) {
-    set(draft, "matches", 1, "spent");
-    draft.events.push("matchesSpent");
-    return;
-  }
-  set(draft, "matches", 1);
-  draft.cat = true;
-  draft.events.push("fireLit", "catArrives");
-}
-
-function startLights(draft: Draft): void {
-  if (!draft.night) {
-    set(draft, "lights", 1, "dormant");
-    draft.events.push("lightsDormant");
-    return;
-  }
-  // A large fire throws sparks, and only water close by keeps them off the string.
-  if (draft.items.matches.level >= FIRE_LARGE && draft.river < POND) {
-    set(draft, "lights", 1, "burnt");
-    draft.events.push("lightsBurn");
-    return;
-  }
-  draft.friend = true;
-  set(draft, "lights", 2);
-  draft.events.push("friendArrives");
-}
-
-function startMoka(draft: Draft, turn: number): void {
-  if (!isLit(draft)) {
-    set(draft, "moka", 1);
-    draft.events.push("mokaWaits");
-  } else if (draft.river < POND) {
-    set(draft, "moka", 1, "scorched");
-    draft.events.push("coffeeScorched");
-  } else {
-    brew(draft, turn);
-  }
-}
-
-function brew(draft: Draft, turn: number): void {
-  set(draft, "moka", 2);
-  draft.coffeeHotUntil = turn + 1;
-  draft.events.push("coffeeBrewed");
-}
-
-function playGuitar(draft: Draft, turn: number): void {
-  const coffeeHot = draft.coffeeHotUntil !== null && turn <= draft.coffeeHotUntil;
-  const lightsLit = draft.items.lights.level >= LIGHTS_LIT;
-  const foodReady = draft.items.matches.level >= FOOD_READY;
-
-  if (draft.friend && draft.goose && coffeeHot && lightsLit && foodReady) {
-    draft.crowd = true;
-    set(draft, "guitar", 4);
-    set(draft, "moka", 3);
-    draft.events.push("crowdArrives", "coffeeShared");
-  } else if (draft.friend && (coffeeHot || foodReady)) {
-    set(draft, "guitar", 3);
-    draft.events.push("songShared");
-  } else if (draft.friend || draft.goose || draft.cat) {
-    set(draft, "guitar", 2);
-    draft.events.push("songHeard");
-  } else {
-    set(draft, "guitar", 1, "sad");
-    draft.events.push("songSad");
-  }
-}
-
-/** Reads `camp` and writes `next`, so the order items are visited in cannot matter. */
-function grow(camp: Camp, next: Draft, item: Item, turn: number): void {
-  const { level, fate } = camp.items[item];
-
-  switch (item) {
-    case "tent":
-      if (level === 1 && isLit(camp)) {
-        set(next, "tent", 2);
-        next.events.push("circleForms");
-      } else if (level === 2 && camp.friend) {
-        set(next, "tent", 3);
-        next.events.push("secondTent");
-      } else if (level === 3 && camp.crowd) {
-        set(next, "tent", 4);
-        next.events.push("campFull");
-      }
-      return;
-
-    case "axe": {
-      if (camp.forestCutOff) return;
-      const wood = camp.wood + 1;
-      next.wood = wood;
-      set(next, "axe", wood >= 7 ? 4 : wood >= BIG_LOG ? 3 : wood >= 2 ? 2 : 1);
-      next.events.push("woodFetched");
-      return;
-    }
-
-    case "shovel":
-      if (level >= MAX_LEVEL.shovel) return;
-      next.river = level + 1;
-      set(next, "shovel", level + 1);
-      next.events.push("riverGrows");
-      if (level + 1 === STREAM) {
-        // The stream runs between the camp and the forest; one big log spans it.
-        if (camp.wood >= BIG_LOG) {
-          next.bridge = true;
-          next.events.push("bridgeBuilt");
-        } else {
-          next.forestCutOff = true;
-          next.events.push("forestCutOff");
-        }
-      }
-      return;
-
-    case "matches":
-      if (fate) return;
-      if (level === 1) {
-        set(next, "matches", 2);
-        next.night = true;
-        next.events.push("nightFalls");
-      } else if (level === 2 && camp.wood >= 3) {
-        set(next, "matches", 3);
-        next.events.push("fireGrows");
-      } else if (level === 3 && camp.friend) {
-        set(next, "matches", 4);
-        next.events.push("potOn");
-      } else if (level === 4) {
-        set(next, "matches", 5);
-        next.events.push("foodReady");
-      }
-      return;
-
-    case "berries":
-      if (fate) return;
-      if (level === 1 && camp.river >= POND) {
-        next.goose = true;
-        set(next, "berries", 2);
-        next.events.push("gooseArrives");
-      } else if (level === 1) {
-        set(next, "berries", 1, "shrivelled");
-        next.events.push("berriesShrivel");
-      } else if (level === 2) {
-        set(next, "berries", 3);
-        next.events.push("gooseBringsBerries");
-      } else if (level === 3 && isLit(camp)) {
-        set(next, "berries", 4);
-        next.events.push("gooseJoinsFire");
-      }
-      return;
-
-    case "lights":
-      if (fate === "dormant" && camp.night) {
-        set(next, "lights", 2, "alone");
-        next.events.push("lightsStrungAlone");
-      } else if (!fate && level === 2) {
-        set(next, "lights", 3);
-        next.events.push("lightsStrung");
-      } else if (!fate && level === 3) {
-        set(next, "lights", 4);
-        next.events.push("lightsEverywhere");
-      }
-      return;
-
-    case "moka":
-      if (fate || level === MAX_LEVEL.moka) return;
-      if (level === 1 && isLit(camp) && camp.river >= POND) {
-        brew(next, turn);
-      } else if (level === 2 && camp.coffeeHotUntil !== null && turn > camp.coffeeHotUntil) {
-        set(next, "moka", 2, "cold");
-        next.events.push("coffeeCold");
-      }
-      return;
-
-    case "guitar":
-      return;
-  }
 }

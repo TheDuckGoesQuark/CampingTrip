@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+
+import { diagramOf } from "./diagram";
+import { ITEMS, MACHINES } from "./rules";
+
+describe("a machine's diagram", () => {
+  it("draws the tent's machine", () => {
+    expect(diagramOf("tent")).toBe(
+      [
+        "stateDiagram-v2",
+        "  [*] --> pitched",
+        "  pitched --> circle: the fire is burning",
+        "  circle --> twoTents: the friend is here",
+        "  twoTents --> full: the crowd is here",
+      ].join("\n"),
+    );
+  });
+
+  it("joins an edge's guards with and", () => {
+    expect(diagramOf("lights")).toContain(
+      "  [*] --> burnt: the fire is large and there is no pond",
+    );
+  });
+
+  it("marks a fallback edge as otherwise", () => {
+    expect(diagramOf("moka")).toContain("  fresh --> stale: otherwise");
+    expect(diagramOf("shovel")).toContain("  bowl --> pond\n");
+  });
+
+  it("says when a waiting item starts", () => {
+    expect(diagramOf("axe")).toContain("  note right of waiting: starts the turn after");
+    expect(diagramOf("tent")).not.toContain("note");
+  });
+
+  it.each(ITEMS)("draws one arrow for every edge of the %s", (item) => {
+    const arrows = diagramOf(item)
+      .split("\n")
+      .filter((line) => line.includes("-->"));
+    expect(arrows).toHaveLength(MACHINES[item].start.length + MACHINES[item].grow.length);
+  });
+});
