@@ -237,6 +237,32 @@ describe("mishaps", () => {
     expect(guards.gooseHere.test(camp)).toBe(false);
   });
 
+  it("feeds the cat a fish from the wide river, and the goose settles by the fire", () => {
+    const camp = play(BEST);
+    expect(guards.riverWide.test(camp)).toBe(true);
+    expect(camp.items.berries).toBe("gooseByFire");
+    expect(isMishap(camp, "berries")).toBe(false);
+    expect(guards.gooseHere.test(camp)).toBe(true);
+  });
+
+  it("has the cat chase the goose out of camp when the river has no fish", () => {
+    const order: Item[] = ["tent", "shovel", "berries", "axe", "matches", "lights"];
+    expect(play(order.slice(0, -1)).items.berries).toBe("gooseBerries");
+    const camp = mishapAfter(order, "berries");
+    expect(camp.items).toMatchObject({ berries: "chased", shovel: "strandedWide" });
+    expect(guards.fireBurning.test(camp)).toBe(true);
+    expect(guards.gooseHere.test(camp)).toBe(false);
+    expect(levelOf(camp, "berries")).toBe(LEVELS.berries.gooseBerries);
+  });
+
+  it("leaves the goose with its berries when there is no fire, so no cat", () => {
+    const camp = play(["tent", "shovel", "berries", "axe", "lights", "moka"]);
+    expect(guards.fireBurning.test(camp)).toBe(false);
+    expect(camp.items.berries).toBe("gooseBerries");
+    expect(isMishap(camp, "berries")).toBe(false);
+    expect(guards.gooseHere.test(camp)).toBe(true);
+  });
+
   it("leaves the lights on the ground by day, and nobody comes to help string them", () => {
     expect(mishapAfter(["tent", "lights"], "lights").items.lights).toBe("dormant");
     const order: Item[] = ["tent", "lights", "axe", "matches", "shovel", "berries"];
