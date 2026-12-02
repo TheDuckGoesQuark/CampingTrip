@@ -23,3 +23,31 @@ export const woodPile: PixelGrid = [
   ".ktkBBBBbBBBBBbk",
   "..kkkkkkkkkkkkk.",
 ];
+
+export const logHeld: PixelGrid = [".kkkkkkkk.", "ktkWWWWWwk", "ktkwBwwBBk", ".kkkkkkkk."];
+
+export const sittingLogLeft: PixelGrid = [
+  "..kkkkkkkkkkkkkkkkkkkkkkkkkkmMmkkkkkkk..",
+  ".kttWkWWWttWWWWWkbBkWWWWWtWmMMLmWWWWWWk.",
+  "kttWtkwwwWwWwWwwWkkWWWWWwWWWWWwWWwwWWwWk",
+  "ktWBWtwwwBwBwwwwwwwBwBwwwwBwwwwwwwwwwwwk",
+  "ktWBWtwwwwwwBwwBwwBwwwwwwBBwwwwwwwwwwwwk",
+  "ktWWWtwwwwwwwwwBwwwwwwwwwwwwwwwwwwwwwwwk",
+  "kttWtkBBBBBBBwBBBBBBBBBBBBBBwBBBwBBBBBBk",
+  "kttttkBBBBBBBBBBBBBBBBBBBBBbBBbBBBBBBbbk",
+  ".kttkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk.",
+  "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+];
+
+export const sittingLogRight: PixelGrid = [
+  "..kkkkmMLmkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+  ".kWWWmMMMmWtWWWWWWWtWWWWWWWWWWWWWWkWttk.",
+  "kWwwwwwwwWWWwWWwwWWWWkkWwWwwWWWWwWktWttk",
+  "kwwwwBBwwwwwwBBBwwwwkBbkwwBwwwwwwwtWBWtk",
+  "kwwBwwwwwwwwwwwwwwwwwkkwwwwwwBwwwBtWBWtk",
+  "kwwwwwwwwwwwwwwwwwwwwBwwwwwwwwwBwwtWWWtk",
+  "kBBBBBBBBBBBBBwBBBwBBBBBBBBBBBBBBBktWttk",
+  "kBBBBBBBBBbBBBBbBBBBbBBbBBBBBBBBBBkttttk",
+  ".kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbkttk.",
+  "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+];
