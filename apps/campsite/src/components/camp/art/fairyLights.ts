@@ -1,6 +1,6 @@
 import type { PixelGrid } from "./types";
 
-// One sag of the string: the grid tiles left to right.
+// One sag of the string: the lit, unlit and burnt grids tile left to right.
 // cspell:disable (rows are palette keys, not words)
 
 export const fairyLightsLit: PixelGrid = [
@@ -23,4 +23,24 @@ export const fairyLightsUnlit: PixelGrid = [
   "..HhH...HhH...HhH...HhH.",
   "...H....HhH...HhH....H..",
   ".........H.....H........",
+];
+
+export const fairyLightsBurnt: PixelGrid = [
+  "........................",
+  "kk....................kk",
+  "..kkkk............kkkk..",
+  "...K..kkkkkkkkkkkk...K..",
+  "..HpK....K.....K....KpK.",
+  "..KpK...KpK....p....KpK.",
+  "...K....KpK..........K..",
+  ".........K..............",
+];
+
+export const fairyLightsDormant: PixelGrid = [
+  "...kkkkk....",
+  ".kKh..KHkk..",
+  "kHK.KK..Khk.",
+  "K.KhKHKK..Kk",
+  "kK..KK.hKHk.",
+  ".kkKKkkKkk..",
 ];

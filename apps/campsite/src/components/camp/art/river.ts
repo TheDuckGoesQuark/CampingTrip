@@ -1,6 +1,7 @@
 import type { PixelGrid } from "./types";
 
 // The stream and wide grids tile left to right. A and B are the two shimmer frames.
+// A bridge overlays one stream tile of its width, starting two rows above the tile.
 // cspell:disable (rows are palette keys, not words)
 
 export const riverBowlA: PixelGrid = [
@@ -129,4 +130,47 @@ export const riverWideB: PixelGrid = [
   "nnnvvvvnnnnbbbnnnnvvvvVVVnbbbbnn",
   "bbbnnnnbbbb...bbbbnnnnnbbb....bb",
   "...bbbb...........bbbbb.........",
+];
+
+export const bridgeStream: PixelGrid = [
+  "............kkkkkkkk............",
+  "...........kBBWtBwBBk...........",
+  "..........kbBBWtBwbBbk..........",
+  ".........kkbBBWtBwbBbk..........",
+  "........kWBbBwWWBwbBbk..........",
+  "........kwbbBwWWBwbBbk..........",
+  ".........kkbBwWtwwBBbkk.........",
+  "..........kbBwWtwwBBbwBk........",
+  "..........kbBBWtwwBBbBbk........",
+  "..........kbBBWWBwBBbkk.........",
+  "..........kbBBWWBwbBbk..........",
+  "..........kbBBWWBwbBbk..........",
+  "..........kBBBBBBBBBBk..........",
+  "...........kktttWWWWk...........",
+  ".............kkkkkkk............",
+];
+
+export const bridgeWide: PixelGrid = [
+  "............kkkkkkkk............",
+  "...........kBBWtBwBBk...........",
+  "..........kbBBWtBwbBbk..........",
+  ".........kkbBBWtBwbBbk..........",
+  "........kWBbBwWtBwbBbk..........",
+  "........kwbbBwWtwwbBbk..........",
+  ".........kkbBBWWwwbBbk..........",
+  "..........kbBBWWwwBBbk..........",
+  "..........kbBBWWwwBBbk..........",
+  "..........kbBBWWBwbBbk..........",
+  "..........kbBBWtBwbBbk..........",
+  "..........kbBwWtBwbBbk..........",
+  "..........kbBwWtwwbBbk..........",
+  "..........kbBwWtwwbBbkk.........",
+  "..........kbBBWWwwBBbwBk........",
+  "..........kbBBWWwwBBbBbk........",
+  "..........kbBBWtBwbBbkk.........",
+  "..........kbBwWtBwbBbk..........",
+  "..........kbBwWtBwbBbk..........",
+  "..........kBBBBBBBBBBk..........",
+  "...........kktttWWWWk...........",
+  ".............kkkkkkk............",
 ];
