@@ -1,0 +1,118 @@
+.game {
+  container-type: inline-size;
+  margin: var(--space-xl) 0;
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+  max-width: 30rem;
+  margin: var(--space-m) auto;
+}
+
+/* `useScale` sets the width to a whole number of device pixels per art pixel;
+   an outline, not a border, so the frame takes none of the width it measures. */
+.scene {
+  display: block;
+  width: var(--camp-width, 100%);
+  height: auto;
+  image-rendering: pixelated;
+  outline: var(--border-frame);
+  box-shadow: var(--shadow-hard-1);
+}
+
+.outcome {
+  min-height: 4.5em;
+  margin-bottom: var(--space-m);
+  text-align: center;
+}
+
+.game h3 {
+  margin-top: 0;
+}
+
+.game .items,
+.game .tally,
+.game .found {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm-size);
+  line-height: var(--text-body-sm-lh);
+}
+
+.game .items li,
+.game .tally li,
+.game .found li {
+  margin: 0;
+}
+
+.game .items {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  justify-content: center;
+  gap: var(--space-s);
+}
+
+@container (min-width: 38rem) {
+  .game .items {
+    grid-template-columns: repeat(8, max-content);
+  }
+}
+
+@container (max-width: 18rem) {
+  .game .items {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 3.25rem;
+}
+
+.glyph {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-m) 0;
+}
+
+.game .tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-s);
+  margin-top: var(--space-s);
+}
+
+.game .tally li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.endings {
+  margin-top: var(--space-m);
+}
+
+.game .found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-m);
+  color: var(--brand-text-muted);
+}
+
+.game .found li[data-found] {
+  color: var(--brand-text);
+  font-weight: var(--weight-bold);
+}

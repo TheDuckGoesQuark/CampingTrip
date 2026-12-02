@@ -13,14 +13,16 @@ An order puzzle on a campsite, played inline in the GROW post. Eight buttons
 pressed once, and one order takes everything to its top level. The rules are in
 `components/camp/engine/rules.ts`; `rules.test.ts` proves the single best order.
 
+The scene is playable in the post: `components/camp/CampGame.tsx`, with what
+is drawn decided in `components/camp/scene` and every sentence a reader sees in
+`components/camp/strings.ts`.
+
 Still to build, in order:
 
-- Art, second pass: every level of every item, walk frames for whoever
-  travels, and the friend and crowd cut from the guest sheet. The first pass of
-  pixel grids is in `components/camp/art`.
-- The scene: a canvas at a whole-number scale, real buttons under it, each
-  turn's outcome announced as a sentence, the level tally and named endings,
-  with found endings kept in the browser.
+- Art refinements: a stone ring for the camp circle (an earth patch stands in
+  for it), a seated or settled goose, the lone `tree` grid has no place in the
+  scene yet, and the wording in `strings.ts` is a first draft for Jordan to
+  rewrite.
 - Sound, synthesised in the style of `src/audio/soundEffects.ts`, on the
   site's mute switch, with a slot for a recorded guitar part.
 
