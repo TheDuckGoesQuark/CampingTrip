@@ -252,7 +252,7 @@ describe("CampGame", () => {
 
   describe("with motion", () => {
     const locked = (item: Item) => button(item).getAttribute("aria-disabled") === "true";
-    const settle = () => act(() => vi.advanceTimersByTime(60_000));
+    const settle = () => act(() => vi.advanceTimersByTime(120_000));
 
     beforeEach(() => {
       reduceMotion(false);

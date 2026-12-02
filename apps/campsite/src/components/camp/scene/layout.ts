@@ -42,6 +42,7 @@ export const SPOTS = {
   shovel: { x: 183, y: 100 },
   berries: { x: 150, y: 126 },
   heap: { x: 84, y: 120 },
+  coil: { x: 154, y: 150 },
   logLeft: { x: 64, y: 151 },
   logRight: { x: 128, y: 151 },
   forest: { x: PATH_X, y: FOREST_FOOT },
@@ -75,6 +76,8 @@ export const HOMES = {
   cat: { x: 96, y: 160 },
   goose: { x: 170, y: 129 },
   gooseByFire: { x: 122, y: 164 },
+  friendStanding: { x: 156, y: 147 },
+  catStroked: { x: 117, y: 147 },
 } as const satisfies Record<string, Point>;
 
 export const LIGHTS_TILE = 24;
@@ -85,26 +88,31 @@ export const LIGHTS = {
   bottom: { x: 0, y: 183, tiles: 8 },
 } as const;
 
-/** Clear of the wood pile and the axe: nobody's feet are left of the tent door above the bottom rows. */
-const CROWD_SLOTS: readonly (Point & { seated?: boolean })[] = [
-  { x: 76, y: 120 },
-  { x: 116, y: 120 },
-  { ...SEATS.left[1], seated: true },
-  { ...SEATS.right[1], seated: true },
-  { x: 90, y: 118 },
-  { x: 103, y: 118 },
-  { x: 44, y: 124 },
-  { x: 152, y: 124 },
-  { x: 12, y: 178 },
-  { x: 180, y: 178 },
-  { x: 30, y: 180 },
-  { x: 162, y: 180 },
-  { x: 48, y: 174 },
-  { x: 144, y: 174 },
-  { x: 22, y: 192 },
-  { x: 170, y: 192 },
-  { x: 60, y: 192 },
-  { x: 132, y: 192 },
+/**
+ * Where each of the crowd rests, in the order of `CROWD_ROWS`. Nobody stands behind the fire, where
+ * the notes rise, or with their head in a string of lights or their feet over the wood pile, the
+ * axe or a mug: whatever is lit is drawn over everyone at night.
+ */
+const CROWD_SLOTS: readonly (Point & { seated?: boolean; mug?: boolean })[] = [
+  { x: 28, y: 190 },
+  { x: 155, y: 192 },
+  // A row behind the player, whose guitar is then drawn over this one's knees and not under them.
+  { x: 80, y: 145, seated: true },
+  { x: 97, y: 192 },
+  { ...SEATS.right[0], seated: true },
+  { x: 20, y: 170 },
+  { x: 10, y: 192 },
+  { x: 164, y: 131, mug: true },
+  { x: 60, y: 128, mug: true },
+  { x: 46, y: 192 },
+  { x: 174, y: 166 },
+  { x: 124, y: 128, mug: true },
+  { x: 189, y: 192 },
+  { x: 64, y: 190, mug: true },
+  { x: 144, y: 128 },
+  { x: 172, y: 190, mug: true },
+  { x: 182, y: 142 },
+  { x: 138, y: 190, mug: true },
 ];
 
 export const CROWD = CROWD_ROWS.map((row, index) => ({

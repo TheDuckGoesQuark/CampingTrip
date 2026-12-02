@@ -56,6 +56,9 @@ or anything random: the same script, camps and time always give the same picture
 | `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                             |
 | `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                             |
 
+The gathering rearranges them: the friend stands by the right log with a mug, the cat's friend
+has her seat with the cat beside her, and the goose is at the fire whatever the berries came to.
+
 `castOf(camp)` in `../cast.ts` is the source of truth. An actor in neither camp of a
 transition cannot be scripted in it.
 
@@ -88,10 +91,14 @@ keep each actor's walks in one branch.
 ## Facing
 
 Every sprite is drawn facing right and mirrored to face left. A walk faces the way it
-travels (a walk straight up or down keeps the facing it had). `face(actor, "left")` or
-`face(actor, place)` turns an actor on the spot, and it stays turned. A walk that ends
-where the actor rests turns it the way the camp has it resting, and once it has nothing
-left to do there it takes the look and the seat the camp gives it.
+travels, and the actor stays facing that way when the walk ends (a walk straight up or
+down keeps the facing it had). `face(actor, "left")` or `face(actor, place)` turns an
+actor on the spot, and it stays turned until the next walk or `face`. So an actor who
+walks right to a spot and must then work facing left needs a `face` after the walk.
+
+The one exception is a walk that ends where the actor rests: it turns the actor the way
+the camp has it resting, and once it has nothing left to do there it takes the look and
+the seat the camp gives it.
 
 ## Steps
 
@@ -134,8 +141,12 @@ its resting look, so a script can name frames before they are drawn.
   `strokeSeated` for the cat's friend. One frame of an action is its name and a letter:
   `axeA`, `axeB`.
 - `carry` is the player with a log on his shoulder and the friend with the coil of lights.
-  A walk uses it while the actor holds a prop carried with `{ inFrame: true }`, which
-  means the frames draw the prop, so the engine does not draw it again in the hands.
+  `{ inFrame: true }` on a `carry` step says those frames draw the prop, so the engine
+  does not draw it again in the hands. While the prop is held that way, a walk uses the
+  carry frames and an actor standing still holds the first of them, so the prop stays in
+  sight through a pause. An `animate` shows its own frames instead, so use one that draws
+  the prop (`setDown`), or `drop` or `remove` the prop first. An actor with no `carry`
+  frames gets the prop drawn in its hands as if `inFrame` were not set.
 - The cat has `walk`, `run`, `sit`, `sleep`, `greet`, `alarmed`, `eat`, `stroked` and
   `stretch`; the goose `walk`, `carry` (with a fish), `honk`, `dance`, `catch` and `flee`.
 
@@ -148,13 +159,19 @@ To have one happen during something else, put the two in a `par`.
 
 Props (anything the script brings into the scene, under an id of its choosing):
 
-| step                                      | does                                               | takes   |
-| ----------------------------------------- | -------------------------------------------------- | ------- |
-| `spawn(prop, sprite, place, { lit })`     | puts a sprite in the scene                         | nothing |
-| `carry(actor, prop, sprite, { inFrame })` | puts it in the actor's hands, creating it if new   | nothing |
-| `drop(prop, place)`                       | sets it down there, or at the carrier's feet       | nothing |
-| `arc(prop, place, { ms, height })`        | moves it there along an arc; `height: 0` slides it | `ms`    |
-| `remove(prop)`                            | takes it out of the scene                          | nothing |
+| step                                         | does                                               | takes   |
+| -------------------------------------------- | -------------------------------------------------- | ------- |
+| `spawn(prop, sprite, place, { lit, depth })` | puts a sprite in the scene                         | nothing |
+| `carry(actor, prop, sprite, { inFrame })`    | puts it in the actor's hands, creating it if new   | nothing |
+| `drop(prop, place)`                          | sets it down there, or at the carrier's feet       | nothing |
+| `arc(prop, place, { ms, height })`           | moves it there along an arc; `height: 0` slides it | `ms`    |
+| `remove(prop)`                               | takes it out of the scene                          | nothing |
+
+Things are drawn back to front by the row they stand on, so a prop is sorted by the `y` of
+its place. `depth` on a `spawn` overrides that row without moving the sprite: give it a
+larger number than the feet of whatever the prop must be drawn over (a spark in front of
+the fire it sits above), or a smaller one to put it behind. It lasts until the prop is
+spawned again.
 
 The picture of the camp:
 
@@ -213,12 +230,46 @@ seq(
 `chop` is a small script of its own, `seq(spawn(...), wait(220), remove(...), wait(380))`,
 reused three times: any step can be a constant.
 
+## How a turn is played
+
+A press makes one transition for the pressed item and one for each earlier item that
+grows. `turnOf` in `../turn.ts` compiles each against the camp it would have had if they
+played one after another in that order, so `before`, `after` and `when` mean what they
+always did. Then it places them in time:
+
+- The pressed item's cinematic plays first, alone.
+- The rest start together as soon as it ends, except that two cinematics with a claim in
+  common play in order, the later waiting for the earlier. A cinematic claims every actor
+  it moves (`walk`, `enter`, `exit`, `carry`, or a resting place that changes with its
+  transition) and every piece of scenery it names in `hide`, `show` or `raise`.
+  `claimsOf(compiled)` lists them.
+- An actor a cinematic only has react on the spot (`face`, `emote`, `express`, `hop`,
+  `shake`, `lean`, `bob`, `animate`) is not claimed. If another cinematic is moving that
+  actor at the time, the mover keeps the body and the position, and the reaction adds
+  its emote, its expression and its nudge, and its animation only while the mover has
+  the actor standing still. Write reactions so that they still read if the actor is
+  elsewhere, or move the actor a step to claim it.
+- The scene at any instant is one camp: each item shows its new picture from its own
+  cinematic's `swap` on, and everyone's staging is drawn over that together.
+
+A gathering is the one exception to the order. When the pressed guitar makes it, the other
+cinematics play first, side by side, and the gathering starts when the last of them ends,
+from the camp they leave. What the crowd brings with it (the tent's `full`, the moka's
+`shared`) plays over the gathering's final seconds and ends with it, so nothing follows.
+Both only have actors react, which is what lets them play over it.
+
+To shorten a turn, give work to an actor nobody else is moving: two walks by the player
+can never overlap, but his walk and the friend's can.
+
 ## What goes on by itself
 
 Outside a script, and under one for anyone it leaves alone, the scene idles from the clock
 alone (`../idle.ts`): the fire flickers, water shimmers, people blink, the cat flicks its
 tail or breathes in its sleep, the player strums, and fish jump once the river is wide. A
-script does not need to keep any of that going.
+member of the cast can give its idle animation a `rhythm` (bouts of it, with rests between) and
+a `mood` (a face it wears on and off): the gathering uses both for the stroking, the sipping, the
+goose's dancing and the smiles. A script does not need to keep any of that going, but an actor
+it holds in an `animate` is the script's until the animation ends.
 
 ## Previewing one cinematic
 
@@ -230,8 +281,9 @@ instead of the game:
 ```
 
 `camp-strip` is the presses that set the camp up, in order, the last of them being the
-turn to show. `beat` picks which of that turn's transitions (the strip lists them; the
-default is the first). `every` is the gap between frames in milliseconds. Above the frames
+turn to show. `beat` picks which of that turn's transitions (the strip lists them with
+the times each starts and ends in the turn; the default is the first), and `beat=all`
+draws the whole turn as it plays, overlaps and all. `every` is the gap between frames in milliseconds. Above the frames
 it says whether the cinematic is written or the default, how long it runs, and any loose
 ends.
 

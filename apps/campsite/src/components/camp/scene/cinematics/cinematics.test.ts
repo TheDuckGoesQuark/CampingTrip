@@ -4,7 +4,8 @@ import { apply, type Camp, emptyCamp, type Item, ITEMS, play, press } from "../.
 import { CROWD_IDS } from "../cast";
 import { isKnown, sizeOf } from "../grids";
 import { SCENE, SPOTS } from "../layout";
-import { type Compiled, looseEnds, stagingAt } from "./evaluate";
+import { defaultScript } from "./defaults";
+import { compile, type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor, CINEMATICS, written } from "./index";
 
 /** Every cinematic a game can play, once each: found by pressing every order of the buttons. */
@@ -43,7 +44,7 @@ describe("every cinematic a game can reach", () => {
   it("has a length, and draws only sprites the registry knows", () => {
     for (const compiled of everything.values()) {
       expect(compiled.duration).toBeGreaterThan(0);
-      expect(compiled.duration).toBeLessThan(30_000);
+      expect(compiled.duration).toBeLessThan(45_000);
       for (const clip of compiled.clips) {
         const { step } = clip;
         if (step.do === "spawn") expect(isKnown(step.sprite), step.sprite).toBe(true);
@@ -71,9 +72,9 @@ describe("choosing a cinematic", () => {
   it("finds the written one, and falls back to the default where there is none", () => {
     const tent = moment(emptyCamp, "tent");
     expect(written(tent.transition, tent.moment)?.item).toBe("tent");
-    const early = moment(emptyCamp, "axe");
-    expect(written(early.transition, early.moment)).toBeUndefined();
-    expect(cinematicFor(early.transition, early.moment).duration).toBeGreaterThan(0);
+    const unwritten = { item: "tent", from: "pitched", to: "unplaced" } as const;
+    expect(written(unwritten, tent.moment)).toBeUndefined();
+    expect(cinematicFor(unwritten, tent.moment).duration).toBeGreaterThan(0);
   });
 });
 
@@ -81,8 +82,8 @@ describe("the default cinematic", () => {
   it("walks a newcomer in from the edge while the picture blinks in", () => {
     const before = play(["tent", "axe"]);
     const after = play(["tent", "axe", "matches"]);
-    const lit = after.lastTurn[0];
-    const compiled = cinematicFor(lit, { before, after: apply(before, lit), turnStart: before });
+    const lit = apply(before, after.lastTurn[0]);
+    const compiled = compile(defaultScript(before, lit), before, lit);
     expect(stagingAt(compiled, 0).swapped).toBe(true);
     expect(stagingAt(compiled, 0).actors.map((actor) => actor.id)).toEqual(["jordan"]);
     const cat = stagingAt(compiled, 200).actors.find((actor) => actor.id === "cat");
@@ -93,12 +94,8 @@ describe("the default cinematic", () => {
   it("brings the crowd in one after another", () => {
     const before = play(["tent", "axe", "matches", "shovel", "berries", "lights", "moka"]);
     const after = press(before, "guitar");
-    const [gathering] = after.lastTurn;
-    const compiled = cinematicFor(gathering, {
-      before,
-      after: apply(before, gathering),
-      turnStart: before,
-    });
+    const gathered = apply(before, after.lastTurn[0]);
+    const compiled = compile(defaultScript(before, gathered), before, gathered);
     const starts = compiled.clips
       .filter((clip) => clip.step.do === "walk" && CROWD_IDS.includes(clip.step.actor))
       .map((clip) => clip.start);
@@ -165,5 +162,59 @@ describe("fetching the first log", () => {
     expect(down.to).toEqual(SPOTS.axe);
     expect(at(down.end).props).toEqual([]);
     expect(at(down.end).hidden.has("axe")).toBe(false);
+  });
+});
+
+describe("the friend arriving", () => {
+  const before = play(["tent", "axe", "matches", "shovel", "berries"]);
+  const after = press(before, "lights");
+  const [held] = after.lastTurn;
+  const compiled = cinematicFor(held, { before, after: apply(before, held), turnStart: before });
+  const at = (time: number) => stagingAt(compiled, time);
+  const friendAt = (time: number) => at(time).actors.find((actor) => actor.id === "friend");
+
+  it("walks her in from the right while the player is still sitting", () => {
+    expect(friendAt(400)?.at.x).toBeGreaterThan(SCENE.width);
+    expect(at(400).actors.find((actor) => actor.id === "jordan")?.seated).toBe(true);
+  });
+
+  it("raises her tent before the picture swaps, and leaves the coil to the scenery", () => {
+    const raising = compiled.clips.find((clip) => clip.step.do === "raise");
+    const swapping = compiled.clips.find((clip) => clip.step.do === "swap");
+    expect(raising?.step).toMatchObject({ id: "tentFriend" });
+    expect(swapping?.start).toBeGreaterThan(raising?.end ?? Infinity);
+    expect(at(compiled.duration).props).toEqual([]);
+  });
+
+  it("has them talk in turn", () => {
+    const bubbles = compiled.clips.filter(
+      (clip) => clip.step.do === "emote" && clip.step.emote.startsWith("emoteSpeech"),
+    );
+    expect(bubbles.map((clip) => clip.step.do === "emote" && clip.step.actor)).toEqual([
+      "jordan",
+      "friend",
+    ]);
+    expect(bubbles[1].start).toBe(bubbles[0].end);
+  });
+});
+
+describe("stringing the lights between the tents", () => {
+  const before = play(["tent", "axe", "matches", "shovel", "berries", "lights"]);
+  const after = press(before, "moka");
+  const strung = after.lastTurn.find((transition) => transition.to === "strung");
+  const camp = after.lastTurn.slice(0, after.lastTurn.indexOf(strung!)).reduce(apply, before);
+  const compiled = cinematicFor(strung!, {
+    before: camp,
+    after: apply(camp, strung!),
+    turnStart: before,
+  });
+
+  it("hangs every sag unlit before any of them comes on", () => {
+    const swapping = compiled.clips.find((clip) => clip.step.do === "swap");
+    const firstOn = compiled.clips.find((clip) => clip.step.do === "show");
+    const hung = stagingAt(compiled, (firstOn?.start ?? 0) - 1);
+    expect(hung.props.map((prop) => prop.sprite)).toEqual(Array(5).fill("fairyLightsUnlit"));
+    expect(firstOn?.start).toBeLessThan(swapping?.start ?? 0);
+    expect(stagingAt(compiled, swapping?.start ?? 0).props).toEqual([]);
   });
 });

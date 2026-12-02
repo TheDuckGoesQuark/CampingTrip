@@ -68,6 +68,7 @@ export type Step =
       readonly sprite: GridName;
       readonly at: Place;
       readonly lit: boolean;
+      readonly depth?: number;
     }
   | {
       readonly do: "arc";
@@ -158,8 +159,8 @@ export const spawn = (
   prop: string,
   sprite: GridName,
   at: Place,
-  { lit = false }: { lit?: boolean } = {},
-): Step => ({ do: "spawn", prop, sprite, at, lit });
+  { lit = false, depth }: { lit?: boolean; depth?: number } = {},
+): Step => ({ do: "spawn", prop, sprite, at, lit, depth });
 export const arc = (
   prop: string,
   to: Place,

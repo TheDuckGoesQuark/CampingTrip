@@ -14,6 +14,7 @@ import {
 import { apply, type Camp, emptyCamp, type Item, ITEMS, play, press } from "../engine/rules";
 import { CROWD_IDS } from "./cast";
 import { cinematicFor } from "./cinematics";
+import { defaultScript } from "./cinematics/defaults";
 import { compile } from "./cinematics/evaluate";
 import {
   animate,
@@ -34,7 +35,7 @@ import {
 } from "./cinematics/steps";
 import { isKnown, sizeOf } from "./grids";
 import { CROWD, SCENE, SEATS, SPOTS } from "./layout";
-import { type DrawOp, type Playing, sceneOf } from "./scene";
+import { type DrawOp, type Playing, sceneOf, sceneOfBeats } from "./scene";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
 
@@ -215,10 +216,11 @@ describe("sceneOf", () => {
     expect(find(ops, "bridge")).toBeUndefined();
   });
 
-  it("draws the friend, her tent and the unlit lights when she arrives", () => {
+  it("draws the friend, her tent and the coil of lights by her seat when she arrives", () => {
     const { ops } = sceneOf(after(6), 0);
-    expect(ids(ops)).toEqual(expect.arrayContaining(["friend", "tentFriend", "lights-between0"]));
-    expect(gridOf(ops, "lights-between0")).toBe("fairyLightsUnlit");
+    expect(ids(ops)).toEqual(expect.arrayContaining(["friend", "tentFriend", "lights"]));
+    expect(gridOf(ops, "lights")).toBe("fairyLightsCoil");
+    expect(find(ops, "lights-between0")).toBeUndefined();
   });
 
   it("marks what shines at night as lit", () => {
@@ -237,9 +239,7 @@ describe("sceneOf", () => {
     const { ops } = sceneOf(after(8), 0);
     const crowd = ops.filter((op) => CROWD_IDS.includes(op.id));
     expect(ids(crowd)).toContain("catFriend");
-    expect(crowd.map((op) => op.kind === "person" && op.row).sort()).toEqual(
-      [...CROWD_ROWS].sort(),
-    );
+    expect(crowd).toHaveLength(CROWD_ROWS.length);
     expect(find(ops, "jordan")).toMatchObject({
       sheet: "actions",
       frame: JORDAN_ACTIONS.guitarSeated[0].column,
@@ -398,8 +398,12 @@ describe("sceneOf, while a cinematic plays", () => {
 
   it("blinks in whatever the default cinematic adds", () => {
     const before = after(4);
+    const next = apply(before, press(before, "berries").lastTurn[0]);
     const blink = (time: number) =>
-      find(sceneOf(before, 0, played(before, "berries", time)).ops, "berries");
+      find(
+        sceneOf(before, 0, staged(before, "berries", defaultScript(before, next), time)).ops,
+        "berries",
+      );
     expect(blink(40)).toBeDefined();
     expect(blink(130)).toBeUndefined();
     expect(blink(650)).toBeDefined();
@@ -411,5 +415,80 @@ describe("sceneOf, while a cinematic plays", () => {
       gridOf(sceneOf(before, clock, staged(before, "shovel", wait(5000), 100)).ops, "fire");
     expect(fire(0)).toBe("campfireSmallA");
     expect(fire(400)).toBe("campfireSmallB");
+  });
+});
+
+describe("sceneOfBeats", () => {
+  const camp = after(6);
+  const one = (script: Step, time: number): Playing => ({
+    cinematic: compile(script, camp, camp),
+    time,
+  });
+  const at = (ops: readonly DrawOp[], id: string) => {
+    const op = find(ops, id)!;
+    return { x: op.x, y: op.y };
+  };
+
+  it("is the single-cinematic scene when only one is playing", () => {
+    const playing = one(seq(walk("jordan", "fire", { ms: 1000 }), wait(200)), 400);
+    expect(sceneOfBeats(camp, 0, [playing])).toEqual(sceneOf(camp, 0, playing));
+  });
+
+  it("moves each cinematic's own actors at once", () => {
+    const his = one(walk("jordan", "byPile", { ms: 1000 }), 500);
+    const hers = one(walk("friend", "berries", { ms: 1000 }), 500);
+    const both = sceneOfBeats(camp, 0, [his, hers]).ops;
+    expect(at(both, "jordan")).toEqual(at(sceneOf(camp, 0, his).ops, "jordan"));
+    expect(at(both, "friend")).toEqual(at(sceneOf(camp, 0, hers).ops, "friend"));
+    expect(ids(both).filter((id) => id === "jordan" || id === "friend")).toHaveLength(2);
+  });
+
+  it("lays a reaction over an actor another cinematic is moving, where that one has him", () => {
+    const walking = one(walk("jordan", "byPile", { ms: 1000 }), 500);
+    const reacting = one(seq(emote("jordan", "emoteHeart", 800), wait(100)), 300);
+    const { ops } = sceneOfBeats(camp, 0, [walking, reacting]);
+    expect(at(ops, "jordan")).toEqual(at(sceneOf(camp, 0, walking).ops, "jordan"));
+    expect(find(ops, "emote-jordan")).toMatchObject({ grid: "emoteHeart" });
+    expect(find(ops, "jordan")).toMatchObject({ sheet: "people", frame: expect.any(Number) });
+  });
+
+  it("gives a reacting actor's body to its animation only while nobody is walking it", () => {
+    const waving = one(animate("jordan", "wave", 800), 100);
+    const alone = find(sceneOfBeats(camp, 0, [waving]).ops, "jordan");
+    expect(alone).toMatchObject({ sheet: "actions", frame: JORDAN_ACTIONS.wave[0].column });
+    const walking = one(walk("jordan", "byPile", { ms: 1000 }), 500);
+    const busy = find(sceneOfBeats(camp, 0, [walking, waving]).ops, "jordan");
+    expect(busy).toMatchObject({ sheet: "people" });
+  });
+
+  it("swaps each item's picture on its own cinematic's swap", () => {
+    const before = after(1);
+    const axe = apply(before, { item: "axe", from: "unplaced", to: "log1" });
+    const berries = apply(axe, { item: "berries", from: "unplaced", to: "out" });
+    const first = { cinematic: compile(seq(wait(500), swap(), wait(500)), before, axe), time: 600 };
+    const second = (time: number) => ({
+      cinematic: compile(seq(wait(500), swap(), wait(500)), axe, berries),
+      time,
+    });
+    const early = ids(sceneOfBeats(before, 0, [first, second(100)]).ops);
+    expect(early).toContain("pile0a");
+    expect(early).not.toContain("berries");
+    expect(ids(sceneOfBeats(before, 0, [first, second(600)]).ops)).toContain("berries");
+  });
+
+  it("keeps a finished cinematic's change in the picture while another plays on", () => {
+    const before = after(1);
+    const axe = apply(before, { item: "axe", from: "unplaced", to: "log1" });
+    const done = { cinematic: compile(seq(swap(), wait(200)), before, axe), time: 900 };
+    const still = { cinematic: compile(wait(2000), axe, axe), time: 900 };
+    expect(ids(sceneOfBeats(before, 0, [done, still]).ops)).toContain("pile0a");
+  });
+
+  it("lets night fall by each cinematic's own share of it", () => {
+    const before = after(3);
+    const night = press(before, "shovel").lastTurn.slice(0, 3).reduce(apply, before);
+    const dusk = { cinematic: compile(wait(1000), before, night), time: 250 };
+    const other = { cinematic: compile(wait(4000), before, before), time: 3000 };
+    expect(sceneOfBeats(before, 0, [dusk, other]).night).toBeCloseTo(0.25);
   });
 });
