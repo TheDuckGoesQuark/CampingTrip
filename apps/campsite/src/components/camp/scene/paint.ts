@@ -1,12 +1,15 @@
 import { PALETTE, type PaletteKey, TRANSPARENT } from "../art/palette";
-import { PERSON_CELL } from "../art/people";
+import { ACTION_CELL, FACE_CELL, PERSON_CELL } from "../art/people";
 import type { PixelGrid } from "../art/types";
-import { type GridName, GRIDS, sizeOf } from "./grids";
+import { type GridName, gridOf, sizeOf } from "./grids";
 import { type Point, SCENE } from "./layout";
 import type { DrawOp, Scene } from "./scene";
 
+/** The people's sheets, each null until it has loaded. */
 export interface Art {
   people: CanvasImageSource | null;
+  actions: CanvasImageSource | null;
+  faces: CanvasImageSource | null;
 }
 
 const NIGHT = "14, 18, 52";
@@ -38,7 +41,7 @@ function imageOf(name: GridName): HTMLCanvasElement | null {
   const image = document.createElement("canvas");
   Object.assign(image, sizeOf(name));
   const ctx = image.getContext("2d");
-  if (ctx) drawGrid(ctx, GRIDS[name]);
+  if (ctx) drawGrid(ctx, gridOf(name));
   const drawn = ctx ? image : null;
   images.set(name, drawn);
   return drawn;
@@ -87,19 +90,47 @@ function drawOp(ctx: CanvasRenderingContext2D, op: DrawOp, art: Art) {
     return;
   }
 
-  const image = op.kind === "person" ? art.people : imageOf(op.grid);
-  if (!image) return;
-  const { width, height } = op.kind === "person" ? PERSON_CELL : sizeOf(op.grid);
-  const sourceX = op.kind === "person" ? op.frame * width : 0;
-  const sourceY = op.kind === "person" ? op.row * height : 0;
-  const shownRows = op.kind === "grid" ? Math.ceil(height * (op.reveal ?? 1)) : height;
-  const skipped = height - shownRows;
+  if (op.kind === "person") return drawPerson(ctx, op, art);
 
+  const image = imageOf(op.grid);
+  if (!image) return;
+  const { width, height } = sizeOf(op.grid);
+  const shownRows = Math.ceil(height * (op.reveal ?? 1));
+  const skipped = height - shownRows;
+  mirrored(ctx, op.x, op.y, width, op.flipped, () =>
+    ctx.drawImage(image, 0, skipped, width, shownRows, 0, skipped, width, shownRows),
+  );
+}
+
+function mirrored(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  flipped: boolean | undefined,
+  draw: () => void,
+) {
   ctx.save();
-  ctx.translate(op.x + (op.flipped ? width : 0), op.y);
-  if (op.flipped) ctx.scale(-1, 1);
-  ctx.drawImage(image, sourceX, sourceY + skipped, width, shownRows, 0, skipped, width, shownRows);
+  ctx.translate(x + (flipped ? width : 0), y);
+  if (flipped) ctx.scale(-1, 1);
+  draw();
   ctx.restore();
+}
+
+function drawPerson(ctx: CanvasRenderingContext2D, op: DrawOp & { kind: "person" }, art: Art) {
+  const sheet = art[op.sheet];
+  if (!sheet) return;
+  const { width, height } = op.sheet === "actions" ? ACTION_CELL : PERSON_CELL;
+  mirrored(ctx, op.x, op.y, width, op.flipped, () =>
+    ctx.drawImage(sheet, op.frame * width, op.row * height, width, height, 0, 0, width, height),
+  );
+  const { face } = op;
+  const { faces } = art;
+  if (!face || !faces) return;
+  const { width: w, height: h } = FACE_CELL;
+  mirrored(ctx, face.x, face.y, w, op.flipped, () =>
+    ctx.drawImage(faces, face.column * w, face.row * h, w, h, 0, 0, w, h),
+  );
 }
 
 let shade: HTMLCanvasElement | null = null;
