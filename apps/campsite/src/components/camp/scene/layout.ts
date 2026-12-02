@@ -29,30 +29,52 @@ export const FRIEND_TENT_LEFT = 124;
 /** A standing thing is placed by the middle of its bottom row. */
 export const SPOTS = {
   fire: { x: 96, y: 134 },
+  firePit: { x: 96, y: 139 },
   glow: { x: 96, y: 130 },
   pot: { x: 96, y: 128 },
-  match: { x: 80, y: 137 },
-  mokaCold: { x: 111, y: 139 },
-  mokaOnFire: { x: 105, y: 133 },
-  cups: { x: 90, y: 146 },
-  moreCups: { x: 106, y: 150 },
+  grill: { x: 108, y: 136 },
+  match: { x: 87, y: 141 },
+  mokaCold: { x: 106, y: 148 },
   charredGuitar: { x: 96, y: 140 },
-  guitar: { x: 40, y: 132 },
+  guitar: { x: 46, y: 136 },
   axe: { x: 6, y: 126 },
   pile: { x: 21, y: 126 },
   shovel: { x: 183, y: 100 },
   berries: { x: 150, y: 126 },
   heap: { x: 84, y: 120 },
-  seatLeft: { x: 84, y: 166 },
-  seatRight: { x: 110, y: 170 },
+  logLeft: { x: 64, y: 151 },
+  logRight: { x: 128, y: 151 },
+  forest: { x: PATH_X, y: FOREST_FOOT },
+  forestPath: { x: PATH_X, y: 104 },
+  tentDoor: { x: 48, y: 116 },
+  byPile: { x: 40, y: 128 },
 } as const satisfies Record<string, Point>;
 
+/** Where people sit, outermost first. A seated frame sits back of its middle, legs towards the fire. */
+export const SEATS = {
+  left: [
+    { x: 60, y: 146 },
+    { x: 78, y: 146 },
+  ],
+  right: [
+    { x: 132, y: 146 },
+    { x: 114, y: 146 },
+  ],
+} as const;
+
+export const CUPS: readonly Point[] = [
+  { x: 40, y: 152 },
+  { x: 152, y: 152 },
+  { x: 82, y: 158 },
+  { x: 112, y: 162 },
+];
+
 export const HOMES = {
-  jordan: { x: 62, y: 132 },
-  friend: { x: 130, y: 132 },
-  cat: { x: 76, y: 147 },
+  jordan: { x: 68, y: 134 },
+  friend: { x: 124, y: 134 },
+  cat: { x: 96, y: 160 },
   goose: { x: 170, y: 129 },
-  gooseByFire: { x: 122, y: 149 },
+  gooseByFire: { x: 122, y: 164 },
 } as const satisfies Record<string, Point>;
 
 export const LIGHTS_TILE = 24;
@@ -63,53 +85,38 @@ export const LIGHTS = {
   bottom: { x: 0, y: 183, tiles: 8 },
 } as const;
 
-const CROWD_SLOTS: readonly Point[] = [
-  { x: 74, y: 122 },
-  { x: 118, y: 122 },
-  { x: 30, y: 164 },
-  { x: 162, y: 164 },
-  { x: 12, y: 166 },
-  { x: 180, y: 166 },
-  { x: 48, y: 168 },
-  { x: 144, y: 168 },
-  { x: 89, y: 120 },
-  { x: 104, y: 120 },
-  { x: 10, y: 189 },
-  { x: 182, y: 189 },
-  { x: 28, y: 190 },
-  { x: 164, y: 190 },
-  { x: 46, y: 189 },
-  { x: 146, y: 189 },
-  { x: 64, y: 190 },
-  { x: 128, y: 190 },
+/** Clear of the wood pile and the axe: nobody's feet are left of the tent door above the bottom rows. */
+const CROWD_SLOTS: readonly (Point & { seated?: boolean })[] = [
+  { x: 76, y: 120 },
+  { x: 116, y: 120 },
+  { ...SEATS.left[1], seated: true },
+  { ...SEATS.right[1], seated: true },
+  { x: 90, y: 118 },
+  { x: 103, y: 118 },
+  { x: 44, y: 124 },
+  { x: 152, y: 124 },
+  { x: 12, y: 178 },
+  { x: 180, y: 178 },
+  { x: 30, y: 180 },
+  { x: 162, y: 180 },
+  { x: 48, y: 174 },
+  { x: 144, y: 174 },
+  { x: 22, y: 192 },
+  { x: 170, y: 192 },
+  { x: 60, y: 192 },
+  { x: 132, y: 192 },
 ];
 
-/** Where each of the crowd stands: a horseshoe round the fire, open towards the viewer. */
 export const CROWD = CROWD_ROWS.map((row, index) => ({
   id: `crowd${index}`,
   row,
-  at: CROWD_SLOTS[index % CROWD_SLOTS.length],
+  ...CROWD_SLOTS[index % CROWD_SLOTS.length],
 }));
 
-const OFF_LEFT = -20;
-const OFF_RIGHT = SCENE.width + 20;
+export const OFF_LEFT = -20;
+export const OFF_RIGHT = SCENE.width + 20;
 
+/** The point just off the nearer side of the scene, level with `at`. */
 export function edgeFor(at: Point): Point {
   return { x: at.x < SCENE.width / 2 ? OFF_LEFT : OFF_RIGHT, y: at.y };
 }
-
-export const PATHS = {
-  arrive: [{ x: OFF_LEFT, y: HOMES.jordan.y }, HOMES.jordan],
-  forestAndBack: [
-    HOMES.jordan,
-    { x: PATH_X, y: 104 },
-    { x: PATH_X, y: FOREST_FOOT },
-    { x: PATH_X, y: 104 },
-    HOMES.jordan,
-  ],
-  digAndBack: [HOMES.jordan, { x: 104, y: 74 }, { x: 150, y: 72 }, { x: 104, y: 74 }, HOMES.jordan],
-  catArrives: [{ x: OFF_LEFT, y: HOMES.cat.y }, HOMES.cat],
-  friendArrives: [{ x: OFF_RIGHT, y: HOMES.friend.y }, HOMES.friend],
-  gooseArrives: [{ x: OFF_RIGHT, y: HOMES.goose.y }, HOMES.goose],
-  gooseToFire: [HOMES.goose, { x: 150, y: HOMES.gooseByFire.y }, HOMES.gooseByFire],
-} as const satisfies Record<string, readonly Point[]>;

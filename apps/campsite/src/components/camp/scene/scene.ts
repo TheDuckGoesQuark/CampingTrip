@@ -1,19 +1,37 @@
-import { JORDAN_GUITAR_FRAME, PERSON_CELL, PERSON_ROWS } from "../art/people";
-import { apply, type Camp, guards, logsOf, type StateOf } from "../engine/rules";
-import { along, type Playing } from "./animation";
+import {
+  ACTION_CELL,
+  ACTION_INSET,
+  CROWD_FACE_FRAMES,
+  FACE_CELL,
+  FACE_FRAMES,
+  FACE_OFFSETS,
+  PERSON_CELL,
+  PERSON_ROWS,
+} from "../art/people";
+import { type Camp, guards, logsOf, type StateOf } from "../engine/rules";
+import { castOf, cellOf, holdsGuitar } from "./cast";
+import {
+  type ActorPose,
+  type Compiled,
+  type PropPose,
+  restingPose,
+  type Staging,
+  stagingAt,
+} from "./cinematics/evaluate";
 import { type GridName, sizeOf } from "./grids";
+import { blinks, FRAME_MS, idleLook, leapOf } from "./idle";
 import {
   BRIDGE_LIFT,
-  CROWD,
+  CUPS,
   FOREST_TILE,
   FRIEND_TENT_LEFT,
-  HOMES,
   LIGHTS,
   LIGHTS_TILE,
   PATH_X,
   type Point,
   POND,
   SCENE,
+  SEATS,
   SPOTS,
   STREAM_TOP,
   TENT_BASE,
@@ -42,7 +60,15 @@ export type DrawOp =
       /** The share of its rows drawn, from the bottom up. */
       reveal?: number;
     })
-  | (Drawn & { kind: "person"; row: number; frame: number; flipped?: boolean });
+  | (Drawn & {
+      kind: "person";
+      sheet: "people" | "actions";
+      row: number;
+      frame: number;
+      flipped?: boolean;
+      /** A patch of the faces sheet drawn over the head, at this corner of the scene. */
+      face?: { row: number; column: number; x: number; y: number };
+    });
 
 export interface Scene {
   /** Back to front. */
@@ -52,22 +78,15 @@ export interface Scene {
   readonly glow: (Point & { radius: number }) | null;
 }
 
-/** Milliseconds per frame of anything that flickers, shimmers or steams. */
-export const FRAME_MS = 380;
-const STEP_MS = 150;
-const BLINK_MS = 90;
-const BLINK_FOR_MS = 540;
-const RAISED_BY = 0.6;
-
-type Look = { grid: GridName } | { row: number; frame: number };
-
-interface Member {
-  readonly id: string;
-  readonly at: Point;
-  readonly flipped: boolean;
-  readonly rest: Look;
-  readonly walk: readonly [Look, Look];
+/** A cinematic part-way through: `camp` passed with it is the camp before its transition. */
+export interface Playing {
+  readonly cinematic: Compiled;
+  /** Milliseconds since it started. */
+  readonly time: number;
 }
+
+const EMOTE_GAP = 1;
+const ON_TOP = 1000;
 
 interface Standing {
   readonly op: DrawOp;
@@ -88,81 +107,9 @@ function stand(
   };
 }
 
-function pose(member: Member, look: Look, at: Point, flipped: boolean): Standing {
-  if ("grid" in look) return stand(member.id, look.grid, at, { flipped });
-  const x = Math.round(at.x - PERSON_CELL.width / 2);
-  const y = at.y - PERSON_CELL.height;
-  return {
-    op: { kind: "person", id: member.id, row: look.row, frame: look.frame, x, y, flipped },
-    depth: at.y,
-  };
-}
-
-function person(row: number): Pick<Member, "rest" | "walk"> {
-  return {
-    rest: { row, frame: 0 },
-    walk: [
-      { row, frame: 1 },
-      { row, frame: 2 },
-    ],
-  };
-}
-
 const VOICES: Partial<Record<StateOf<"guitar">, number>> = { heard: 2, shared: 3, gathering: 4 };
 
 const is = <T extends string>(state: T, ...states: T[]) => states.includes(state);
-
-function playsGuitar(camp: Camp): boolean {
-  return is(camp.items.guitar, "sad", "heard", "shared", "gathering");
-}
-
-/** Everyone in the camp, where they stand when nothing is happening. */
-function castOf(camp: Camp): Member[] {
-  const { items } = camp;
-  const cast: Member[] = [];
-  if (items.tent !== "unplaced") {
-    const jordan = person(PERSON_ROWS.jordan);
-    const rest = playsGuitar(camp) ? { row: PERSON_ROWS.jordan, frame: JORDAN_GUITAR_FRAME } : null;
-    cast.push({
-      id: "jordan",
-      at: HOMES.jordan,
-      flipped: false,
-      ...jordan,
-      rest: rest ?? jordan.rest,
-    });
-  }
-  if (guards.friendHere.test(camp)) {
-    cast.push({ id: "friend", at: HOMES.friend, flipped: true, ...person(PERSON_ROWS.friend) });
-  }
-  if (guards.fireBurning.test(camp)) {
-    cast.push({
-      id: "cat",
-      at: HOMES.cat,
-      flipped: false,
-      rest: { grid: guards.night.test(camp) ? "catAsleep" : "catSitting" },
-      walk: [{ grid: "catWalkA" }, { grid: "catWalkB" }],
-    });
-  }
-  if (guards.gooseHere.test(camp)) {
-    const fed = items.berries !== "goose";
-    cast.push({
-      id: "goose",
-      at: items.berries === "gooseByFire" ? HOMES.gooseByFire : HOMES.goose,
-      flipped: true,
-      rest: { grid: fed ? "gooseBerries" : "goose" },
-      walk: fed
-        ? [{ grid: "gooseBerriesWalkA" }, { grid: "gooseBerriesWalkB" }]
-        : [{ grid: "gooseWalkA" }, { grid: "gooseWalkB" }],
-    });
-  }
-  if (guards.crowdHere.test(camp)) {
-    for (const member of CROWD) {
-      const flipped = member.at.x > SCENE.width / 2;
-      cast.push({ id: member.id, at: member.at, flipped, ...person(member.row) });
-    }
-  }
-  return cast;
-}
 
 function ground(camp: Camp, frame: number): DrawOp[] {
   const { items } = camp;
@@ -182,12 +129,6 @@ function ground(camp: Camp, frame: number): DrawOp[] {
       radiusX: full ? 62 : 36,
       radiusY: full ? 30 : 16,
     });
-  }
-
-  const pathAt = Math.floor(PATH_X / FOREST_TILE);
-  for (let tile = 0; tile * FOREST_TILE < SCENE.width; tile++) {
-    const grid = tile === pathAt ? "forestEdgePath" : "forestEdge";
-    ops.push({ kind: "grid", id: `forest${tile}`, grid, x: tile * FOREST_TILE, y: 0 });
   }
 
   if (items.shovel === "bowl" || items.shovel === "pond") {
@@ -237,13 +178,19 @@ function lightsOn(run: keyof typeof LIGHTS, grid: GridName, lit: boolean): Stand
   }));
 }
 
-function notes(camp: Camp, clock: number): Standing[] {
+function notes(camp: Camp, clock: number, player: Point): Standing[] {
   const beat = Math.floor(clock / FRAME_MS);
-  const head = { x: HOMES.jordan.x + 15, y: HOMES.jordan.y - PERSON_CELL.height + 10 };
+  const head = { x: player.x + 15, y: player.y - PERSON_CELL.height + 10 };
+  const depth = ON_TOP;
   if (camp.items.guitar === "sad") {
     const fall = beat % 3;
     return [
-      stand("note0", "noteSad", { x: head.x + 2 + fall, y: head.y + 4 + fall * 3 }, { lit: true }),
+      stand(
+        "note0",
+        "noteSad",
+        { x: head.x + 2 + fall, y: head.y + 4 + fall * 3 },
+        { lit: true, depth },
+      ),
     ];
   }
   const tune: GridName[] = ["noteQuaver", "noteCrotchet", "noteBeamed", "noteQuaver"];
@@ -251,11 +198,10 @@ function notes(camp: Camp, clock: number): Standing[] {
   return tune.slice(0, voices).map((grid, voice) => {
     const rise = (beat + voice * 2) % 4;
     const at = { x: head.x + voice * 9 + (rise % 2), y: head.y - rise * 3 - (voice % 2) * 4 };
-    return stand(`note${voice}`, grid, at, { lit: true });
+    return stand(`note${voice}`, grid, at, { lit: true, depth });
   });
 }
 
-/** Everything that stands on the ground, apart from whoever is walking. */
 function things(camp: Camp, frame: number, clock: number): Standing[] {
   const { items } = camp;
   const flicker = frame === 0 ? "A" : "B";
@@ -265,18 +211,27 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   const out: Standing[] = [];
   const burning = guards.fireBurning.test(camp);
 
+  // The trees stand in front of anyone further up the scene than their feet: that is the forest's inside.
+  const pathAt = Math.floor(PATH_X / FOREST_TILE);
+  for (let tile = 0; tile * FOREST_TILE < SCENE.width; tile++) {
+    const grid = tile === pathAt ? "forestEdgePath" : "forestEdge";
+    const op: DrawOp = { kind: "grid", id: `forest${tile}`, grid, x: tile * FOREST_TILE, y: 0 };
+    out.push({ op, depth: sizeOf(grid).height });
+  }
+
   if (items.tent !== "unplaced") {
     const { height } = sizeOf("tent");
     const y = TENT_BASE - height;
-    out.push({ op: { kind: "grid", id: "tent", grid: "tent", x: TENT_LEFT, y }, depth: TENT_BASE });
+    // The art's door is on its left, and this tent stands left of the fire.
+    out.push({
+      op: { kind: "grid", id: "tent", grid: "tent", x: TENT_LEFT, y, flipped: true },
+      depth: TENT_BASE,
+    });
     if (is(items.tent, "twoTents", "full")) {
       out.push({
         op: { kind: "grid", id: "tentFriend", grid: "tentFriend", x: FRIEND_TENT_LEFT, y },
         depth: TENT_BASE,
       });
-    }
-    if (items.tent === "full") {
-      out.push(stand("seat0", "stump", SPOTS.seatLeft), stand("seat1", "stump", SPOTS.seatRight));
     }
   }
 
@@ -289,6 +244,21 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   if (items.matches === "waiting") out.push(stand("matches", "matchbox", SPOTS.fire));
   if (items.matches === "spent") out.push(stand("matches", "matchSpent", SPOTS.match));
   if (burning) {
+    // Behind whoever sits on them: the seated frames bring their own legs forward.
+    const behind = { depth: SEATS.left[0].y - 1 };
+    out.push(
+      stand("seat0", "sittingLogLeft", SPOTS.logLeft, behind),
+      stand("seat1", "sittingLogRight", SPOTS.logRight, behind),
+    );
+    if (!is(items.shovel, "unplaced", "waiting")) {
+      out.push(
+        stand("firePit", "fireRing", SPOTS.firePit, { depth: SPOTS.fire.y - 1 }),
+        stand("firePitFront", "fireRingFront", SPOTS.firePit, {
+          lit: true,
+          depth: SPOTS.fire.y + 0.5,
+        }),
+      );
+    }
     const size = guards.fireLarge.test(camp) ? "Large" : "Small";
     out.push(stand("fire", `campfire${size}${flicker}`, SPOTS.fire, lit));
   } else if (logsOf(camp) > 0) {
@@ -321,24 +291,23 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   }
 
   if (is(items.moka, "waiting", "unlit")) out.push(stand("moka", "mokaPot", SPOTS.mokaCold));
-  if (items.moka === "stale") out.push(stand("moka", "mokaPot", SPOTS.mokaOnFire, onFire));
-  if (items.moka === "scorched") {
-    out.push(stand("moka", `mokaPotScorched${flicker}`, SPOTS.mokaOnFire, onFire));
-  }
-  if (is(items.moka, "fresh", "shared")) {
-    out.push(stand("moka", `mokaPotSteam${flicker}`, SPOTS.mokaOnFire, onFire));
+  if (is(items.moka, "stale", "scorched", "fresh", "shared")) {
+    const pot: GridName =
+      items.moka === "stale"
+        ? "mokaPotOnGrill"
+        : `mokaPotOnGrill${items.moka === "scorched" ? "Scorched" : "Steam"}${flicker}`;
+    out.push(stand("moka", pot, SPOTS.grill, onFire));
   }
   if (items.moka === "shared") {
-    out.push(
-      stand("cups0", "coffeeCups", SPOTS.cups),
-      stand("cups1", "coffeeCups", SPOTS.moreCups),
-    );
+    out.push(...CUPS.map((at, cup) => stand(`cup${cup}`, `coffeeCupSteam${flicker}`, at, lit)));
   }
 
   if (items.guitar === "waiting") out.push(stand("guitar", "guitar", SPOTS.guitar));
   if (items.guitar === "burnt") out.push(stand("guitar", "guitarBurnt", SPOTS.charredGuitar, lit));
 
-  return [...out, ...notes(camp, clock)];
+  const leap = leapOf(camp, clock);
+  if (leap) out.push(stand("fish", leap.grid, leap.at, { flipped: leap.leftward }));
+  return out;
 }
 
 function byDepth(standing: readonly Standing[]): DrawOp[] {
@@ -348,11 +317,73 @@ function byDepth(standing: readonly Standing[]): DrawOp[] {
     .map(({ entry }) => entry.op);
 }
 
-function standingOf(camp: Camp, frame: number, clock: number): Standing[] {
-  return [
-    ...things(camp, frame, clock),
-    ...castOf(camp).map((member) => pose(member, member.rest, member.at, member.flipped)),
-  ];
+function faceOf(
+  row: number,
+  expression: string | undefined,
+  inset: Point,
+  cell: { x: number; y: number; width: number },
+  flipped: boolean,
+) {
+  const named = row === PERSON_ROWS.jordan || row === PERSON_ROWS.friend;
+  const frames: readonly string[] = named ? FACE_FRAMES : CROWD_FACE_FRAMES;
+  const column = expression === undefined ? -1 : frames.indexOf(expression);
+  if (column < 0) return undefined;
+  const within = FACE_OFFSETS[row].x + inset.x;
+  const x = cell.x + (flipped ? cell.width - within - FACE_CELL.width : within);
+  return { row, column, x, y: cell.y + FACE_OFFSETS[row].y + inset.y };
+}
+
+function actorStanding(pose: ActorPose, clock: number, idle: boolean): Standing[] {
+  const { id, at, nudge, member } = pose;
+  const flipped = pose.facing === "left";
+  const look = idle ? idleLook(member, clock) : pose.look;
+  const feet = { x: at.x + nudge.x, y: at.y + nudge.y };
+  let top: number;
+  const out: Standing[] = [];
+  if ("grid" in look) {
+    out.push(stand(id, look.grid, feet, { flipped, depth: at.y }));
+    top = feet.y - sizeOf(look.grid).height;
+  } else {
+    const cell = cellOf(look.row, look.frame) ?? cellOf(look.row, "standing");
+    if (!cell) return [];
+    const wide = cell.sheet === "actions";
+    const size = wide ? ACTION_CELL : PERSON_CELL;
+    const inset = wide ? ACTION_INSET : { x: 0, y: 0 };
+    const x = Math.round(feet.x - size.width / 2);
+    const y = feet.y - PERSON_CELL.height - inset.y;
+    top = feet.y - PERSON_CELL.height + cell.head.y;
+    const expression = pose.expression ?? (blinks(id, clock) ? "blink" : undefined);
+    const head = { x: inset.x + cell.head.x, y: inset.y + cell.head.y };
+    const face = faceOf(look.row, expression, head, { x, y, width: size.width }, flipped);
+    out.push({
+      op: {
+        kind: "person",
+        id,
+        sheet: cell.sheet,
+        row: cell.row,
+        frame: cell.column,
+        x,
+        y,
+        flipped,
+        face,
+      },
+      depth: at.y,
+    });
+  }
+  if (pose.emote) {
+    const above = { x: feet.x + (flipped ? -4 : 4), y: top - EMOTE_GAP };
+    out.push(stand(`emote-${id}`, pose.emote, above, { lit: true, depth: ON_TOP }));
+  }
+  return out;
+}
+
+function propStanding(prop: PropPose): Standing {
+  const at = { x: prop.at.x, y: prop.at.y - prop.lift };
+  return stand(prop.id, prop.sprite, at, {
+    lit: prop.lit,
+    flipped: prop.flipped,
+    depth: prop.depth,
+  });
 }
 
 function glowOf(camp: Camp): Scene["glow"] {
@@ -364,63 +395,95 @@ function nightOf(camp: Camp): number {
   return guards.night.test(camp) ? 1 : 0;
 }
 
+const isGuitar = (pose: ActorPose) => holdsGuitar(pose.look);
+
+function castStanding(
+  camp: Camp,
+  actors: readonly ActorPose[],
+  clock: number,
+  idle: boolean,
+): Standing[] {
+  const player = actors.find((pose) => pose.id === "jordan");
+  return [
+    ...actors.flatMap((pose) => actorStanding(pose, clock, idle)),
+    ...(player && isGuitar(player) ? notes(camp, clock, player.at) : []),
+  ];
+}
+
+function staged<T extends { op: DrawOp }>(
+  staging: Staging,
+  shown: readonly T[],
+  before: readonly T[],
+  after: readonly T[],
+): T[] {
+  const old = new Set(before.map((entry) => entry.op.id));
+  const kept = shown.filter(
+    ({ op }) => !staging.hidden.has(op.id) && !(staging.blinkedOut && !old.has(op.id)),
+  );
+  const drawn = new Set(kept.map((entry) => entry.op.id));
+  const early = after.filter(({ op }) => staging.shown.has(op.id) && !drawn.has(op.id));
+  return [...kept, ...early].map((entry) => {
+    const reveal = staging.raised.get(entry.op.id);
+    if (reveal === undefined || entry.op.kind !== "grid") return entry;
+    return { ...entry, op: { ...entry.op, reveal } };
+  });
+}
+
+const wrap = (ops: readonly DrawOp[]) => ops.map((op) => ({ op }));
+
 /**
- * The camp as a list of things to draw. While a transition plays, `camp` is the camp before
- * it, and the walkers, the flare and whatever is rising are drawn over that.
+ * The camp as a list of things to draw at `clock`, which drives everything that idles. While
+ * a cinematic plays, `camp` is the camp before its transition.
  */
 export function sceneOf(camp: Camp, clock: number, playing?: Playing): Scene {
   const frame = Math.floor(clock / FRAME_MS) % 2;
-  if (!playing) {
-    const ops = [...ground(camp, frame), ...byDepth(standingOf(camp, frame, clock))];
-    return { ops, night: nightOf(camp), glow: glowOf(camp) };
+  if (!playing || playing.time >= playing.cinematic.duration) {
+    const settled = playing ? playing.cinematic.after : camp;
+    const cast = castOf(settled).map(restingPose);
+    const standing = [
+      ...things(settled, frame, clock),
+      ...castStanding(settled, cast, clock, true),
+    ];
+    return {
+      ops: [...ground(settled, frame), ...byDepth(standing)],
+      night: nightOf(settled),
+      glow: glowOf(settled),
+    };
   }
 
-  const { animation, progress, transition } = playing;
-  const next = apply(camp, transition);
-  const switched = progress >= animation.switchAt;
-  const shown = switched ? next : camp;
-  const elapsed = progress * animation.duration;
-  const walkers = new Set(animation.walks.map((walk) => walk.actor));
+  const { cinematic, time } = playing;
+  const { before, after, duration } = cinematic;
+  const staging = stagingAt(cinematic, time);
+  const shown = staging.swapped ? after : before;
+  const idle = new Set(castOf(shown).map((member) => member.id));
+  const cast = staging.actors.flatMap((pose) =>
+    actorStanding(pose, clock, idle.has(pose.id) && pose.look === pose.member.rest),
+  );
+  const player = staging.actors.find((pose) => pose.id === "jordan");
+  const tune = player && isGuitar(player) ? notes(shown, clock, player.at) : [];
 
-  const sinceSwitch = (progress - animation.switchAt) * animation.duration;
-  const blinkedOut =
-    switched &&
-    progress < 1 &&
-    sinceSwitch < BLINK_FOR_MS &&
-    Math.floor(sinceSwitch / BLINK_MS) % 2;
-  const before = new Set(standingOf(camp, frame, clock).map((entry) => entry.op.id));
-  const hidden = (id: string) =>
-    walkers.has(id) ||
-    (id.startsWith("note") && walkers.has("jordan")) ||
-    (blinkedOut && id !== animation.raise && !before.has(id));
+  const standing = [
+    ...staged(
+      staging,
+      things(shown, frame, clock),
+      things(before, frame, clock),
+      things(after, frame, clock),
+    ),
+    ...cast,
+    ...tune,
+    ...staging.props.map(propStanding),
+  ];
+  const floor = staged(
+    staging,
+    wrap(ground(shown, frame)),
+    wrap(ground(before, frame)),
+    wrap(ground(after, frame)),
+  ).map((entry) => entry.op);
 
-  const standing = standingOf(shown, frame, clock)
-    .filter((entry) => !hidden(entry.op.id))
-    .map((entry) =>
-      entry.op.id === animation.raise && entry.op.kind === "grid"
-        ? { ...entry, op: { ...entry.op, reveal: Math.min(progress / RAISED_BY, 1) } }
-        : entry,
-    );
-
-  const cast = [...castOf(next), ...castOf(camp)];
-  for (const walk of animation.walks) {
-    const member = cast.find((candidate) => candidate.id === walk.actor);
-    if (!member) continue;
-    const at = along(walk.path, progress);
-    const arrived = progress >= 1;
-    const look = arrived ? member.rest : member.walk[Math.floor(elapsed / STEP_MS) % 2];
-    standing.push(pose(member, look, at, arrived ? member.flipped : at.leftward));
-  }
-
-  if (animation.flare && !switched) {
-    const flare = Math.floor(elapsed / STEP_MS) % 2 ? "matchFlareB" : "matchFlareA";
-    standing.push(stand("flare", flare, SPOTS.fire, { lit: true }));
-  }
-
-  const dusk = nightOf(camp) + (nightOf(next) - nightOf(camp)) * progress;
+  const share = duration === 0 ? 1 : time / duration;
   return {
-    ops: [...ground(shown, frame), ...byDepth(standing)],
-    night: dusk,
+    ops: [...floor, ...byDepth(standing)],
+    night: nightOf(before) + (nightOf(after) - nightOf(before)) * share,
     glow: glowOf(shown),
   };
 }

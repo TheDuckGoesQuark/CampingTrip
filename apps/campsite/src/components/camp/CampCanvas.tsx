@@ -1,12 +1,12 @@
-import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type RefObject, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { asset } from "../../utils/assetPath";
-import { PEOPLE_SHEET } from "./art/people";
+import { ACTIONS_SHEET, FACES_SHEET, PEOPLE_SHEET } from "./art/people";
 import type { Camp } from "./engine/rules";
-import { advance, playingOf, type Timeline, timelineOf } from "./scene/animation";
 import { SCENE } from "./scene/layout";
-import { paint } from "./scene/paint";
-import { FRAME_MS, sceneOf } from "./scene/scene";
+import { type Art, paint } from "./scene/paint";
+import { sceneOf } from "./scene/scene";
+import { sceneAt, type Turn, turnOf } from "./scene/turn";
 import { SCENE_LABEL } from "./strings";
 
 import styles from "./CampGame.module.css";
@@ -34,43 +34,61 @@ function useScale(stage: RefObject<HTMLElement | null>): number {
   return scale;
 }
 
-function usePeople(): HTMLImageElement | null {
-  const [people, setPeople] = useState<HTMLImageElement | null>(null);
+const IDLE_PAINT_MS = 70;
+
+function useSheet(path: string): HTMLImageElement | null {
+  const [sheet, setSheet] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
     const image = new Image();
-    const loaded = () => setPeople(image);
+    const loaded = () => setSheet(image);
     image.addEventListener("load", loaded);
-    image.src = asset(PEOPLE_SHEET);
+    image.src = asset(path);
     return () => image.removeEventListener("load", loaded);
-  }, []);
-  return people;
+  }, [path]);
+  return sheet;
+}
+
+export function usePeople(): Art {
+  const people = useSheet(PEOPLE_SHEET);
+  const actions = useSheet(ACTIONS_SHEET);
+  const faces = useSheet(FACES_SHEET);
+  return useMemo(() => ({ people, actions, faces }), [people, actions, faces]);
 }
 
 interface CampCanvasProps {
   camp: Camp;
   /** Show each turn's end state at once, with nothing moving. */
   still: boolean;
+  /** Cut the turn that is playing to its end. */
+  skipped: boolean;
   /** Called once the camp on screen has caught up with `camp`. */
   onSettled: (camp: Camp) => void;
 }
 
-/** The scene. Plays the latest turn's transitions one after another, then idles. */
-export default function CampCanvas({ camp, still, onSettled }: CampCanvasProps) {
+interface Running {
+  readonly turn: Turn;
+  readonly startedAt: number;
+}
+
+/** The scene. Plays the latest turn as its cinematics, one after another, then idles. */
+export default function CampCanvas({ camp, still, skipped, onSettled }: CampCanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const timeline = useRef<Timeline | null>(null);
+  const running = useRef<Running | null>(null);
   const scale = useScale(stage);
-  const people = usePeople();
+  const art = usePeople();
   const settled = useEffectEvent(onSettled);
 
   useEffect(() => {
-    timeline.current = still ? null : timelineOf(camp, performance.now());
-    if (still) settled(camp);
-  }, [camp, still]);
+    const cut = still || skipped;
+    const playing = running.current?.turn.camp === camp;
+    if (cut) running.current = null;
+    else if (!playing) running.current = { turn: turnOf(camp), startedAt: performance.now() };
+    if (cut) settled(camp);
+  }, [camp, still, skipped]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d") ?? null;
-    const art = { people };
     if (still) {
       if (ctx) paint(ctx, sceneOf(camp, 0), art, scale);
       return;
@@ -79,21 +97,23 @@ export default function CampCanvas({ camp, still, onSettled }: CampCanvasProps) 
     let frame = 0;
     let painted = -1;
     const loop = (now: number) => {
-      const current = timeline.current && advance(timeline.current, now);
-      const playing = current ? playingOf(current, now) : undefined;
-      if (current && !playing) settled(camp);
-      timeline.current = playing && current ? current : null;
-
-      const tick = Math.floor(now / FRAME_MS);
+      const current = running.current;
+      const elapsed = current ? now - current.startedAt : 0;
+      if (current && elapsed >= current.turn.duration) {
+        running.current = null;
+        settled(current.turn.camp);
+      }
+      const playing = running.current;
+      const tick = Math.floor(now / IDLE_PAINT_MS);
       if (ctx && (playing || tick !== painted)) {
-        paint(ctx, sceneOf(current?.base ?? camp, now, playing), art, scale);
+        paint(ctx, playing ? sceneAt(playing.turn, elapsed, now) : sceneOf(camp, now), art, scale);
         painted = tick;
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [camp, still, scale, people]);
+  }, [camp, still, scale, art]);
 
   return (
     <div className={styles.stage} ref={stage}>

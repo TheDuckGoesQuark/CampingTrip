@@ -6,6 +6,8 @@ export const FALLBACK = "There's a small camp game here. It only runs with JavaS
 export const SCENE_LABEL = "A pixel-art clearing at the edge of a forest";
 export const START_PROMPT = "An empty clearing.";
 export const RESTART = "Start again";
+export const SKIP = "Skip";
+export const NOT_FOUND = "Not found yet";
 export const TALLY_TITLE = "Tally";
 export const MAX = "MAX";
 export const ENDINGS_TITLE = "Endings found";
@@ -13,6 +15,10 @@ export const UNKNOWN_ENDING = "???";
 
 export function level(value: number): string {
   return `Lv.${value}`;
+}
+
+export function levelOutOf(value: number, max: number): string {
+  return `Level ${value} of ${max}`;
 }
 
 export function foundCount(found: number, total: number): string {
@@ -77,7 +83,8 @@ export const SENTENCES: Sentences = {
     shrivelled: "Nobody comes for the berries. They shrivel.",
     goose: "A goose walks in from the water.",
     gooseBerries: "The goose takes the berries.",
-    gooseByFire: "The goose settles by the fire.",
+    chased: "The cat chases the goose out of the camp.",
+    gooseByFire: "The goose catches a fish for the cat, and settles by the fire.",
   },
   lights: {
     waiting: "The fairy lights wait for a camp.",

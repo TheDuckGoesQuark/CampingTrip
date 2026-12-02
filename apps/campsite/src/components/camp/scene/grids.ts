@@ -1,47 +1,41 @@
-import * as berries from "../art/berries";
-import * as campfire from "../art/campfire";
-import * as cat from "../art/cat";
-import * as cookingPot from "../art/cookingPot";
-import * as fairyLights from "../art/fairyLights";
-import * as forest from "../art/forest";
-import * as goose from "../art/goose";
-import * as ground from "../art/ground";
-import * as guitar from "../art/guitar";
-import * as icons from "../art/icons";
-import * as matches from "../art/matches";
-import * as mokaPot from "../art/mokaPot";
-import * as notes from "../art/notes";
-import * as river from "../art/river";
-import * as tent from "../art/tent";
-import * as tools from "../art/tools";
-import * as tree from "../art/tree";
 import type { PixelGrid } from "../art/types";
-import * as wood from "../art/wood";
+import { PLACEHOLDERS } from "./placeholders";
 
-export const GRIDS = {
-  ...berries,
-  ...campfire,
-  ...cat,
-  ...cookingPot,
-  ...fairyLights,
-  ...forest,
-  ...goose,
-  ...ground,
-  ...guitar,
-  ...icons,
-  ...matches,
-  ...mokaPot,
-  ...notes,
-  ...river,
-  ...tent,
-  ...tools,
-  ...tree,
-  ...wood,
-} satisfies Record<string, PixelGrid>;
+const modules = import.meta.glob<Record<string, unknown>>(["../art/*.ts", "!../art/*.test.ts"], {
+  eager: true,
+});
 
-export type GridName = keyof typeof GRIDS;
+function isGrid(value: unknown): value is PixelGrid {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const [first] = value as unknown[];
+  return value.every((row) => typeof row === "string" && row.length === (first as string).length);
+}
+
+/** Every pixel grid any file in `art/` exports, by its export name. */
+export const ART: Record<string, PixelGrid> = Object.fromEntries(
+  Object.values(modules).flatMap((exports) =>
+    Object.entries(exports).filter((entry): entry is [string, PixelGrid] => isGrid(entry[1])),
+  ),
+);
+
+export const GRIDS: Record<string, PixelGrid> = { ...PLACEHOLDERS, ...ART };
+
+export type GridName = string;
+
+export function isKnown(name: GridName): boolean {
+  return name in GRIDS;
+}
+
+export function gridOf(name: GridName): PixelGrid {
+  return GRIDS[name] ?? PLACEHOLDERS.missing;
+}
+
+/** The first of these names that has a sprite: the art an author hopes for, then what exists. */
+export function firstKnown(...names: GridName[]): GridName {
+  return names.find(isKnown) ?? names[names.length - 1];
+}
 
 export function sizeOf(name: GridName): { width: number; height: number } {
-  const grid: PixelGrid = GRIDS[name];
-  return { width: grid[0]?.length ?? 0, height: grid.length };
+  const grid = gridOf(name);
+  return { width: grid[0].length, height: grid.length };
 }
