@@ -1,8 +1,12 @@
+import { Island } from "../../components/blog/Island";
 import { offsiteLinkProps } from "../../components/blog/offsiteLink";
+import { FALLBACK } from "../../components/camp/strings";
 import type { Post } from "../../types/post";
 import { asset } from "../../utils/assetPath";
 
 const EYEZMAZE_URL = "https://www.eyezmaze.com/";
+
+const loadCampGame = () => import("../../components/camp/CampGame");
 
 export const growAndSystems: Post = {
   title: "GROW, and the games that taught me systems",
@@ -65,6 +69,14 @@ export const growAndSystems: Post = {
         it, and kept making games.
       </p>
       <p>The game that taught me things connect.</p>
+      <Island
+        load={loadCampGame}
+        fallback={
+          <p>
+            <em>{FALLBACK}</em>
+          </p>
+        }
+      />
     </>
   ),
 };
