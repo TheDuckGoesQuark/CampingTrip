@@ -11,13 +11,34 @@ export const growAndSystems: Post = {
   tags: ["creative", "art", "fun"],
   body: (
     <>
-      <img
-        className="pixel-mark"
-        src={asset("images/bookmarks/eyezmaze.png")}
-        alt="The Eyezmaze logo"
-        width={76}
-        height={76}
-      />
+      <figure className="grow-banner">
+        <img
+          src={asset("images/eyezmaze/grow-cube.webp")}
+          alt="GROW Cube four turns in: a brick cube with a pipe, a pond and a tiny figure on it, above a grid of item panels numbered in the order they were clicked."
+          width={460}
+          height={540}
+        />
+        <img
+          className="grow-banner-logo"
+          src={asset("images/bookmarks/eyezmaze.png")}
+          alt="The Eyezmaze logo"
+          width={152}
+          height={152}
+        />
+        <img
+          src={asset("images/eyezmaze/grow-rpg.webp")}
+          alt="GROW RPG four turns in: a small knight stands beneath a green planet growing a forest, water and a tower, with a demon waiting on top."
+          width={480}
+          height={628}
+        />
+        <figcaption>
+          GROW Cube and GROW RPG, from{" "}
+          <a href={EYEZMAZE_URL} {...offsiteLinkProps(EYEZMAZE_URL)}>
+            eyezmaze.com
+          </a>
+          .
+        </figcaption>
+      </figure>
       <p>
         There is no tutorial. No score. You click items onto a scene one at a time and the order is
         everything, because each one interacts with what came before it. Place a windmill early and
