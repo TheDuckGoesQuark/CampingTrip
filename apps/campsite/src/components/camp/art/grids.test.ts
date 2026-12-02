@@ -5,13 +5,18 @@ import * as campfire from "./campfire";
 import * as cat from "./cat";
 import * as cookingPot from "./cookingPot";
 import * as fairyLights from "./fairyLights";
+import * as forest from "./forest";
 import * as goose from "./goose";
 import * as ground from "./ground";
 import * as guitar from "./guitar";
+import * as icons from "./icons";
+import * as matches from "./matches";
 import * as mokaPot from "./mokaPot";
+import * as notes from "./notes";
 import { PALETTE, TRANSPARENT } from "./palette";
 import * as river from "./river";
 import * as tent from "./tent";
+import * as tools from "./tools";
 import * as tree from "./tree";
 import type { PixelGrid } from "./types";
 import * as wood from "./wood";
@@ -22,12 +27,17 @@ const modules: Record<string, Record<string, PixelGrid>> = {
   cat,
   cookingPot,
   fairyLights,
+  forest,
   goose,
   ground,
   guitar,
+  icons,
+  matches,
   mokaPot,
+  notes,
   river,
   tent,
+  tools,
   tree,
   wood,
 };

@@ -18,13 +18,42 @@ export const catSitting: PixelGrid = [
 ];
 
 export const catAsleep: PixelGrid = [
-  ".......kkkkkk..",
-  ".k..kkkKKKKKKk.",
-  "kKk.kKkKKppKKKk",
-  "kKKkKKkKKKKppKk",
-  "kKKxKKKkKKKKKKk",
-  "kKHxHKKkKKKKKKk",
-  "kxxxxxKkKKKKkkk",
-  ".kxxxkkxxkKKKKk",
-  "..kkk.kkkkkkkk.",
+  "..k.k.........",
+  ".kKkKkkkkkk...",
+  ".kKKKKpppKKkk.",
+  "kKKKKKKKKppKKk",
+  "kHKHKkKKKKKpKk",
+  "kxxxKkKKKKKKKk",
+  "kkxxkKKKKKKKKk",
+  ".kkkKKKKKKKKk.",
+  "..kxxkpppppKk.",
+  "...kkkkkkkkk..",
+];
+
+export const catWalkA: PixelGrid = [
+  ".kk.........k.k.",
+  "kKKk.......kKkKk",
+  ".kKk.......kKKKk",
+  ".kKk.kkkkkkKKxKk",
+  ".kKkkKKKKKKKLxLk",
+  "..kKKKKKpKKKxxxk",
+  "..kKKKKKKKKxxxk.",
+  "..kKKxKKKKxxxk..",
+  "..kxxkkkkkkxxk..",
+  ".kxkkKk..kKkkxk.",
+  ".kxk.kKk.kKk.kxk",
+];
+
+export const catWalkB: PixelGrid = [
+  ".kk.........k.k.",
+  "kKKk.......kKkKk",
+  ".kKk.......kKKKk",
+  ".kKk.kkkkkkKKxKk",
+  ".kKkkKKKKKKKLxLk",
+  "..kKKKKKpKKKxxxk",
+  "..kKKKKKKKKxxxk.",
+  "..kKKxKKKKxxxk..",
+  "..kxxkkkkkkxxk..",
+  "..kKkxk..kxkKk..",
+  "..kKkxk..kxkKk..",
 ];
