@@ -1,7 +1,19 @@
 import type { GridName } from "../grids";
-import { PILE_SLOTS, type Point, SPOTS } from "../layout";
+import { type Point, SKY, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
-import { twinkle } from "./moves";
+import {
+  above,
+  arrivesWithThePack,
+  AT_THE_PILE,
+  AXE_IN_HAND,
+  firstPress,
+  fromThePack,
+  leansTheAxeBack,
+  ROUND_THE_TENT,
+  setsTheAxeDown,
+  SHOULDERED,
+  takesTheAxe,
+} from "./moves";
 import {
   animate,
   arc,
@@ -12,12 +24,12 @@ import {
   face,
   hide,
   hop,
+  type Moment,
   type Pace,
   par,
   remove,
   seq,
   shake,
-  show,
   spawn,
   type Step,
   swap,
@@ -25,92 +37,66 @@ import {
   walk,
 } from "./steps";
 
-const above = (at: Point, by: number): Point => ({ x: at.x, y: at.y - by });
-
-const BY_AXE = { x: 25, y: 129 };
-/** Between the pile and whatever lies in front of it, in reach of where the axe leans. */
-const AT_THE_PILE = { x: 30, y: 131 };
-const IN_THE_TREES = { x: 96, y: 34 };
-/** On the path below the water, where the bridge lands once there is one. */
-export const NEAR_BANK = { x: 96, y: 70 };
-const AT_THE_WATER = { x: 96, y: 74 };
-/** How far in front of his feet the `setDown` frames put the log. */
-const REACH = 10;
+const BY_AXE = { x: 25, y: SKY + 129 };
+const IN_THE_TREES = { x: 96, y: SKY + 34 };
+export const NEAR_BANK = { x: 96, y: SKY + 70 };
+const AT_THE_WATER = { x: 96, y: SKY + 74 };
 /** A row in front of the forest, which would draw over a word placed among its trees. */
-const OVER_THE_TREES = 60;
+const OVER_THE_TREES = SKY + 60;
 const CLUNKS: readonly Point[] = [
-  { x: 101, y: 27 },
-  { x: 89, y: 19 },
-  { x: 105, y: 12 },
+  { x: 101, y: SKY + 27 },
+  { x: 89, y: SKY + 19 },
+  { x: 105, y: SKY + 12 },
 ];
 /** He stands in front of where a big log goes, and it comes down behind his legs. */
 const OVER_THE_SEAT = { x: SPOTS.logLeft.x + 2, y: SPOTS.logLeft.y - 5 };
 const OVER_THE_SPARE = { x: SPOTS.bigLog.x + 14, y: SPOTS.bigLog.y + 2 };
 
-const SHOULDERED = { inFrame: true, frames: "carryAxe" } as const;
+const wasWaiting = ({ before }: Moment) => before.items.axe === "waiting";
 
-const axeDropsIn: Step = seq(
-  spawn("axeOnTheGround", "axeLying", above(SPOTS.axe, 22), { depth: SPOTS.axe.y }),
-  arc("axeOnTheGround", above(SPOTS.axe, 15), { ms: 130, height: 0 }),
-  arc("axeOnTheGround", SPOTS.axe, { ms: 110, height: 0 }),
+const shouldersTheLyingAxe: Step = seq(
+  hide("axe"),
+  spawn("axeOnTheGround", "axeLying", "axe"),
+  walk("jordan", BY_AXE, { pace: "hurry" }),
+  face("jordan", "left"),
+  animate("jordan", "pickUpA", 260),
   par(
-    seq(
-      arc("axeOnTheGround", SPOTS.axe, { ms: 210, height: 5 }),
-      arc("axeOnTheGround", SPOTS.axe, { ms: 120, height: 2 }),
-    ),
-    twinkle(above({ x: SPOTS.axe.x + 9, y: SPOTS.axe.y }, 8), "glint"),
+    animate("jordan", "pickUpB", 200),
+    arc("axeOnTheGround", above(SPOTS.axe, 10), { ms: 200, height: 0 }),
   ),
+  remove("axeOnTheGround"),
+  carry("jordan", AXE_IN_HAND, "axe", SHOULDERED),
+  walk("jordan", ROUND_THE_TENT, { pace: "hurry" }),
 );
 
-const notices: Step = seq(
-  wait(350),
-  face("jordan", "axe"),
-  par(
-    animate("jordan", "startled", 380),
-    hop("jordan", 260, 3),
-    emote("jordan", "emoteExclaim", 700),
-  ),
+const shouldersTheNewAxe: Step = seq(
+  hide("axe"),
+  fromThePack("axe", AXE_IN_HAND),
+  carry("jordan", AXE_IN_HAND, "axe", SHOULDERED),
 );
-
-const shoulders = (prop: string, at: Point): Step =>
-  seq(
-    face("jordan", "left"),
-    animate("jordan", "pickUpA", 260),
-    par(animate("jordan", "pickUpB", 200), arc(prop, above(at, 10), { ms: 200, height: 0 })),
-    remove(prop),
-    carry("jordan", "axeInHand", "axe", SHOULDERED),
-    wait(160),
-  );
-
-const setsTheAxeDown = (sprite: GridName, at: Point): Step =>
-  seq(
-    face("jordan", "left"),
-    spawn("axeGoingDown", sprite, above(at, 10), { depth: at.y }),
-    par(
-      animate("jordan", "pickUpB", 180),
-      arc("axeGoingDown", above(at, 3), { ms: 180, height: 0 }),
-    ),
-    par(
-      animate("jordan", "pickUpA", 340),
-      seq(arc("axeGoingDown", at, { ms: 120, height: 0 }), show("axe"), remove("axeGoingDown")),
-    ),
-    animate("jordan", "pickUpB", 160),
-  );
 
 const clunkAt = (at: Point): Step => {
   const word = (sprite: GridName) =>
     spawn("clunk", sprite, at, { lit: true, depth: OVER_THE_TREES });
   return seq(
     word("clunk"),
-    par(shake("clunk", 380, 1), seq(wait(130), word("clunkB"), wait(130), word("clunk"))),
+    par(shake("clunk", 310, 1), seq(wait(110), word("clunkB"), wait(100), word("clunk"))),
     remove("clunk"),
-    wait(90),
+    wait(50),
   );
 };
 
-/** In among the trees, where the forest draws over him and only the noise comes out. */
-const chopsOutOfSight = (blows: number, pace: Pace = "hurry"): Step =>
-  seq(walk("jordan", IN_THE_TREES, { pace }), ...CLUNKS.slice(0, blows).map(clunkAt));
+/** In among the trees the forest draws over him, and only the noise comes out. */
+const chopsOutOfSight = (blows: number, pace: Pace = "run"): Step =>
+  seq(
+    walk("jordan", NEAR_BANK, { pace }),
+    walk("jordan", IN_THE_TREES, { pace }),
+    ...CLUNKS.slice(0, blows).map(clunkAt),
+    remove(AXE_IN_HAND),
+  );
+
+const comesOut = (pace: Pace): Step =>
+  seq(walk("jordan", NEAR_BANK, { pace }), walk("jordan", ROUND_THE_TENT, { pace }));
 
 const pleased: Step = seq(
   express("jordan", "smile"),
@@ -118,63 +104,67 @@ const pleased: Step = seq(
   express("jordan", null),
 );
 
-/** Right of the log a trip adds, or of the whole pile once that log lies on others. */
-const besideTheSlot = ({ x, y }: Point): Point => ({
-  x: y === SPOTS.pile.y ? x + REACH : SPOTS.pile.x + 8 + REACH,
-  y: SPOTS.pile.y + 2,
-});
-
-/** Turns to the pile and bends, and the log is the pile's the moment his hands are down. */
 const ontoThePile: Step = seq(
   face("jordan", "left"),
-  animate("jordan", "setDown", 400, { frameMs: 200, loop: false }),
+  animate("jordan", "setDown", 320, { frameMs: 160, loop: false }),
   swap(),
   remove("newLog"),
-  animate("jordan", "pickUpA", 130),
-  animate("jordan", "pickUpB", 90),
+  animate("jordan", "pickUpA", 120),
 );
 
-const anotherLog = (logs: number): Step =>
+/** A log for the pile: the axe from it, a log from the forest, and the axe back against it. */
+const fetchesALog = (blows: number, pace: Pace): Step =>
   seq(
-    walk("jordan", NEAR_BANK, { pace: "run" }),
-    chopsOutOfSight(2, "run"),
+    chopsOutOfSight(blows),
     carry("jordan", "newLog", "log", { inFrame: true }),
-    walk("jordan", NEAR_BANK, { pace: "hurry" }),
-    walk("jordan", besideTheSlot(PILE_SLOTS[logs - 1]), { pace: "hurry" }),
+    comesOut(pace),
+    walk("jordan", AT_THE_PILE, { pace }),
     ontoThePile,
-    walk("jordan", "home"),
-    wait(80),
+    leansTheAxeBack,
   );
+
+const fromThePile: Step = seq(takesTheAxe, walk("jordan", ROUND_THE_TENT, { pace: "run" }));
+
+const anotherLog: Step = seq(
+  fromThePile,
+  fetchesALog(2, "run"),
+  walk("jordan", "home", { pace: "hurry" }),
+);
+
+const firstLog = (start: Step): Step =>
+  seq(start, fetchesALog(3, "hurry"), walk("jordan", "home"), pleased, wait(150));
 
 const theBigLog = (over: Point, at: Point): Step =>
   seq(
-    walk("jordan", NEAR_BANK, { pace: "run" }),
+    fromThePile,
     chopsOutOfSight(3),
     carry("jordan", "carriedBigLog", "sittingLogLeft", { inFrame: true, frames: "carryBig" }),
     par(
-      walk("jordan", over, { pace: "stroll" }),
-      seq(wait(900), emote("jordan", "emoteSweat", 1100)),
+      seq(comesOut("walk"), walk("jordan", over)),
+      seq(wait(900), emote("jordan", "emoteSweat", 1000)),
     ),
     face("jordan", "right"),
     remove("carriedBigLog"),
     spawn("bigLogGoingDown", "sittingLogLeft", above(at, 22), { depth: at.y - 6 }),
     par(
-      seq(animate("jordan", "pickUpB", 140), animate("jordan", "pickUpA", 400)),
+      seq(animate("jordan", "pickUpB", 140), animate("jordan", "pickUpA", 380)),
       seq(
         arc("bigLogGoingDown", above(at, 8), { ms: 140, height: 0 }),
         arc("bigLogGoingDown", at, { ms: 120, height: 0 }),
-        shake("bigLogGoingDown", 210, 1),
+        shake("bigLogGoingDown", 200, 1),
       ),
     ),
     swap(),
     remove("bigLogGoingDown"),
-    animate("jordan", "pickUpB", 140),
-    par(emote("jordan", "emoteSparkleA", 800), seq(wait(250), walk("jordan", "home"))),
-    wait(120),
+    par(
+      emote("jordan", "emoteSparkleA", 800),
+      seq(walk("jordan", AT_THE_PILE, { pace: "hurry" }), leansTheAxeBack),
+    ),
+    walk("jordan", "home"),
+    wait(100),
   );
 
 const noWayAcross: Step = seq(
-  walk("jordan", "forestPath", { pace: "hurry" }),
   walk("jordan", AT_THE_WATER, { pace: "hurry" }),
   wait(300),
   face("jordan", "left"),
@@ -183,50 +173,37 @@ const noWayAcross: Step = seq(
   wait(420),
   emote("jordan", "emoteQuestion", 900),
   par(shake("jordan", 500), emote("jordan", "emoteEllipsisC", 900)),
-  walk("jordan", "forestPath"),
+  walk("jordan", ROUND_THE_TENT),
   walk("jordan", BY_AXE),
   swap(),
-  remove("axeInHand"),
+  remove(AXE_IN_HAND),
   setsTheAxeDown("axeLying", SPOTS.axe),
   emote("jordan", "emoteSweat", 800),
   walk("jordan", "home"),
   wait(200),
 );
 
+const laysItOut = (first: boolean): Step =>
+  seq(
+    hide("axe"),
+    ...(first ? [arrivesWithThePack()] : []),
+    fromThePack("axe", AXE_IN_HAND),
+    walk("jordan", ROUND_THE_TENT),
+    walk("jordan", BY_AXE),
+    swap(),
+    remove(AXE_IN_HAND),
+    setsTheAxeDown("axeLying", SPOTS.axe),
+    walk("jordan", "home"),
+    wait(150),
+  );
+
 export const axe: readonly Cinematic<"axe">[] = [
-  {
-    item: "axe",
-    to: "waiting",
-    script: seq(axeDropsIn, wait(200), swap(), remove("axeOnTheGround"), wait(300)),
-  },
-  {
-    item: "axe",
-    to: "log1",
-    script: seq(
-      // The picture after has the axe leaning on a pile that is not there until he is back.
-      hide("axe"),
-      axeDropsIn,
-      notices,
-      walk("jordan", BY_AXE, { pace: "hurry" }),
-      shoulders("axeOnTheGround", SPOTS.axe),
-      walk("jordan", "forestPath"),
-      walk("jordan", "forest"),
-      chopsOutOfSight(3),
-      remove("axeInHand"),
-      carry("jordan", "newLog", "log", { inFrame: true }),
-      walk("jordan", "forest"),
-      walk("jordan", "forestPath", { pace: "hurry" }),
-      walk("jordan", besideTheSlot(PILE_SLOTS[0]), { pace: "hurry" }),
-      ontoThePile,
-      walk("jordan", AT_THE_PILE),
-      setsTheAxeDown("axeLeaning", SPOTS.axeLeaning),
-      walk("jordan", "home"),
-      pleased,
-      wait(150),
-    ),
-  },
-  { item: "axe", to: "log2", script: anotherLog(2) },
-  { item: "axe", to: "log3", script: anotherLog(3) },
+  { item: "axe", to: "waiting", when: firstPress, script: laysItOut(true) },
+  { item: "axe", to: "waiting", script: laysItOut(false) },
+  { item: "axe", to: "log1", when: wasWaiting, script: firstLog(shouldersTheLyingAxe) },
+  { item: "axe", to: "log1", script: firstLog(shouldersTheNewAxe) },
+  { item: "axe", to: "log2", script: anotherLog },
+  { item: "axe", to: "log3", script: anotherLog },
   {
     item: "axe",
     to: "log4",
@@ -234,19 +211,14 @@ export const axe: readonly Cinematic<"axe">[] = [
     script: theBigLog(OVER_THE_SEAT, SPOTS.logLeft),
   },
   { item: "axe", to: "log4", script: theBigLog(OVER_THE_SPARE, SPOTS.bigLog) },
-  { item: "axe", to: "log5", script: anotherLog(4) },
-  { item: "axe", to: "log6", script: anotherLog(5) },
-  { item: "axe", to: "log7", script: anotherLog(6) },
+  { item: "axe", to: "log5", script: anotherLog },
+  { item: "axe", to: "log6", script: anotherLog },
+  { item: "axe", to: "log7", script: anotherLog },
   {
     item: "axe",
     to: "idle",
-    script: seq(
-      hide("axe"),
-      axeDropsIn,
-      notices,
-      walk("jordan", BY_AXE, { pace: "hurry" }),
-      shoulders("axeOnTheGround", SPOTS.axe),
-      noWayAcross,
-    ),
+    when: wasWaiting,
+    script: seq(shouldersTheLyingAxe, noWayAcross),
   },
+  { item: "axe", to: "idle", script: seq(shouldersTheNewAxe, noWayAcross) },
 ];

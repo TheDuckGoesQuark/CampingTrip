@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { apply, type Item, play } from "../../engine/rules";
-import { HOMES, SEATS, SPOTS } from "../layout";
+import { HOMES, SEATS, SKY, SPOTS } from "../layout";
 import { type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor } from "./index";
 
@@ -32,7 +32,7 @@ describe("lighting the fire", () => {
       frame: expect.stringMatching(/^crouch/),
     });
     expect(actor(lit, "cat", caught)).toBeUndefined();
-    expect(actor(lit, "cat", lit.duration)?.at).toEqual({ x: 96, y: 160 });
+    expect(actor(lit, "cat", lit.duration)?.at).toEqual({ x: 96, y: SKY + 160 });
   });
 
   it("leaves him on his feet by a fire lit before he has a big log to sit on", () => {
@@ -123,7 +123,7 @@ describe("the stream", () => {
     expect(flowing.hidden.has("bridge")).toBe(true);
     const laid = clipOf(stream, "show");
     expect(laid.step).toMatchObject({ id: "bridge" });
-    expect(actor(stream, "jordan", laid.start)?.at.y).toBeLessThan(80);
+    expect(actor(stream, "jordan", laid.start)?.at.y).toBeLessThan(SKY + 80);
     expect(stagingAt(stream, laid.start - 1).props.map((prop) => prop.sprite)).toEqual([
       "bridgeStreamLayC",
     ]);
@@ -146,7 +146,7 @@ describe("the goose and the cat", () => {
   it("sees the goose off the stage, with the cat back where it rests", () => {
     const off = beat(chased, "berries");
     expect(actor(off, "goose", off.duration)).toBeUndefined();
-    expect(actor(off, "cat", off.duration)?.at).toEqual({ x: 96, y: 160 });
+    expect(actor(off, "cat", off.duration)?.at).toEqual({ x: 96, y: SKY + 160 });
   });
 });
 

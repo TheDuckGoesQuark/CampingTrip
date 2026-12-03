@@ -1,14 +1,16 @@
 import type { ActorId } from "../cast";
-import type { GridName } from "../grids";
-import { type Point, SPOTS } from "../layout";
+import { type GridName, sizeOf } from "../grids";
+import { OFF_LEFT, type Point, SPOTS } from "../layout";
 import {
   animate,
   arc,
   bob,
   carry,
+  enter,
   face,
   hide,
   lean,
+  type Moment,
   type Pace,
   par,
   type Place,
@@ -161,3 +163,106 @@ export function plantsTheShovel(actor: ActorId, pace: Pace = "walk"): Step {
     show("shovel"),
   );
 }
+
+/** The first press of a game, when he has yet to walk in with the pack. */
+export const firstPress = ({ before }: Moment): boolean => before.placed.length === 0;
+
+/** Where he kneels at the pack: the `rummage` frames reach into it from here, facing left. */
+export const BY_THE_PACK: Point = { x: SPOTS.backpack.x + 16, y: SPOTS.backpack.y - 1 };
+/** In front of the tent and right of it, so a walk from here to the forest keeps clear of both. */
+export const ROUND_THE_TENT: Point = { x: 70, y: SPOTS.tentDoor.y };
+const PACK_ON_HIS_BACK = "packOnHisBack";
+const OPEN_PACK = "packOpen";
+
+/** He walks in from the left with the pack on his back and puts it down by the tent site. */
+export function arrivesWithThePack(): Step {
+  return seq(
+    enter("jordan", { x: OFF_LEFT, y: ROUND_THE_TENT.y }),
+    carry("jordan", PACK_ON_HIS_BACK, "backpack", { inFrame: true, frames: "walkPack" }),
+    walk("jordan", { x: BY_THE_PACK.x + 4, y: ROUND_THE_TENT.y }, { pace: "hurry" }),
+    walk("jordan", BY_THE_PACK, { pace: "hurry" }),
+    face("jordan", "left"),
+    animate("jordan", "standPack", 260),
+    remove(PACK_ON_HIS_BACK),
+    spawn(
+      PACK_ON_HIS_BACK,
+      "backpack",
+      { by: "jordan", dx: 5, dy: -8 },
+      { depth: SPOTS.backpack.y },
+    ),
+    par(
+      animate("jordan", "pickUpA", 320),
+      arc(PACK_ON_HIS_BACK, "backpack", { ms: 320, height: 6 }),
+    ),
+    show("backpack"),
+    remove(PACK_ON_HIS_BACK),
+    animate("jordan", "pickUpB", 140),
+  );
+}
+
+/**
+ * Goes to the pack, rummages in it and lifts `sprite` out, leaving it in his hands as `prop` while
+ * he stands by the pack.
+ */
+export function fromThePack(sprite: GridName, prop: string): Step {
+  const lift = Math.round(sizeOf(sprite).height / 2);
+  return seq(
+    walk("jordan", BY_THE_PACK, { pace: "hurry" }),
+    face("jordan", "left"),
+    hide("backpack"),
+    spawn(OPEN_PACK, "backpackOpen", "backpack"),
+    animate("jordan", "rummage", 560, { frameMs: 140 }),
+    spawn(
+      prop,
+      sprite,
+      { x: SPOTS.backpack.x, y: SPOTS.backpack.y - 12 },
+      {
+        depth: SPOTS.backpack.y,
+      },
+    ),
+    par(
+      animate("jordan", "liftOut", 380),
+      arc(prop, { x: BY_THE_PACK.x - 9, y: BY_THE_PACK.y - 22 + lift }, { ms: 200, height: 4 }),
+    ),
+    remove(OPEN_PACK),
+    show("backpack"),
+    carry("jordan", prop, sprite),
+  );
+}
+
+export const above = (at: Point, by: number): Point => ({ x: at.x, y: at.y - by });
+
+/** Between the pile and whatever lies in front of it, in reach of where the axe leans. */
+export const AT_THE_PILE: Point = { x: 30, y: SPOTS.pile.y + 5 };
+export const AXE_IN_HAND = "axeInHand";
+export const SHOULDERED = { inFrame: true, frames: "carryAxe" } as const;
+
+/** Takes the axe from where it leans on the pile and shoulders it. */
+export const takesTheAxe: Step = seq(
+  walk("jordan", AT_THE_PILE, { pace: "run" }),
+  face("jordan", "left"),
+  animate("jordan", "pickUpA", 170),
+  hide("axe"),
+  carry("jordan", AXE_IN_HAND, "axe", SHOULDERED),
+  animate("jordan", "pickUpB", 100),
+);
+
+/** Bends and puts the axe down at `at`, where it is the picture's again. */
+export function setsTheAxeDown(sprite: GridName, at: Point): Step {
+  return seq(
+    face("jordan", "left"),
+    spawn("axeGoingDown", sprite, above(at, 10), { depth: at.y }),
+    par(
+      animate("jordan", "pickUpB", 140),
+      arc("axeGoingDown", above(at, 3), { ms: 140, height: 0 }),
+    ),
+    par(
+      animate("jordan", "pickUpA", 240),
+      seq(arc("axeGoingDown", at, { ms: 100, height: 0 }), show("axe"), remove("axeGoingDown")),
+    ),
+    animate("jordan", "pickUpB", 100),
+  );
+}
+
+/** From `AT_THE_PILE`, stands the axe against the pile again. */
+export const leansTheAxeBack: Step = setsTheAxeDown("axeLeaning", SPOTS.axeLeaning);

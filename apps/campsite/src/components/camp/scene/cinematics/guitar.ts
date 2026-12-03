@@ -1,15 +1,14 @@
 import type { ActorId } from "../cast";
 import { CROWD_IDS } from "../cast";
-import { SPOTS } from "../layout";
+import { SKY, SPOTS } from "../layout";
 import { GUITAR_SET_ASIDE, setsTheGuitarDown } from "./guitarAside";
+import { arrivesWithThePack, firstPress, fromThePack } from "./moves";
 import {
   animate,
   arc,
   carry,
   type Cinematic,
   emote,
-  enter,
-  exit,
   express,
   face,
   hide,
@@ -71,31 +70,9 @@ function score(...cues: Cue[]): Step {
 const hold = (actor: ActorId, frame: string, ms: number) =>
   animate(actor, frame, ms, { loop: false });
 
-const INSIDE_THE_TENT = { x: 36, y: 98 };
-const BY_THE_GUITAR = { x: 56, y: 137 };
+const BY_THE_GUITAR = { x: 56, y: SKY + 137 };
 
-const glint = (at: number): Step =>
-  seq(
-    spawn("glint", at % 2 ? "emoteSparkleB" : "emoteSparkleA", INSIDE_THE_TENT, { lit: true }),
-    wait(200),
-    remove("glint"),
-  );
-
-const fromTheTent: Step = seq(
-  walk("jordan", "tentDoor"),
-  face("jordan", "left"),
-  hold("jordan", "crouchA", 380),
-  exit("jordan"),
-  wait(350),
-  glint(0),
-  glint(1),
-  glint(2),
-  wait(250),
-  enter("jordan", "tentDoor"),
-  carry("jordan", "guitarInHand", "guitar"),
-  hold("jordan", "crouchA", 300),
-  face("jordan", "right"),
-);
+const outOfThePack: Step = fromThePack("guitar", "guitarInHand");
 
 const fromTheGrass: Step = seq(
   walk("jordan", BY_THE_GUITAR),
@@ -161,12 +138,12 @@ const arrivals: Step[] = ARRIVALS.map(([id, at, ms, mug]) => {
   return score([at, walkIn], [at + ms + 150, hop(id, 280, 3)]);
 });
 
-const BEHIND_THE_LEFT_LOG = { x: 80, y: 128 };
-const BEHIND_THE_RIGHT_LOG = { x: 136, y: 131 };
-const IN_FRONT_OF_HER_SEAT = { x: 134, y: 153 };
-const AT_THE_POT = { x: 114, y: 153 };
-const PAST_THE_LOG = { x: 153, y: 154 };
-const ROUND_THE_LOG = { x: 160, y: 166 };
+const BEHIND_THE_LEFT_LOG = { x: 80, y: SKY + 128 };
+const BEHIND_THE_RIGHT_LOG = { x: 136, y: SKY + 131 };
+const IN_FRONT_OF_HER_SEAT = { x: 134, y: SKY + 153 };
+const AT_THE_POT = { x: 114, y: SKY + 153 };
+const PAST_THE_LOG = { x: 153, y: SKY + 154 };
+const ROUND_THE_LOG = { x: 160, y: SKY + 166 };
 
 const CAT_COMES_OVER = 15_200;
 const STROKED_FROM = 16_200;
@@ -393,27 +370,32 @@ const burnt: Step = seq(
   wait(300),
 );
 
-const IN_THE_GRASS = { x: 46, y: 112 };
+const IN_THE_GRASS = { x: 46, y: SKY + 112 };
 
 const dots = (sprite: string): Step =>
   seq(spawn("dots", sprite, IN_THE_GRASS, { lit: true }), wait(330), remove("dots"));
 
-const waiting: Step = seq(
-  spawn("thrown", "guitar", { x: -12, y: 136 }),
-  arc("thrown", "guitar", { ms: 600, height: 14 }),
-  swap(),
-  remove("thrown"),
-  wait(250),
-  dots("emoteEllipsisA"),
-  dots("emoteEllipsisB"),
-  dots("emoteEllipsisC"),
-  wait(200),
-);
+/** Before there is a tent he lays the guitar in the grass, where it waits to be played. */
+const waiting = (first: boolean): Step =>
+  seq(
+    ...(first ? [arrivesWithThePack()] : []),
+    outOfThePack,
+    walk("jordan", BY_THE_GUITAR),
+    face("jordan", "left"),
+    par(hold("jordan", "crouchA", 380), arc("guitarInHand", "guitar", { ms: 380, height: 3 })),
+    swap(),
+    remove("guitarInHand"),
+    dots("emoteEllipsisA"),
+    dots("emoteEllipsisB"),
+    dots("emoteEllipsisC"),
+    walk("jordan", "home"),
+    wait(150),
+  );
 
 const coffee = ({ after }: Moment) => after.items.moka === "fresh";
 
 export const guitar: readonly Cinematic<"guitar">[] = [
-  { item: "guitar", to: "gathering", script: gathering(fromTheTent) },
+  { item: "guitar", to: "gathering", script: gathering(outOfThePack) },
   {
     item: "guitar",
     to: "shared",
@@ -421,12 +403,13 @@ export const guitar: readonly Cinematic<"guitar">[] = [
     script: shared(fromTheGrass, true),
   },
   { item: "guitar", to: "shared", when: lay, script: shared(fromTheGrass, false) },
-  { item: "guitar", to: "shared", when: coffee, script: shared(fromTheTent, true) },
-  { item: "guitar", to: "shared", script: shared(fromTheTent, false) },
+  { item: "guitar", to: "shared", when: coffee, script: shared(outOfThePack, true) },
+  { item: "guitar", to: "shared", script: shared(outOfThePack, false) },
   { item: "guitar", to: "heard", when: lay, script: heard(fromTheGrass) },
-  { item: "guitar", to: "heard", script: heard(fromTheTent) },
+  { item: "guitar", to: "heard", script: heard(outOfThePack) },
   { item: "guitar", to: "sad", when: lay, script: sad(fromTheGrass) },
-  { item: "guitar", to: "sad", script: sad(fromTheTent) },
+  { item: "guitar", to: "sad", script: sad(outOfThePack) },
   { item: "guitar", to: "burnt", script: burnt },
-  { item: "guitar", to: "waiting", script: waiting },
+  { item: "guitar", to: "waiting", when: firstPress, script: waiting(true) },
+  { item: "guitar", to: "waiting", script: waiting(false) },
 ];

@@ -50,8 +50,8 @@ or anything random: the same script, camps and time always give the same picture
 
 | id              | who                                                          | rests                                                                                                             |
 | --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `jordan`        | the player                                                   | by his tent, or on the left sitting log when it is there                                                          |
-| `friend`        | the friend                                                   | on the right sitting log, which comes with her                                                                    |
+| `jordan`        | the player                                                   | from the first press, by his tent (or where it will stand), or on the left sitting log when it is there           |
+| `friend`        | the friend                                                   | on the right sitting log when she has fetched it, or by her tent                                                  |
 | `cat`           | the cat                                                      | in front of the fire, asleep at night                                                                             |
 | `goose`         | the goose                                                    | by the berries, then in front of the fire; at the camp end of the bridge (`HOMES.gooseOnGuard`) while it holds it |
 | `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                                                                                    |
@@ -86,8 +86,11 @@ both draw from it, so a `when` can too (`when: ({ before }) => bigLogsOf(before)
   scenery `bigLog` at `SPOTS.bigLog` (`byPile`), and he rests standing by his tent. With
   none to spare (before the fourth log, or between laying the bridge and the river
   widening) he stands by his tent, fire or no fire.
-- The right sitting log, scenery `seat1` (`rightSeat`), is there when a fire burns and the
-  friend is here: it comes with her.
+- The right sitting log, scenery `seat1` (`rightSeat`), is the friend's, and she fetches it
+  from the forest: she has it from the first camp in which she is here, a fire burns and the
+  forest can be reached, and keeps it after that even once the river cuts the forest off.
+  She only comes once a fire burns, so she has it as she arrives or never; without it she
+  rests standing by her tent.
 
 `smallLogsOf(camp)` is the count on the wood pile: every log the axe has brought except its
 fourth. The second big log is not one of the axe's logs. It arrives with the shovel's
@@ -101,12 +104,31 @@ has where each lies, in that order, so the log a trip adds goes to
 The axe (scenery `axe`) lies on the ground as `axeLying` at `SPOTS.axe` until the pile has a
 log, and from then on leans on the pile's left side as `axeLeaning` at `SPOTS.axeLeaning`.
 
+Every trip to the forest for a log, small or big, takes the axe from the pile first
+(`takesTheAxe` in `moves.ts`: he hides the scenery `axe` and shoulders it with the `carryAxe`
+frames), drops it from his hands as he takes the log in the trees, and stands it against the
+pile again (`leansTheAxeBack`) before he goes home.
+
+## The pack
+
+The player walks in on the first press of a game with his pack on his back, and from then on
+it stands at `SPOTS.backpack` as scenery `backpack`. Whatever he brings, he takes out of it.
+`moves.ts` has the steps:
+
+- `firstPress`, a `when` for a cinematic that plays only on a game's first press;
+- `arrivesWithThePack()`, which walks him in from the left and puts the pack down; open the
+  first-press script with it;
+- `fromThePack(sprite, prop)`, which walks him to the pack, has him rummage in it and lift
+  `sprite` out, and leaves it in his hands as `prop` while he stands by the pack.
+
 ## Places
 
 A step that takes a place accepts any of:
 
-- a point in art pixels, `{ x: 96, y: 104 }`. The scene is `SCENE` wide and tall, with
-  the origin top left. A person is placed by the middle of their feet;
+- a point in art pixels, `{ x: 96, y: SKY + 104 }`. The scene is `SCENE` wide and tall, with
+  the origin top left. A band of sky `SKY` tall runs across the top and the ground starts
+  under it, so a point on the ground is written `SKY + y`, and moving the ground is one
+  change to `SKY` in `../layout.ts`. A person is placed by the middle of their feet;
 - a name from `SPOTS` in `../layout.ts`, such as `"fire"`, `"pile"`, `"forest"`,
   `"forestPath"`, `"byPile"`;
 - `"home"`: where the stepping actor rests after the transition;
@@ -240,55 +262,71 @@ The picture of the camp:
 
 Scenery ids are the `id`s `things` and `ground` give in `../scene.ts`: `tent`,
 `tentFriend`, `axe`, `fire`, `pot`, `moka`, `water`, `bridge`, the sitting logs `seat0` and
-`seat1`, the big log by the pile `bigLog`, and so on. The wood pile is the one id `pile`, drawn as
+`seat1`, the big log by the pile `bigLog`, his pack `backpack`, the bowl of berries `berries` (`berryBowl`, low
+once the goose has had some, empty once it has gone), the brambles `bushForest0` and
+`bushForest1` at the forest's edge and `bushNear` by the camp (picked bare once the berries
+are out), and so on. `water` is the dug hole (`holeDry`)
+while the shovel is `bowl`, the pond from `pond`, and the river after that. The wood pile is the one id `pile`, drawn as
 `woodPile1` to `woodPile6` by its count of small logs, and there is no `fire` in the picture
 until the matches light one. Every
 script needs exactly one `swap`, at the moment the camp visibly becomes the new one. Remove
 a prop in the same instant as the swap that puts the real thing in its place.
+
+The sky:
+
+| step       | does                                                                                 | takes |
+| ---------- | ------------------------------------------------------------------------------------ | ----- |
+| `dusk(ms)` | brings the night over `ms` from here, where the transition makes it night            | `ms`  |
+| `rain(ms)` | covers the sky with a rain cloud and rains over the whole scene, dimming it a little | `ms`  |
+
+The sky is drawn from how dark it is: by day a blue sky with the sun and drifting clouds,
+by night a dark one with the moon and twinkling stars, the one fading into the other as the
+dark comes. A transition that makes it night darkens over the whole cinematic unless its
+script has a `dusk`, which then says when and how fast (night falling has one). Rain eases
+in and out over its first and last half second, and hides the sun, moon and stars while it
+falls. Neither is scenery: `hide` and `show` do not touch the sky.
+
+The pond fills in sight: in the shovel's `pond` the clouds blow over as props before the
+`rain`, and while it pours he watches from the tent's edge as `holeFillA` and then `holeFillB`
+are laid over the dry hole as props, the picture swapping to the pond as the last of them goes.
 
 The forest's trees are drawn over anyone whose feet are further up the scene than theirs,
 so walking a few pixels above `"forest"` takes an actor out of sight without an `exit`.
 
 ## A worked example
 
-Fetching the first log, from `axe.ts`:
+A later small log, from `axe.ts`, with the steps it shares with the other trips spelled out:
 
 ```ts
 seq(
-  hide("axe"), // the picture after has it leaning on a pile that is not there yet,
-  spawn("axeOnTheGround", "axeLying", "axe"), // so a prop lies where it was tossed
-  walk("jordan", BY_AXE),
+  walk("jordan", AT_THE_PILE, { pace: "run" }),
   face("jordan", "left"),
-  lean("jordan", 400, -2), // reach down for it
-  remove("axeOnTheGround"), // the one on the ground goes,
-  carry("jordan", "axeInHand", "axe"), // and he has it in his hands
-  walk("jordan", "forestPath"),
-  walk("jordan", "forest"),
-  walk("jordan", IN_THE_TREES, { pace: "stroll" }), // the trees draw over him in there
-  wait(300),
-  chop,
-  chop,
-  chop, // a mark flashes at the tree line, three times
+  animate("jordan", "pickUpA", 170),
+  hide("axe"), // the axe leaning on the pile goes,
+  carry("jordan", AXE_IN_HAND, "axe", SHOULDERED), // and his carryAxe frames draw it on his shoulder
+  animate("jordan", "pickUpB", 100),
+  walk("jordan", ROUND_THE_TENT, { pace: "run" }),
+  walk("jordan", NEAR_BANK, { pace: "run" }),
+  walk("jordan", IN_THE_TREES, { pace: "run" }), // the trees draw over him in there
+  clunk,
+  clunk, // a word flashes over the trees, twice
+  remove(AXE_IN_HAND), // nothing is drawn over the log in his arms
   carry("jordan", "newLog", "log", { inFrame: true }), // his carry frames draw the log
-  walk("jordan", "forest", { pace: "stroll" }),
-  walk("jordan", "forestPath"),
-  walk("jordan", "byPile"),
+  walk("jordan", NEAR_BANK, { pace: "run" }),
+  walk("jordan", ROUND_THE_TENT, { pace: "run" }),
+  walk("jordan", AT_THE_PILE, { pace: "run" }),
   face("jordan", "left"),
-  animate("jordan", "setDown", 700, { frameMs: 350, loop: false }),
+  animate("jordan", "setDown", 320, { frameMs: 160, loop: false }),
   swap(), // the picture gains the log on the pile,
   remove("newLog"), // so the one he was holding goes
-  par(lean("jordan", 350, -2), arc("axeInHand", "axeLeaning", { ms: 350, height: 8 })),
-  show("axe"), // and the axe is the picture's again, leaning on the pile
-  remove("axeInHand"),
-  par(hop("jordan"), emote("jordan", "emoteHeart", 900)),
-  walk("jordan", "home"),
-  face("jordan", "right"),
-  wait(250),
+  animate("jordan", "pickUpA", 120),
+  leansTheAxeBack, // a prop axe goes down against the pile, and `show("axe")` hands it back
+  walk("jordan", "home", { pace: "hurry" }),
 );
 ```
 
-`chop` is a small script of its own, `seq(spawn(...), wait(220), remove(...), wait(380))`,
-reused three times: any step can be a constant.
+`clunk` is a small script of its own, `seq(spawn(...), par(shake(...), ...), remove(...))`,
+reused: any step can be a constant.
 
 ## How a turn is played
 
@@ -335,7 +373,9 @@ home. A cinematic that only has him react on the spot is left alone, and he keep
 ## What goes on by itself
 
 Outside a script, and under one for anyone it leaves alone, the scene idles from the clock
-alone (`../idle.ts`): the fire flickers, water shimmers, people blink, the cat flicks its
+alone (`../idle.ts`, `../sky.ts`): the fire flickers, water shimmers, clouds drift, stars
+twinkle, strung lights flicker and at night throw a little light round each bulb and on the
+ground under them, people blink, the cat flicks its
 tail or breathes in its sleep, the player strums, and fish jump once the river is wide. A
 member of the cast can give its idle animation a `rhythm` (bouts of it, with rests between) and
 a `mood` (a face it wears on and off): the gathering uses both for the stroking, the sipping, the

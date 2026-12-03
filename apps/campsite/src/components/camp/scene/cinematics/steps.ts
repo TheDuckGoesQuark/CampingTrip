@@ -83,7 +83,8 @@ export type Step =
   | { readonly do: "remove"; readonly prop: string }
   | { readonly do: "swap"; readonly blink: boolean }
   | { readonly do: "hide" | "show"; readonly id: string }
-  | { readonly do: "raise"; readonly id: string; readonly ms: number };
+  | { readonly do: "raise"; readonly id: string; readonly ms: number }
+  | { readonly do: "dusk" | "rain"; readonly ms: number };
 
 export type Leaf = Exclude<Step, { do: "seq" | "par" | "stagger" }>;
 
@@ -181,3 +182,8 @@ export const swap = ({ blink = false }: { blink?: boolean } = {}): Step => ({ do
 export const hide = (id: string): Step => ({ do: "hide", id });
 export const show = (id: string): Step => ({ do: "show", id });
 export const raise = (id: string, ms = 900): Step => ({ do: "raise", id, ms });
+
+/** Night falls over `ms` from here, where the transition brings it; without one it falls over the whole cinematic. */
+export const dusk = (ms = 2400): Step => ({ do: "dusk", ms });
+/** A rain cloud covers the sky and rain falls over the whole scene for `ms`, easing in and out. */
+export const rain = (ms = 3000): Step => ({ do: "rain", ms });

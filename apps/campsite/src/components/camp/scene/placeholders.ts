@@ -8,25 +8,17 @@ import type { PixelGrid } from "../art/types";
  */
 export const PLACEHOLDERS: Record<string, PixelGrid> = {
   missing: ["rrrrr", "rxrxr", "rrxrr", "rxrxr", "rrrrr"],
-  axeLeaning: [
-    "...kkkkk.",
-    "..kxhhHHk",
-    "..kxhhHk.",
-    "...kkWwk.",
-    "...kWwk..",
-    "...kWwk..",
-    "..kWwk...",
-    "..kWwk...",
-    ".kWwk....",
-    ".kWwk....",
-    "kWBk.....",
-    "kkk......",
+  tentPacked: [
+    "..kkkkkkkkkk..",
+    ".kyOOkOOOkOOk.",
+    "kyOOOkoOOkOOok",
+    "kOooopkooopook",
+    "kooookooookorK",
+    ".krrrkrrrkrrk.",
+    "..kkkkkkkkkk..",
   ],
-  axeLying: [
-    ".kkk..........",
-    "kxhHkkkkkkkkk.",
-    "kxhHWWWWWWWwBk",
-    "kxhHkkkkkkkkk.",
-    ".kkk..........",
-  ],
+  dirtClod: [".bb.", "bBwb", ".bb."],
+  dustPuffA: ["..eA..", ".eAAe.", "eAeeAe", ".eeee."],
+  dustPuffB: [".e..A.e", "e.Ae.e.", ".A...eA", "e.e.A.e", ".e...e."],
+  raindrop: [".V.", "VvV", "VnV", ".V."],
 };

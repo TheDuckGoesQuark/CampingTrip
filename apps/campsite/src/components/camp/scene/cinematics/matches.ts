@@ -1,15 +1,17 @@
 import type { Camp } from "../../engine/rules";
-import { SEATS, SPOTS } from "../layout";
+import { SEATS, SKY, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
 import { GUITAR_SET_ASIDE } from "./guitarAside";
 import {
+  arrivesWithThePack,
   atTheEndOf,
   fetchesTheShovel,
+  firstPress,
   flicker,
+  fromThePack,
   heaveBigLog,
   lowerBigLog,
   plantsTheShovel,
-  tossedIn,
   twinkle,
 } from "./moves";
 import {
@@ -17,6 +19,7 @@ import {
   arc,
   carry,
   type Cinematic,
+  dusk,
   emote,
   enter,
   express,
@@ -37,15 +40,15 @@ import {
 } from "./steps";
 
 /** Left of the fire and a step nearer than its base, so he is drawn in front of it. */
-export const BESIDE_THE_FIRE = { x: 76, y: 138 };
-const MATCH_IN_HAND = { x: 87, y: 131 };
-const CAT_COMES_IN = { x: 116, y: 206 };
-const CAT_SAYS_HELLO = { x: 101, y: 154 };
-const FRIEND_TENT_DOOR = { x: 146, y: 116 };
-const BY_THE_POT = { x: 118, y: 139 };
+export const BESIDE_THE_FIRE = { x: 76, y: SKY + 138 };
+const MATCH_IN_HAND = { x: 87, y: SKY + 131 };
+const CAT_COMES_IN = { x: 116, y: SKY + 206 };
+const CAT_SAYS_HELLO = { x: 101, y: SKY + 154 };
+const FRIEND_TENT_DOOR = { x: 146, y: SKY + 116 };
+const BY_THE_POT = { x: 118, y: SKY + 139 };
 const WITHIN_REACH_OF_THE_PILE = { x: SPOTS.pile.x + 13, y: SPOTS.pile.y + 2 };
 /** Up and left of the pit, so the way from it to the shovel keeps off the stones. */
-const CLEAR_OF_THE_PIT = { x: 80, y: 122 };
+const CLEAR_OF_THE_PIT = { x: 80, y: SKY + 122 };
 /** Behind whoever sits on the log, as the scenery has it. */
 const SEAT_DEPTH = SEATS.left[0].y - 1;
 
@@ -94,14 +97,12 @@ const catArrives = (waves: boolean): Step =>
         express("jordan", "smile"),
       ),
     ),
-    wait(250),
     waves
-      ? par(animate("jordan", "wave", 1100, { frameMs: 220 }), talk("jordan", 1080))
+      ? par(animate("jordan", "wave", 880, { frameMs: 220 }), talk("jordan", 720))
       : par(hop("jordan", 320, 4), talk("jordan", 720)),
-    wait(150),
     par(
-      animate("cat", "greet", 1300, { frameMs: 320 }),
-      seq(wait(200), emote("cat", "emoteHeart", 1000)),
+      animate("cat", "greet", 1000, { frameMs: 250 }),
+      seq(wait(150), emote("cat", "emoteHeart", 850)),
       seq(wait(500), express("jordan", "laughA"), wait(300), express("jordan", "laughB")),
     ),
     express("jordan", "smile"),
@@ -123,7 +124,7 @@ const digThePit: Step = seq(
   remove("pit"),
   show("firePit"),
   show("firePitFront"),
-  twinkle({ x: 96, y: 122 }),
+  twinkle({ x: 96, y: SKY + 122 }),
   walk("jordan", CLEAR_OF_THE_PIT, { pace: "hurry" }),
   plantsTheShovel("jordan", "hurry"),
 );
@@ -161,13 +162,12 @@ const lighting = (camp: "pit" | "bare", seat: "a big log" | "none"): Step =>
     ...(camp === "pit" ? [digThePit] : []),
     ...(seat === "none" ? [] : [bringsHisSeat]),
     buildsTheFire(camp === "pit" ? "hurry" : "walk"),
-    strike(1200),
+    strike(1050),
     swap(),
     remove("stack"),
     ...(seat === "none" ? [] : [remove("seat")]),
-    par(flareUp(650), startled),
+    par(flareUp(600), startled),
     express("jordan", "smile"),
-    wait(100),
     catArrives(true),
     par(walk("jordan", "home"), walk("cat", "home")),
     express("jordan", null),
@@ -218,24 +218,29 @@ const lightingWithTheGuitar = (camp: "pit" | "bare"): Step =>
 const fireflies: Step = seq(
   wait(500),
   par(
-    seq(twinkle({ x: 34, y: 18 }, "fly0"), wait(700), twinkle({ x: 150, y: 24 }, "fly0")),
+    seq(
+      twinkle({ x: 34, y: SKY + 18 }, "fly0"),
+      wait(700),
+      twinkle({ x: 150, y: SKY + 24 }, "fly0"),
+    ),
     seq(
       wait(450),
-      twinkle({ x: 120, y: 12 }, "fly1"),
+      twinkle({ x: 120, y: SKY + 12 }, "fly1"),
       wait(500),
-      twinkle({ x: 62, y: 28 }, "fly1"),
+      twinkle({ x: 62, y: SKY + 28 }, "fly1"),
     ),
     seq(
       wait(900),
-      twinkle({ x: 172, y: 14 }, "fly2"),
+      twinkle({ x: 172, y: SKY + 14 }, "fly2"),
       wait(400),
-      twinkle({ x: 16, y: 30 }, "fly2"),
+      twinkle({ x: 16, y: SKY + 30 }, "fly2"),
     ),
   ),
 );
 
 const nightFalls: Step = seq(
   par(
+    dusk(3200),
     fireflies,
     seq(
       wait(700),
@@ -252,12 +257,24 @@ const nightFalls: Step = seq(
   wait(400),
 );
 
+/** Before there is a tent he puts the matchbox where the fire will be. */
+const setsOutTheMatches = (first: boolean): Step =>
+  seq(
+    ...(first ? [arrivesWithThePack()] : []),
+    fromThePack("matchbox", "box"),
+    walk("jordan", BESIDE_THE_FIRE),
+    face("jordan", "right"),
+    par(animate("jordan", "pickUpA", 320), arc("box", "fire", { ms: 320, height: 4 })),
+    swap(),
+    remove("box"),
+    animate("jordan", "pickUpB", 140),
+    walk("jordan", "home"),
+    wait(150),
+  );
+
 export const matches: readonly Cinematic<"matches">[] = [
-  {
-    item: "matches",
-    to: "waiting",
-    script: tossedIn("matchbox", SPOTS.fire, { x: 118, y: 204 }),
-  },
+  { item: "matches", to: "waiting", when: firstPress, script: setsOutTheMatches(true) },
+  { item: "matches", to: "waiting", script: setsOutTheMatches(false) },
   {
     item: "matches",
     to: "lit",
@@ -313,14 +330,14 @@ export const matches: readonly Cinematic<"matches">[] = [
       walk("jordan", BESIDE_THE_FIRE),
       face("jordan", "right"),
       remove("fuel"),
-      spawn("thrown", "log", { x: 82, y: 116 }),
-      par(lean("jordan", 400, 2), arc("thrown", { x: 96, y: 132 }, { ms: 400, height: 9 })),
+      spawn("thrown", "log", { x: 82, y: SKY + 116 }),
+      par(lean("jordan", 400, 2), arc("thrown", { x: 96, y: SKY + 132 }, { ms: 400, height: 9 })),
       remove("thrown"),
       swap(),
       par(flareUp(600), startled, express("friend", "surprised")),
       express("jordan", "laughA"),
       express("friend", "smile"),
-      par(emote("jordan", "emoteSparkleA", 800), twinkle({ x: 96, y: 108 })),
+      par(emote("jordan", "emoteSparkleA", 800), twinkle({ x: 96, y: SKY + 108 })),
       express("jordan", null),
       express("friend", null),
       walk("jordan", "home"),
@@ -355,8 +372,8 @@ export const matches: readonly Cinematic<"matches">[] = [
     script: seq(
       walk("friend", BY_THE_POT),
       face("friend", "left"),
-      animate("friend", "stir", 1350, { frameMs: 270 }),
-      animate("friend", "mugB", 700),
+      animate("friend", "stir", 900, { frameMs: 225 }),
+      animate("friend", "mugB", 500),
       express("friend", "smile"),
       swap(),
       par(
@@ -364,7 +381,7 @@ export const matches: readonly Cinematic<"matches">[] = [
         emote("friend", "emoteHeart", 900),
         seq(wait(300), express("jordan", "smile"), emote("jordan", "emoteSparkleA", 800)),
       ),
-      animate("friend", "clap", 600, { frameMs: 150 }),
+      animate("friend", "clap", 450, { frameMs: 150 }),
       walk("friend", "home"),
       express("jordan", null),
       express("friend", null),

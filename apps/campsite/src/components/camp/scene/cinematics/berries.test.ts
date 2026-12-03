@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { apply, type Item, play } from "../../engine/rules";
 import { castOf } from "../cast";
 import { sizeOf } from "../grids";
-import { HOMES } from "../layout";
+import { HOMES, SKY, SPOTS } from "../layout";
 import { turnOf } from "../turn";
 import { type Compiled, looseEnds, moversOf, stagingAt } from "./evaluate";
 import { GUITAR_SET_ASIDE } from "./guitarAside";
@@ -72,12 +72,120 @@ describe("the goose arriving", () => {
 describe("setting the berries out", () => {
   const out = beat(["tent", "berries"], "berries");
 
-  it("bends to put them down as the picture gains them", () => {
+  it("takes the bowl out of his pack", () => {
+    const lifting = out.clips.find(
+      ({ step }) => step.do === "animate" && step.animation === "liftOut",
+    )!;
+    const lifted = stagingAt(out, lifting.end);
+    expect(lifted.props.find((prop) => prop.id === "bowl")?.sprite).toBe("berryBowl");
+  });
+
+  it("bends to put the bowl down as the picture gains it", () => {
     const swapping = out.clips.find(({ step }) => step.do === "swap")!;
     const before = stagingAt(out, swapping.start - 1);
     expect(before.actors[0].look).toMatchObject({ frame: "pickUpA" });
-    expect(before.props.map((prop) => prop.id)).toEqual(["punnet"]);
+    expect(before.props.map((prop) => prop.id)).toEqual(["bowl"]);
     expect(stagingAt(out, swapping.start).props).toEqual([]);
+  });
+});
+
+describe("the goose pecking the bowl down", () => {
+  const arriving = beat(BEST, "berries");
+
+  it("swaps the bowl low only once the goose has reached it", () => {
+    const swapping = arriving.clips.find(({ step }) => step.do === "swap")!;
+    const goose = stagingAt(arriving, swapping.start).actors.find((pose) => pose.id === "goose");
+    expect(goose?.at).toEqual(HOMES.goose);
+  });
+});
+
+describe("topping the bowl up", () => {
+  const forest = beat([...BEST, "moka"], "berries");
+  const nearBush = beat(["tent", "shovel", "berries", "axe", "matches"], "berries");
+  const swapOf = (compiled: Compiled) => compiled.clips.find(({ step }) => step.do === "swap")!;
+  const treesFoot = SKY + sizeOf("forestEdgePath").height;
+
+  it.each([
+    ["the forest", forest, true],
+    ["the near bush", nearBush, false],
+  ])("fetches the berries from %s", (_, compiled, inTheForest) => {
+    expect(compiled.before.items.berries).toBe("goose");
+    expect(compiled.after.items.berries).toBe("gooseBerries");
+    const rustling = compiled.clips.filter(
+      ({ step }) => step.do === "spawn" && step.prop === "bramble",
+    );
+    expect(rustling.length > 0).toBe(inTheForest);
+    const picked = compiled.clips.find(
+      ({ step }) => step.do === "carry" && step.prop === "handful",
+    )!;
+    const jordan = stagingAt(compiled, picked.start).actors.find((pose) => pose.id === "jordan");
+    expect((jordan?.at.y ?? 0) < treesFoot).toBe(inTheForest);
+    expect(looseEnds(compiled)).toEqual([]);
+  });
+
+  it.each([forest, nearBush])("fills the bowl before the goose takes its beakful", (compiled) => {
+    const filled = compiled.clips.find(({ step }) => step.do === "show" && step.id === "berries")!;
+    expect(filled.start).toBeLessThan(swapOf(compiled).start);
+  });
+
+  it.each([forest, nearBush])(
+    "leaves nobody in front of the bowl as the goose takes",
+    (compiled) => {
+      const grab = stagingAt(compiled, swapOf(compiled).start - 1);
+      const inFront = grab.actors.filter(
+        (pose) =>
+          pose.id !== "goose" &&
+          pose.at.y > SPOTS.berries.y &&
+          Math.abs(pose.at.x - SPOTS.berries.x) < 14,
+      );
+      expect(inFront).toEqual([]);
+      expect(grab.actors.find((pose) => pose.id === "goose")?.look).toMatchObject({
+        grid: "gooseCatchA",
+      });
+    },
+  );
+
+  it("keeps the goose's grab in view on the turn the friend arrives", () => {
+    const order: Item[] = ["tent", "axe", "matches", "shovel", "berries", "moka", "lights"];
+    const { beats } = turnOf(play(order));
+    const items = beats.map(
+      (candidate) => `${candidate.transition.item}:${candidate.transition.to}`,
+    );
+    expect(items).toContain("lights:held");
+    const topUp = beats.find((candidate) => candidate.transition.to === "gooseBerries")!.cinematic;
+    const grab = stagingAt(topUp, swapOf(topUp).start - 1);
+    for (const pose of grab.actors.filter((candidate) => candidate.id !== "goose")) {
+      const inFront = pose.at.y > SPOTS.berries.y && Math.abs(pose.at.x - SPOTS.berries.x) < 14;
+      expect(inFront, pose.id).toBe(false);
+    }
+  });
+});
+
+describe("the goose bringing the cat a fish", () => {
+  const fishing = beat(BEST.concat("moka", "guitar"), "berries");
+  const eating = fishing.clips.find(
+    ({ step }) => step.do === "animate" && step.actor === "cat" && step.animation === "eat",
+  )!;
+  const fishes = (time: number) =>
+    stagingAt(fishing, time).props.filter((prop) => prop.sprite === "fishGround");
+
+  it("drops one fish, which the cat walks over to and eats where it lies", () => {
+    expect(fishing.after.items.berries).toBe("gooseByFire");
+    const landed = fishing.clips.find(({ step }) => step.do === "arc" && step.prop === "fish")!;
+    const during = stagingAt(fishing, eating.start + 600);
+    const cat = during.actors.find((pose) => pose.id === "cat");
+    const [fish] = fishes(eating.start + 600);
+    expect(fish.at).toEqual(landed.to);
+    expect(cat?.at).toEqual({ x: fish.at.x - 7, y: fish.at.y });
+    expect(cat?.facing).toBe("right");
+  });
+
+  it("keeps the fish until the eating ends, and never draws two", () => {
+    expect(fishes(eating.end - 1)).toHaveLength(1);
+    expect(fishes(eating.end)).toHaveLength(0);
+    for (let time = 0; time < fishing.duration; time += 50) {
+      expect(fishes(time).length).toBeLessThanOrEqual(1);
+    }
   });
 });
 
@@ -93,7 +201,7 @@ describe("the goose chasing him out of the forest", () => {
   const pose = (compiled: Compiled, id: string, time: number) =>
     stagingAt(compiled, time).actors.find((actor) => actor.id === id);
   /** The trees draw over anyone whose feet are above theirs. */
-  const treesFoot = sizeOf("forestEdgePath").height;
+  const treesFoot = SKY + sizeOf("forestEdgePath").height;
 
   it.each([
     ["goose", fromGoose],

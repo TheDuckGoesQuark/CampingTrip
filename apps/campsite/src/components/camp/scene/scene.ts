@@ -9,7 +9,7 @@ import {
   PERSON_ROWS,
 } from "../art/people";
 import { type Camp, guards, type StateOf } from "../engine/rules";
-import { castOf, cellOf, holdsGuitar, type Look } from "./cast";
+import { campStarted, castOf, cellOf, holdsGuitar, type Look } from "./cast";
 import {
   type ActorPose,
   type Compiled,
@@ -22,6 +22,7 @@ import { type GridName, sizeOf } from "./grids";
 import { blinks, FRAME_MS, idleFace, idleLook, leapOf } from "./idle";
 import {
   BRIDGE_LIFT,
+  BUSHES,
   CUPS,
   FOREST_TILE,
   FRIEND_TENT_LEFT,
@@ -32,6 +33,7 @@ import {
   POND,
   SCENE,
   SEATS,
+  SKY,
   SPOTS,
   STREAM_TOP,
   TENT_BASE,
@@ -41,16 +43,25 @@ import {
   WIDE_TOP,
 } from "./layout";
 import { bigLogsOf, smallLogsOf } from "./logs";
+import { rainOps, skyOps } from "./sky";
 
 interface Drawn {
   readonly id: string;
   /** Art pixels: the top-left corner, or the centre of a patch. */
   readonly x: number;
   readonly y: number;
+  /** How opaque it is drawn, where it is not wholly. */
+  readonly alpha?: number;
+}
+
+/** A string of lit bulbs: how brightly they shine at this instant, and the row their light falls on. */
+export interface Shine {
+  readonly strength: number;
+  readonly floor: number;
 }
 
 export type DrawOp =
-  | (Drawn & { kind: "tiles"; grid: GridName; columns: number; rows: number })
+  | (Drawn & { kind: "tiles"; grid: GridName; columns: number; rows: number; lit?: boolean })
   | (Drawn & { kind: "patch"; grid: GridName; radiusX: number; radiusY: number })
   | (Drawn & {
       kind: "grid";
@@ -60,6 +71,8 @@ export type DrawOp =
       lit?: boolean;
       /** The share of its rows drawn, from the bottom up. */
       reveal?: number;
+      /** Bulbs that glow at night, each at one of `BULBS`. */
+      shine?: Shine;
     })
   | (Drawn & {
       kind: "person";
@@ -76,6 +89,8 @@ export interface Scene {
   readonly ops: readonly DrawOp[];
   /** From 0 in daylight to 1 at night. */
   readonly night: number;
+  /** From 0 in the dry to 1 in the heaviest of the rain. */
+  readonly rain: number;
   readonly glow: (Point & { radius: number }) | null;
 }
 
@@ -112,11 +127,32 @@ const VOICES: Partial<Record<StateOf<"guitar">, number>> = { heard: 2, shared: 3
 
 const is = <T extends string>(state: T, ...states: T[]) => states.includes(state);
 
+/** The bowl of berries as each state of the berries leaves it, topped up once the goose has had some. */
+const BOWLS: Partial<Record<StateOf<"berries">, GridName>> = {
+  waiting: "berryBowl",
+  out: "berryBowl",
+  goose: "berryBowlLow",
+  gooseBerries: "berryBowl",
+  gooseByFire: "berryBowlLow",
+  guarding: "berryBowlEmpty",
+  chased: "berryBowlEmpty",
+  shrivelled: "berriesShrivelled",
+};
+
 function ground(camp: Camp, frame: number): DrawOp[] {
   const { items } = camp;
   const shimmer = frame === 0 ? "A" : "B";
+  const grass = sizeOf("grass");
   const ops: DrawOp[] = [
-    { kind: "tiles", id: "grass", grid: "grass", x: 0, y: 0, columns: 12, rows: 12 },
+    {
+      kind: "tiles",
+      id: "grass",
+      grid: "grass",
+      x: 0,
+      y: SKY,
+      columns: Math.ceil(SCENE.width / grass.width),
+      rows: Math.ceil((SCENE.height - SKY) / grass.height),
+    },
   ];
 
   if (is(items.tent, "circle", "twoTents", "full")) {
@@ -133,7 +169,7 @@ function ground(camp: Camp, frame: number): DrawOp[] {
   }
 
   if (items.shovel === "bowl" || items.shovel === "pond") {
-    const grid = `river${items.shovel === "bowl" ? "Bowl" : "Pond"}${shimmer}` as const;
+    const grid = items.shovel === "bowl" ? "holeDry" : (`riverPond${shimmer}` as const);
     const { width, height } = sizeOf(grid);
     const x = Math.round(POND.x - width / 2);
     ops.push({ kind: "grid", id: "water", grid, x, y: Math.round(POND.y - height / 2) });
@@ -153,13 +189,35 @@ function ground(camp: Camp, frame: number): DrawOp[] {
   return ops;
 }
 
-function lightsOn(run: keyof typeof LIGHTS, grid: GridName, lit: boolean): Standing[] {
-  const { x, y, tiles } = LIGHTS[run];
+/** How brightly a string's bulbs shine, beat by beat: each tile takes its own place in it. */
+const FLICKER = [1, 0.82, 0.94, 0.76, 1, 0.88, 0.7, 0.96] as const;
+const FLICKER_MS = 240;
+
+function lightsOn(
+  run: keyof typeof LIGHTS,
+  grid: GridName,
+  lit: boolean,
+  clock: number,
+): Standing[] {
+  const { x, y, tiles, floor } = LIGHTS[run];
   const { height } = sizeOf(grid);
-  return Array.from({ length: tiles }, (_, tile) => ({
-    op: { kind: "grid", id: `lights-${run}${tile}`, grid, x: x + tile * LIGHTS_TILE, y, lit },
-    depth: run === "bottom" ? y + height : TENT_BASE + 1,
-  }));
+  const beat = Math.floor(clock / FLICKER_MS);
+  return Array.from({ length: tiles }, (_, tile) => {
+    const strength = FLICKER[(beat + tile * 3 + run.length) % FLICKER.length];
+    const shine = lit ? { shine: { strength, floor } } : {};
+    return {
+      op: {
+        kind: "grid",
+        id: `lights-${run}${tile}`,
+        grid,
+        x: x + tile * LIGHTS_TILE,
+        y,
+        lit,
+        ...shine,
+      },
+      depth: run === "bottom" ? y + height : TENT_BASE + 1,
+    };
+  });
 }
 
 function notes(camp: Camp, clock: number, player: Point): Standing[] {
@@ -198,9 +256,9 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   // The trees stand in front of anyone further up the scene than their feet: that is the forest's inside.
   const pathAt = Math.floor(PATH_X / FOREST_TILE);
   for (let tile = 0; tile * FOREST_TILE < SCENE.width; tile++) {
-    const grid = tile === pathAt ? "forestEdgePath" : "forestEdge";
-    const op: DrawOp = { kind: "grid", id: `forest${tile}`, grid, x: tile * FOREST_TILE, y: 0 };
-    out.push({ op, depth: sizeOf(grid).height });
+    const grid = tile === pathAt ? "forestEdgePath" : tile === 2 ? "forestEdgeB" : "forestEdge";
+    const op: DrawOp = { kind: "grid", id: `forest${tile}`, grid, x: tile * FOREST_TILE, y: SKY };
+    out.push({ op, depth: SKY + sizeOf(grid).height });
   }
 
   if (items.tent !== "unplaced") {
@@ -218,6 +276,8 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
       });
     }
   }
+
+  if (campStarted(camp)) out.push(stand("backpack", "backpack", SPOTS.backpack));
 
   const bigLogs = bigLogsOf(camp);
   const smallLogs = smallLogsOf(camp);
@@ -257,25 +317,29 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   if (items.matches === "feast")
     out.push(stand("pot", `cookingPotSteam${flicker}`, SPOTS.pot, onFire));
 
-  if (is(items.berries, "waiting", "out", "goose"))
-    out.push(stand("berries", "berries", SPOTS.berries));
-  if (items.berries === "shrivelled") {
-    out.push(stand("berries", "berriesShrivelled", SPOTS.berries));
+  for (const [id, at] of Object.entries(BUSHES)) {
+    const picked =
+      id === "bushNear" &&
+      is(items.berries, "gooseBerries", "gooseByFire", "chased") &&
+      !guards.forestReachable.test(camp);
+    out.push(stand(id, picked ? "berryBushPicked" : "berryBush", at));
   }
+  const bowl = BOWLS[items.berries];
+  if (bowl) out.push(stand("berries", bowl, SPOTS.berries));
 
   if (is(items.lights, "waiting", "dormant")) {
     out.push(stand("lights", "fairyLightsDormant", SPOTS.heap));
   }
-  if (items.lights === "alone") out.push(...lightsOn("tent", "fairyLightsLit", true));
-  if (items.lights === "burnt") out.push(...lightsOn("tent", "fairyLightsBurnt", false));
+  if (items.lights === "alone") out.push(...lightsOn("tent", "fairyLightsLit", true, clock));
+  if (items.lights === "burnt") out.push(...lightsOn("tent", "fairyLightsBurnt", false, clock));
   if (items.lights === "held") out.push(stand("lights", "fairyLightsCoil", SPOTS.coil));
   if (is(items.lights, "strung", "everywhere")) {
-    out.push(...lightsOn("between", "fairyLightsLit", true));
+    out.push(...lightsOn("between", "fairyLightsLit", true, clock));
   }
   if (items.lights === "everywhere") {
     out.push(
-      ...lightsOn("top", "fairyLightsLit", true),
-      ...lightsOn("bottom", "fairyLightsLit", true),
+      ...lightsOn("top", "fairyLightsLit", true, clock),
+      ...lightsOn("bottom", "fairyLightsLit", true, clock),
     );
   }
 
@@ -425,9 +489,11 @@ const wrap = (ops: readonly DrawOp[]) => ops.map((op) => ({ op }));
 function idleScene(camp: Camp, clock: number, frame: number): Scene {
   const cast = castOf(camp).map(restingPose);
   const standing = [...things(camp, frame, clock), ...castStanding(camp, cast, clock, true)];
+  const night = nightOf(camp);
   return {
-    ops: [...ground(camp, frame), ...byDepth(standing)],
-    night: nightOf(camp),
+    ops: [...skyOps(night, 0, clock), ...ground(camp, frame), ...byDepth(standing)],
+    night,
+    rain: 0,
     glow: glowOf(camp),
   };
 }
@@ -463,6 +529,13 @@ export function sceneOf(camp: Camp, clock: number, playing?: Playing): Scene {
     ...staging.props.map(propStanding),
   ];
   const floor = layer((picture) => wrap(ground(picture, frame))).map((entry) => entry.op);
-  const night = nightOf(before) + (nightOf(after) - nightOf(before)) * (time / duration);
-  return { ops: [...floor, ...byDepth(standing)], night, glow: glowOf(shown) };
+  const falling = staging.dusk ?? time / duration;
+  const night = nightOf(before) + (nightOf(after) - nightOf(before)) * falling;
+  const { rain } = staging;
+  return {
+    ops: [...skyOps(night, rain, clock), ...floor, ...byDepth(standing), ...rainOps(rain, clock)],
+    night,
+    rain,
+    glow: glowOf(shown),
+  };
 }

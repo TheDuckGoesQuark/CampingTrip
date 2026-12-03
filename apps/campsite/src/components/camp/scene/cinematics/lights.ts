@@ -1,6 +1,19 @@
 import type { ActorId } from "../cast";
-import { LIGHTS, LIGHTS_TILE, SEATS, SPOTS, TENT_BASE } from "../layout";
-import { tossedIn } from "./moves";
+import { sizeOf } from "../grids";
+import {
+  LIGHTS,
+  LIGHTS_TILE,
+  OFF_LEFT,
+  OFF_RIGHT,
+  PATH_X,
+  type Point,
+  SEATS,
+  SKY,
+  SPOTS,
+  TENT_BASE,
+} from "../layout";
+import { bigLogsOf } from "../logs";
+import { arrivesWithThePack, firstPress, fromThePack } from "./moves";
 import {
   animate,
   arc,
@@ -76,9 +89,19 @@ const HANGING_ROWS = 17;
 const strand = (tile: number, sprite: string, rows = 8): Step =>
   spawn(`strand${tile}`, sprite, tileAt("between", tile, rows), IN_FRONT);
 
-const BY_THE_HEAP = { x: 74, y: 126 };
-const ROUND_THE_FIRE_LEFT = { x: 76, y: 124 };
-const ROUND_THE_FIRE_RIGHT = { x: 116, y: 119 };
+const BY_THE_HEAP = { x: 74, y: SKY + 126 };
+const ROUND_THE_FIRE_LEFT = { x: 76, y: SKY + 124 };
+const ROUND_THE_FIRE_RIGHT = { x: 116, y: SKY + 119 };
+
+/** Out of his pack and down in a tangle where the heap lies. */
+const dumpsTheCoil: Step = seq(
+  fromThePack("fairyLightsCoil", "coil"),
+  walk("jordan", BY_THE_HEAP),
+  face("jordan", "right"),
+  par(animate("jordan", "pickUpA", 380), arc("coil", "heap", { ms: 320, height: 5 })),
+  swap(),
+  remove("coil"),
+);
 
 const puzzlesOverTheHeap: Step = seq(
   wait(350),
@@ -88,15 +111,18 @@ const puzzlesOverTheHeap: Step = seq(
   wait(200),
 );
 
-const HIS_GREETING = { x: 121, y: 128 };
-const HER_GREETING = { x: 152, y: 132 };
-const HER_TENT_DOOR = { x: 146, y: 116 };
-const DROPPED_COIL = { x: 136, y: 134 };
-const COMES_IN = { x: 212, y: 153 };
+const HIS_GREETING = { x: 121, y: SKY + 128 };
+const HER_GREETING = { x: 152, y: SKY + 132 };
+const HER_TENT_DOOR = { x: 146, y: SKY + 116 };
+const COMES_IN = { x: 212, y: SKY + 153 };
+/** Left of where the coil lies, so that the arc out of his hands ends on it. */
+const BY_THE_COIL = { x: SPOTS.coil.x - 14, y: SPOTS.coil.y };
+const NEAR_BANK = { x: PATH_X, y: SKY + 70 };
+/** Just behind the tree line, where the canopy hides her head as well as her feet. */
+const IN_THE_TREES = { x: PATH_X, y: SKY + sizeOf("forestEdgePath").height - 2 };
 /** In front of where her log goes, so that it comes off her shoulder straight down behind her. */
-const BY_HER_LOG = { x: 126, y: 153 };
-const OFF_HER_SHOULDER = { x: 129, y: 131 };
-const AT_HER_FEET = { x: 110, y: 154 };
+const BY_HER_LOG = { x: 126, y: SKY + 153 };
+const OFF_HER_SHOULDER = { x: 129, y: SKY + 131 };
 /** Behind whoever sits on the log, as the scenery has it. */
 const SEAT_DEPTH = SEATS.right[0].y - 1;
 
@@ -108,106 +134,112 @@ const setsHerLogDown: Step = seq(
   remove("herLog"),
 );
 
-/** The cat wakes, trots over to the newcomer on her log, and goes back to its place. */
-const catSaysHello: Step = seq(
-  walk("cat", AT_HER_FEET),
-  face("cat", "right"),
-  par(
-    animate("cat", "greet", 960, { frameMs: 240 }),
-    seq(wait(150), emote("cat", "emoteHeart", 810)),
-    seq(express("friend", "smile"), wait(250), lean("friend", 600, -2)),
-  ),
-  walk("cat", "home"),
-  express("friend", null),
-);
-
-const friendArrives: Step = seq(
-  carry("jordan", "coil", "fairyLightsCoil"),
-  enter("friend", COMES_IN),
+/** Out over the path into the trees, and back with a big log on her shoulder for a seat. */
+const fetchesHerLog: Step = seq(
+  walk("friend", "forestPath", { pace: "run" }),
+  walk("friend", NEAR_BANK, { pace: "run" }),
+  walk("friend", IN_THE_TREES, { pace: "run" }),
+  wait(150),
   carry("friend", "herLog", "sittingLogRight", { inFrame: true, frames: "carryBig" }),
-  par(
-    seq(
-      walk("friend", BY_HER_LOG),
-      setsHerLogDown,
-      express("friend", "smile"),
-      hop("friend", 300, 4),
-      walk("friend", HER_GREETING),
-      face("friend", "left"),
-    ),
-    seq(
-      wait(500),
-      express("jordan", "surprised"),
-      par(hop("jordan", 300, 4), emote("jordan", "emoteExclaim", 600)),
-      express("jordan", "smile"),
-      animate("jordan", "wave", 675, { frameMs: 225 }),
-      walk("jordan", ROUND_THE_FIRE_LEFT),
-      walk("jordan", ROUND_THE_FIRE_RIGHT),
-      walk("jordan", HIS_GREETING),
-      face("jordan", "right"),
-    ),
-  ),
-  par(
-    animate("jordan", "pickUpA", 320),
-    seq(wait(160), arc("coil", DROPPED_COIL, { ms: 160, height: 0 })),
-  ),
-  says("jordan", "emoteSpeechA", 800),
-  says("friend", "emoteSpeechB", 850),
-  express("jordan", "surprised"),
-  hop("jordan", 280, 3),
-  par(laughs("jordan", 1080), laughs("friend", 1080), animate("friend", "laugh", 1080)),
-  express("jordan", "smile"),
-  walk("friend", HER_TENT_DOOR),
-  face("friend", "right"),
-  par(
-    raise("tentFriend", 1300),
-    animate("friend", "stir", 1300, { frameMs: 260 }),
-    seq(wait(350), thinks("jordan")),
-  ),
-  par(
-    seq(
-      face("friend", "left"),
-      express("friend", "smile"),
-      par(animate("friend", "clap", 600, { frameMs: 150 }), emote("friend", "emoteSparkleA", 600)),
-      walk("friend", { x: 145, y: 134 }),
-      par(
-        animate("friend", "stirA", 320),
-        seq(wait(160), carry("friend", "coil", "fairyLightsCoil", { inFrame: true })),
-      ),
-      par(
-        seq(walk("friend", "home"), arc("coil", "coil", { ms: 300, height: 6 })),
-        seq(wait(250), animate("cat", "stretch", 400)),
-      ),
-      swap(),
-      remove("coil"),
-      express("friend", null),
-      catSaysHello,
-    ),
-    seq(
-      emote("jordan", "emoteHeart", 850),
-      walk("jordan", ROUND_THE_FIRE_RIGHT),
-      walk("jordan", ROUND_THE_FIRE_LEFT),
-      walk("jordan", "home"),
-    ),
-  ),
-  express("jordan", null),
-  wait(100),
+  walk("friend", NEAR_BANK, { pace: "hurry" }),
+  walk("friend", "forestPath", { pace: "hurry" }),
+  walk("friend", ROUND_THE_FIRE_RIGHT, { pace: "hurry" }),
+  walk("friend", BY_HER_LOG, { pace: "hurry" }),
+  setsHerLogDown,
+  walk("friend", "home"),
 );
 
-const HIS_END = { x: 80, y: 116 };
-const HER_END = { x: 112, y: 116 };
-const HIS_PEAK = { x: 40, y: 116 };
-const HER_PEAK = { x: 156, y: 116 };
+/** The cat wakes, trots over to the newcomer, and goes back to its place. */
+const catSaysHello = (at: Point): Step =>
+  seq(
+    walk("cat", at),
+    face("cat", "right"),
+    par(
+      animate("cat", "greet", 720, { frameMs: 240 }),
+      seq(wait(120), emote("cat", "emoteHeart", 600)),
+      seq(express("friend", "smile"), wait(150), lean("friend", 500, -2)),
+    ),
+    walk("cat", "home"),
+    express("friend", null),
+  );
+
+const BEHIND_THE_FLAMES = { x: 96, y: SKY + 110 };
+const IN_FRONT_OF_THE_FIRE = { x: 96, y: SKY + 150 };
+
+/** Under her seat, or at her feet by her tent. */
+const AT_HER_SEAT = { x: 110, y: SKY + 154 };
+const AT_HER_FEET = { x: 110, y: SKY + 139 };
+
+/**
+ * He has the lights out of his pack when she walks in. She pitches her tent while he lays the coil
+ * by it, and then fetches a log to sit on if the forest is still in reach.
+ */
+const friendArrives = (withALog: boolean): Step =>
+  seq(
+    par(
+      fromThePack("fairyLightsCoil", "coil"),
+      seq(
+        wait(400),
+        enter("friend", COMES_IN),
+        walk("friend", HER_GREETING),
+        face("friend", "left"),
+      ),
+    ),
+    express("jordan", "surprised"),
+    par(hop("jordan", 300, 4), emote("jordan", "emoteExclaim", 450)),
+    express("jordan", "smile"),
+    walk("jordan", BEHIND_THE_FLAMES, { pace: "hurry" }),
+    walk("jordan", HIS_GREETING, { pace: "hurry" }),
+    face("jordan", "right"),
+    says("jordan", "emoteSpeechA", 560),
+    says("friend", "emoteSpeechB", 560),
+    par(laughs("jordan", 720), laughs("friend", 720), animate("friend", "laugh", 720)),
+    express("jordan", "smile"),
+    par(
+      seq(
+        walk("friend", HER_TENT_DOOR),
+        face("friend", "right"),
+        par(raise("tentFriend", 1000), animate("friend", "stir", 1000, { frameMs: 250 })),
+        withALog ? fetchesHerLog : walk("friend", "home"),
+      ),
+      seq(
+        walk("jordan", BY_THE_COIL),
+        face("jordan", "right"),
+        par(animate("jordan", "pickUpA", 320), arc("coil", "coil", { ms: 280, height: 3 })),
+        show("lights"),
+        remove("coil"),
+        express("jordan", null),
+        walk("jordan", IN_FRONT_OF_THE_FIRE, { pace: "hurry" }),
+        walk("jordan", "home", { pace: "hurry" }),
+      ),
+    ),
+    swap(),
+    catSaysHello(withALog ? AT_HER_SEAT : AT_HER_FEET),
+    wait(100),
+  );
+
+const HIS_END = { x: 80, y: SKY + 116 };
+const HER_END = { x: 112, y: SKY + 116 };
+const HIS_PEAK = { x: 40, y: SKY + 116 };
+const HER_PEAK = { x: 156, y: SKY + 116 };
 const SAG_MS = 620;
 
 /** They take an end each from the middle and walk it out to their own tents. */
 const stringsBetweenTheTents: Step = seq(
   face("friend", "right"),
-  animate("friend", "stirA", 300),
+  animate("friend", "stirA", 240),
   hide("lights"),
   carry("friend", "coil", "fairyLightsCoil", { inFrame: true }),
   par(
-    seq(walk("friend", ROUND_THE_FIRE_RIGHT), walk("friend", HER_END)),
-    seq(wait(250), walk("jordan", ROUND_THE_FIRE_LEFT), walk("jordan", HIS_END)),
+    seq(
+      walk("friend", ROUND_THE_FIRE_RIGHT, { pace: "hurry" }),
+      walk("friend", HER_END, { pace: "hurry" }),
+    ),
+    seq(
+      wait(150),
+      walk("jordan", ROUND_THE_FIRE_LEFT, { pace: "hurry" }),
+      walk("jordan", HIS_END, { pace: "hurry" }),
+    ),
   ),
   face("friend", "left"),
   face("jordan", "right"),
@@ -241,29 +273,32 @@ const stringsBetweenTheTents: Step = seq(
   ),
   face("jordan", "right"),
   face("friend", "left"),
-  wait(250),
+  wait(100),
   ...[4, 3, 2, 1, 0].flatMap((tile) => [
     show(tileId("between", tile)),
     remove(`strand${tile}`),
-    wait(110),
+    wait(90),
   ]),
   swap(),
   express("jordan", "smile"),
   express("friend", "smile"),
   par(
     hop("jordan", 320, 5),
-    animate("friend", "clap", 640, { frameMs: 160 }),
-    emote("jordan", "emoteHeart", 950),
-    emote("friend", "emoteSparkleA", 950),
+    animate("friend", "clap", 480, { frameMs: 160 }),
+    emote("jordan", "emoteHeart", 700),
+    emote("friend", "emoteSparkleA", 700),
   ),
-  par(walk("jordan", "home"), walk("friend", "home")),
+  par(walk("jordan", "home", { pace: "hurry" }), walk("friend", "home", { pace: "hurry" })),
   express("jordan", null),
   express("friend", null),
-  wait(250),
+  wait(120),
 );
 
-const TOP_Y = 104;
-const BOTTOM_Y = 188;
+const TOP_Y = SKY + 104;
+/** A row just behind the bottom string, which then hangs clear of their feet and in front of them. */
+const BEHIND_THE_BOTTOM = SKY + 152;
+const HIS_CORNER = { x: 14, y: BEHIND_THE_BOTTOM };
+const HER_CORNER = { x: 178, y: BEHIND_THE_BOTTOM };
 const RUN_MS = 1280;
 const TILE_MS = 290;
 
@@ -291,7 +326,7 @@ const INWARDS: readonly [number, number][] = [
   [3, 4],
 ];
 
-/** Out along the top from the middle, round behind, and back in along the bottom to meet. */
+/** Out along the top from the middle, round behind, and in at the front corners to raise the bottom. */
 const stringsRoundTheCamp: Step = seq(
   par(hop("jordan", 300, 4), hop("friend", 300, 4), emote("friend", "emoteExclaim", 600)),
   par(
@@ -305,19 +340,22 @@ const stringsRoundTheCamp: Step = seq(
     ),
   ),
   par(
-    walk("jordan", { x: -20, y: TOP_Y }, { ms: RUN_MS }),
-    walk("friend", { x: 212, y: TOP_Y }, { ms: RUN_MS }),
+    walk("jordan", { x: OFF_LEFT, y: TOP_Y }, { ms: RUN_MS }),
+    walk("friend", { x: OFF_RIGHT, y: TOP_Y }, { ms: RUN_MS }),
     unrolls("top", OUTWARDS),
   ),
   exit("jordan"),
   exit("friend"),
-  wait(200),
-  enter("jordan", { x: -20, y: BOTTOM_Y }),
-  enter("friend", { x: 212, y: BOTTOM_Y }),
+  wait(150),
+  enter("jordan", { x: OFF_LEFT, y: BEHIND_THE_BOTTOM }),
+  enter("friend", { x: OFF_RIGHT, y: BEHIND_THE_BOTTOM }),
+  par(walk("jordan", HIS_CORNER, { pace: "hurry" }), walk("friend", HER_CORNER, { pace: "hurry" })),
+  face("jordan", "right"),
+  face("friend", "left"),
   par(
-    walk("jordan", { x: 86, y: BOTTOM_Y }, { ms: RUN_MS }),
-    walk("friend", { x: 106, y: BOTTOM_Y }, { ms: RUN_MS }),
-    seq(wait(150), unrolls("bottom", INWARDS)),
+    animate("jordan", "waveA", INWARDS.length * TILE_MS),
+    animate("friend", "hangLights", INWARDS.length * TILE_MS, { frameMs: 180 }),
+    unrolls("bottom", INWARDS),
   ),
   swap(),
   express("jordan", "smile"),
@@ -328,17 +366,17 @@ const stringsRoundTheCamp: Step = seq(
     emote("jordan", "emoteSparkleA", 800),
     emote("friend", "emoteHeart", 800),
   ),
-  par(walk("jordan", "home"), seq(walk("friend", { x: 142, y: 172 }), walk("friend", "home"))),
+  par(walk("jordan", "home"), walk("friend", "home")),
   express("jordan", null),
   express("friend", null),
   wait(200),
 );
 
 const tentTile = (tile: number) => tileAt("tent", tile);
-const TENT_RIGHT_END = { x: 62, y: 116 };
-const TENT_MIDDLE = { x: 38, y: 116 };
-const TENT_LEFT_END = { x: 14, y: 116 };
-const BACK_FROM_THE_TENT = { x: 44, y: 128 };
+const TENT_RIGHT_END = { x: 62, y: SKY + 116 };
+const TENT_MIDDLE = { x: 38, y: SKY + 116 };
+const TENT_LEFT_END = { x: 14, y: SKY + 116 };
+const BACK_FROM_THE_TENT = { x: 44, y: SKY + 128 };
 
 const takesUpTheHeap: Step = seq(
   walk("jordan", BY_THE_HEAP),
@@ -373,10 +411,10 @@ const stringsHisOwnTent: Step = seq(
   wait(250),
 );
 
-const FIRE_TOP = { x: 96, y: 112 };
+const FIRE_TOP = { x: 96, y: SKY + 112 };
 const CATCHES = [
-  { x: 46, y: 93 },
-  { x: 24, y: 94 },
+  { x: 46, y: SKY + 93 },
+  { x: 24, y: SKY + 94 },
 ];
 const FLAMES = ["matchFlareA", "matchFlareB"];
 
@@ -403,7 +441,7 @@ function burns(index: number, ms: number): Step {
 }
 
 const sparksCatchTheString: Step = seq(
-  carry("jordan", "coil", "fairyLightsCoil"),
+  fromThePack("fairyLightsCoil", "coil"),
   walk("jordan", TENT_RIGHT_END),
   face("jordan", "left"),
   reaches,
@@ -429,7 +467,7 @@ const sparksCatchTheString: Step = seq(
         hop("jordan", 300, 4),
         emote("jordan", "emoteExclaim", 650),
       ),
-      walk("jordan", { x: 50, y: 118 }, { pace: "hurry" }),
+      walk("jordan", { x: 50, y: SKY + 118 }, { pace: "hurry" }),
       face("jordan", "left"),
       par(
         animate("jordan", "wave", 1400, { frameMs: 110 }),
@@ -452,8 +490,10 @@ export const lights: readonly Cinematic<"lights">[] = [
   {
     item: "lights",
     to: "waiting",
-    script: tossedIn("fairyLightsDormant", SPOTS.heap, { x: -10, y: SPOTS.heap.y }),
+    when: firstPress,
+    script: seq(arrivesWithThePack(), dumpsTheCoil, walk("jordan", "home"), wait(150)),
   },
+  { item: "lights", to: "waiting", script: seq(dumpsTheCoil, walk("jordan", "home"), wait(150)) },
   {
     item: "lights",
     to: "dormant",
@@ -466,22 +506,16 @@ export const lights: readonly Cinematic<"lights">[] = [
       puzzlesOverTheHeap,
     ),
   },
-  {
-    item: "lights",
-    to: "dormant",
-    script: seq(
-      carry("jordan", "heap", "fairyLightsDormant"),
-      walk("jordan", BY_THE_HEAP),
-      face("jordan", "right"),
-      par(animate("jordan", "pickUpA", 380), arc("heap", "heap", { ms: 380, height: 5 })),
-      swap(),
-      remove("heap"),
-      puzzlesOverTheHeap,
-    ),
-  },
+  { item: "lights", to: "dormant", script: seq(dumpsTheCoil, puzzlesOverTheHeap) },
   { item: "lights", to: "alone", script: stringsHisOwnTent },
   { item: "lights", to: "burnt", script: sparksCatchTheString },
-  { item: "lights", to: "held", script: friendArrives },
+  {
+    item: "lights",
+    to: "held",
+    when: ({ after }) => bigLogsOf(after).rightSeat,
+    script: friendArrives(true),
+  },
+  { item: "lights", to: "held", script: friendArrives(false) },
   { item: "lights", to: "strung", script: stringsBetweenTheTents },
   { item: "lights", to: "everywhere", script: stringsRoundTheCamp },
 ];

@@ -8,52 +8,64 @@ export interface Point {
 /** The scene in art pixels: a whole number of forest tiles wide. */
 export const SCENE = { width: 192, height: 192 } as const;
 
+/** The band of sky across the top: the ground starts below it, so every place on it is `SKY + y`. */
+export const SKY = 24;
+
 export const FOREST_TILE = 64;
 
 /** Where the path leaves the forest, and where the bridge lands. */
 export const PATH_X = 96;
-export const FOREST_FOOT = 44;
+export const FOREST_FOOT = SKY + 44;
 
-export const STREAM_TOP = 48;
-export const WIDE_TOP = 44;
+export const STREAM_TOP = SKY + 48;
+export const WIDE_TOP = SKY + 44;
 /** Half a tile left of the edge, so one tile sits square under the path. */
 export const WATER_LEFT = -16;
 export const WATER_TILE = 32;
 export const BRIDGE_LIFT = 2;
-export const POND: Point = { x: 150, y: 54 };
+export const POND: Point = { x: 150, y: SKY + 54 };
 
-export const TENT_BASE = 112;
+export const TENT_BASE = SKY + 112;
 export const TENT_LEFT = 12;
 export const FRIEND_TENT_LEFT = 124;
 
 /** The middle of the wood pile's bottom row: what leans on it or lies by it is placed from here. */
-const PILE: Point = { x: 26, y: 126 };
+const PILE: Point = { x: 26, y: SKY + 126 };
 
 /** A standing thing is placed by the middle of its bottom row. */
 export const SPOTS = {
-  fire: { x: 96, y: 134 },
-  firePit: { x: 96, y: 139 },
-  glow: { x: 96, y: 130 },
-  pot: { x: 96, y: 128 },
-  grill: { x: 108, y: 136 },
-  match: { x: 87, y: 141 },
-  mokaCold: { x: 106, y: 148 },
-  charredGuitar: { x: 86, y: 136 },
-  guitar: { x: 46, y: 136 },
-  axe: { x: 9, y: 126 },
+  fire: { x: 96, y: SKY + 134 },
+  firePit: { x: 96, y: SKY + 139 },
+  glow: { x: 96, y: SKY + 130 },
+  pot: { x: 96, y: SKY + 128 },
+  grill: { x: 108, y: SKY + 136 },
+  match: { x: 87, y: SKY + 141 },
+  mokaCold: { x: 106, y: SKY + 148 },
+  charredGuitar: { x: 86, y: SKY + 136 },
+  guitar: { x: 46, y: SKY + 136 },
+  axe: { x: 9, y: SKY + 126 },
   axeLeaning: { x: PILE.x - 13, y: PILE.y + 1 },
   pile: PILE,
   bigLog: { x: PILE.x + 4, y: PILE.y + 13 },
-  shovel: { x: 183, y: 100 },
-  berries: { x: 150, y: 126 },
-  heap: { x: 84, y: 120 },
-  coil: { x: 154, y: 150 },
-  logLeft: { x: 64, y: 151 },
-  logRight: { x: 128, y: 151 },
+  shovel: { x: 183, y: SKY + 100 },
+  berries: { x: 150, y: SKY + 126 },
+  heap: { x: 84, y: SKY + 120 },
+  coil: { x: 154, y: SKY + 150 },
+  logLeft: { x: 64, y: SKY + 151 },
+  logRight: { x: 128, y: SKY + 151 },
   forest: { x: PATH_X, y: FOREST_FOOT },
-  forestPath: { x: PATH_X, y: 104 },
-  tentDoor: { x: 48, y: 116 },
+  forestPath: { x: PATH_X, y: SKY + 104 },
+  tentDoor: { x: 48, y: SKY + 116 },
   byPile: { x: PILE.x + 20, y: PILE.y + 2 },
+  /** Behind the tent's right shoulder: clear of the way to the forest and of anyone resting by the tent. */
+  backpack: { x: 72, y: SKY + 86 },
+} as const satisfies Record<string, Point>;
+
+/** The brambles, by their feet: two at the forest's edge either side of the path, one by the camp. */
+export const BUSHES = {
+  bushForest0: { x: PATH_X - 24, y: SKY + 47 },
+  bushForest1: { x: PATH_X + 24, y: SKY + 47 },
+  bushNear: { x: 182, y: SKY + 82 },
 } as const satisfies Record<string, Point>;
 
 /**
@@ -72,32 +84,32 @@ export const PILE_SLOTS: readonly Point[] = [
 /** Where people sit, outermost first. A seated frame sits back of its middle, legs towards the fire. */
 export const SEATS = {
   left: [
-    { x: 60, y: 146 },
-    { x: 78, y: 146 },
+    { x: 60, y: SKY + 146 },
+    { x: 78, y: SKY + 146 },
   ],
   right: [
-    { x: 132, y: 146 },
-    { x: 114, y: 146 },
+    { x: 132, y: SKY + 146 },
+    { x: 114, y: SKY + 146 },
   ],
 } as const;
 
 export const CUPS: readonly Point[] = [
-  { x: 40, y: 152 },
-  { x: 152, y: 152 },
-  { x: 82, y: 158 },
-  { x: 112, y: 162 },
+  { x: 40, y: SKY + 152 },
+  { x: 152, y: SKY + 152 },
+  { x: 82, y: SKY + 158 },
+  { x: 112, y: SKY + 162 },
 ];
 
 export const HOMES = {
-  jordan: { x: 68, y: 134 },
-  friend: { x: 124, y: 134 },
-  cat: { x: 96, y: 160 },
-  goose: { x: 170, y: 129 },
-  gooseByFire: { x: 122, y: 164 },
+  jordan: { x: 68, y: SKY + 134 },
+  friend: { x: 124, y: SKY + 134 },
+  cat: { x: 96, y: SKY + 160 },
+  goose: { x: 170, y: SKY + 129 },
+  gooseByFire: { x: 122, y: SKY + 164 },
   /** The camp end of the bridge, on the path. */
-  gooseOnGuard: { x: PATH_X, y: 74 },
-  friendStanding: { x: 156, y: 147 },
-  catStroked: { x: 117, y: 147 },
+  gooseOnGuard: { x: PATH_X, y: SKY + 74 },
+  friendStanding: { x: 156, y: SKY + 147 },
+  catStroked: { x: 117, y: SKY + 147 },
 } as const satisfies Record<string, Point>;
 
 /**
@@ -113,38 +125,47 @@ export const GUITAR_ASIDE = {
 } as const;
 
 export const LIGHTS_TILE = 24;
+/** Each run of lights, with `floor` the row of ground its light falls on at night. */
 export const LIGHTS = {
-  tent: { x: 12, y: 84, tiles: 2 },
-  between: { x: 36, y: 76, tiles: 5 },
-  top: { x: 0, y: 63, tiles: 8 },
-  bottom: { x: 0, y: 183, tiles: 8 },
+  tent: { x: 12, y: SKY + 84, tiles: 2, floor: TENT_BASE + 3 },
+  between: { x: 36, y: SKY + 76, tiles: 5, floor: TENT_BASE + 4 },
+  top: { x: 0, y: SKY + 63, tiles: 8, floor: SKY + 78 },
+  bottom: { x: 0, y: SKY + 160, tiles: 8, floor: SKY + 166 },
 } as const;
+
+/** The middles of the bulbs in one tile of `fairyLightsLit`, from its top left. */
+export const BULBS: readonly Point[] = [
+  { x: 3, y: 5 },
+  { x: 10, y: 6 },
+  { x: 15, y: 6 },
+  { x: 21, y: 5 },
+];
 
 /**
  * Where each of the crowd rests, in the order of `CROWD_ROWS`. Nobody stands behind the fire, where
  * the notes rise, or with their head in a string of lights or their feet over the wood pile, the
- * axe or a mug.
+ * axe or a mug, and nobody stands in front of the logs, where they would hide who sits there.
  */
 const CROWD_SLOTS: readonly (Point & { seated?: boolean; mug?: boolean })[] = [
-  { x: 28, y: 190 },
-  { x: 155, y: 192 },
+  { x: 8, y: SKY + 170 },
+  { x: 190, y: SKY + 164 },
   // A row behind the player, whose guitar is then drawn over this one's knees and not under them.
-  { x: 80, y: 145, seated: true },
-  { x: 97, y: 192 },
+  { x: 80, y: SKY + 145, seated: true },
+  { x: 176, y: SKY + 118 },
   { ...SEATS.right[0], seated: true },
-  { x: 20, y: 170 },
-  { x: 10, y: 192 },
-  { x: 164, y: 131, mug: true },
-  { x: 60, y: 128, mug: true },
-  { x: 46, y: 192 },
-  { x: 174, y: 166 },
-  { x: 124, y: 128, mug: true },
-  { x: 189, y: 192 },
-  { x: 64, y: 190, mug: true },
-  { x: 144, y: 128 },
-  { x: 172, y: 190, mug: true },
-  { x: 182, y: 142 },
-  { x: 138, y: 190, mug: true },
+  { x: 24, y: SKY + 170 },
+  { x: 24, y: SKY + 118 },
+  { x: 164, y: SKY + 131, mug: true },
+  { x: 60, y: SKY + 128, mug: true },
+  { x: 190, y: SKY + 128 },
+  { x: 174, y: SKY + 166 },
+  { x: 124, y: SKY + 128, mug: true },
+  { x: 4, y: SKY + 124 },
+  { x: 52, y: SKY + 131, mug: true },
+  { x: 144, y: SKY + 128 },
+  { x: 166, y: SKY + 154, mug: true },
+  { x: 182, y: SKY + 142 },
+  { x: 136, y: SKY + 131, mug: true },
 ];
 
 export const CROWD = CROWD_ROWS.map((row, index) => ({
