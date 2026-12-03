@@ -2,11 +2,22 @@ import type { Camp } from "../../engine/rules";
 import { guards } from "../../engine/rules";
 import { type Point, POND, SEATS, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
-import { atTheEndOf, flicker, heaveBigLog, lowerBigLog, ripple, tossedIn, twinkle } from "./moves";
+import {
+  atTheEndOf,
+  fetchesTheShovel,
+  flicker,
+  heaveBigLog,
+  lowerBigLog,
+  plantsTheShovel,
+  ripple,
+  SHOVEL_IN_HAND,
+  shouldersTheShovel,
+  tossedIn,
+  twinkle,
+} from "./moves";
 import {
   animate,
   arc,
-  bob,
   carry,
   type Cinematic,
   emote,
@@ -35,8 +46,6 @@ const ROUND_THE_BACK = { x: 102, y: 110 };
 const PAST_THE_FIRE = { x: 78, y: 122 };
 /** On the shovel's side of the pond, a spade's reach from the water. */
 const DIGS_FROM = { x: POND.x + 17, y: POND.y + 8 };
-/** Where the `dig` frames put the blade on the spot the shovel rests. */
-const BY_THE_SHOVEL = { x: SPOTS.shovel.x - 13, y: SPOTS.shovel.y + 1 };
 const TOSSED_FROM = { x: 104, y: 204 };
 const LANDS_BY_HIS_TENT = { x: 80, y: 136 };
 const LANDS_BY_THE_FIRE = { x: 86, y: 142 };
@@ -55,26 +64,12 @@ const SEAT_DEPTH = SEATS.left[0].y - 1;
 
 const burning = (camp: Camp) => guards.fireBurning.test(camp);
 
-const shoulderTheShovel = carry("jordan", "spade", "shovel", {
-  inFrame: true,
-  frames: "carryShovel",
-});
-
-/** Bends for the shovel in front of him and comes up with it over his shoulder. */
-const picksUpTheShovel: Step = seq(
-  animate("jordan", "pickUpA", 260),
-  hide("shovel"),
-  carry("jordan", "spade", "shovel"),
-  animate("jordan", "pickUpB", 140),
-  shoulderTheShovel,
-);
-
 /** The shovel is lobbed in to land in front of him. */
 const shovelLands = (at: Point): Step =>
   seq(
-    spawn("spade", "shovel", TOSSED_FROM),
-    arc("spade", at, { ms: 520, height: 20 }),
-    arc("spade", at, { ms: 160, height: 3 }),
+    spawn(SHOVEL_IN_HAND, "shovel", TOSSED_FROM),
+    arc(SHOVEL_IN_HAND, at, { ms: 520, height: 20 }),
+    arc(SHOVEL_IN_HAND, at, { ms: 160, height: 3 }),
   );
 
 /** Rings a fire that is already burning: the back of the ring, then the stones in front. */
@@ -86,18 +81,6 @@ const ringTheFire: Step = seq(
   twinkle({ x: 96, y: 116 }),
 );
 
-/** Pushes the shovel into the ground where it stays, and lets go once it has stopped quivering. */
-const plantsTheShovel: Step = seq(
-  walk("jordan", BY_THE_SHOVEL),
-  face("jordan", "right"),
-  remove("spade"),
-  par(animate("jordan", "digA", 420), bob("jordan", 420, 1)),
-  spawn("planted", "shovelStuck", "shovel"),
-  par(shake("planted", 280, 1), lean("jordan", 280, -1)),
-  remove("planted"),
-  show("shovel"),
-);
-
 /** Out to the pond with the shovel on his shoulder, a bowl dug, and the shovel planted close by. */
 const digTheBowl: Step = seq(
   walk("jordan", DIGS_FROM),
@@ -105,7 +88,7 @@ const digTheBowl: Step = seq(
   par(animate("jordan", "dig", 2100, { frameMs: 300 }), seq(wait(1200), swap(), ripple(POND))),
   express("jordan", "smile"),
   par(hop("jordan", 320, 4), emote("jordan", "emoteSparkleA", 700)),
-  plantsTheShovel,
+  plantsTheShovel("jordan"),
   wait(200),
   express("jordan", null),
   walk("jordan", ROUND_THE_BACK),
@@ -238,13 +221,29 @@ export const shovel: readonly Cinematic<"shovel">[] = [
   {
     item: "shovel",
     to: "bowl",
+    when: ({ before }) => before.items.shovel === "waiting" && burning(before),
+    script: seq(
+      walk("jordan", PAST_THE_FIRE),
+      walk("jordan", ROUND_THE_BACK),
+      fetchesTheShovel("jordan"),
+      walk("jordan", ROUND_THE_BACK),
+      walk("jordan", PAST_THE_FIRE),
+      walk("jordan", BESIDE_THE_FIRE),
+      face("jordan", "right"),
+      ringTheFire,
+      walk("jordan", PAST_THE_FIRE),
+      walk("jordan", ROUND_THE_BACK),
+      digTheBowl,
+    ),
+  },
+  {
+    item: "shovel",
+    to: "bowl",
     when: ({ before }) => before.items.shovel === "waiting",
     script: seq(
       walk("jordan", PAST_THE_FIRE),
       walk("jordan", ROUND_THE_BACK),
-      walk("jordan", BY_THE_SHOVEL),
-      face("jordan", "right"),
-      picksUpTheShovel,
+      fetchesTheShovel("jordan"),
       digTheBowl,
     ),
   },
@@ -258,7 +257,7 @@ export const shovel: readonly Cinematic<"shovel">[] = [
         shovelLands(LANDS_BY_THE_FIRE),
         seq(walk("jordan", BESIDE_THE_FIRE), face("jordan", "right")),
       ),
-      picksUpTheShovel,
+      shouldersTheShovel("jordan"),
       ringTheFire,
       walk("jordan", PAST_THE_FIRE),
       walk("jordan", ROUND_THE_BACK),
@@ -271,7 +270,7 @@ export const shovel: readonly Cinematic<"shovel">[] = [
     script: seq(
       hide("shovel"),
       shovelLands(LANDS_BY_HIS_TENT),
-      picksUpTheShovel,
+      shouldersTheShovel("jordan"),
       walk("jordan", PAST_THE_FIRE),
       walk("jordan", ROUND_THE_BACK),
       digTheBowl,

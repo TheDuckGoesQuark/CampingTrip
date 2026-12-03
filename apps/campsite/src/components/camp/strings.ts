@@ -79,6 +79,7 @@ export const SENTENCES: Sentences = {
     goose: "A goose walks in from the water.",
     gooseBerries: "The goose takes the berries.",
     chased: "The cat chases the goose out of the camp.",
+    guarding: "The goose follows you over the bridge and chases you out of the forest.",
     gooseByFire: "The goose catches a fish for the cat, and settles by the fire.",
   },
   lights: {

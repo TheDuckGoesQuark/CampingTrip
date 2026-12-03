@@ -55,7 +55,7 @@ describe("lighting the fire", () => {
   it("has the guitar back in his hands by the end when the guitar lit it", () => {
     const withGuitar = beat(["tent", "guitar", "matches"], "matches");
     const kindling = stagingAt(withGuitar, swapOf(withGuitar)).props.map((prop) => prop.id);
-    expect(kindling).toContain("kindling");
+    expect(kindling).toContain("guitarSetAside");
     expect(looseEnds(withGuitar)).toEqual([]);
   });
 });

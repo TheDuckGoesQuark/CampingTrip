@@ -158,6 +158,27 @@ function darkness(night: number, glow: Scene["glow"]): HTMLCanvasElement | null 
   return shade;
 }
 
+let shining: HTMLCanvasElement | null = null;
+
+/**
+ * Whatever is lit, to be drawn again over the dark, with each person cut out of the lit things
+ * they stand in front of: a string of lights shines past a head and not across it.
+ */
+function lights(scene: Scene, art: Art): HTMLCanvasElement | null {
+  shining ??= Object.assign(document.createElement("canvas"), SCENE);
+  const ctx = shining.getContext("2d");
+  if (!ctx) return null;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, SCENE.width, SCENE.height);
+  for (const op of scene.ops) {
+    const lit = op.kind === "grid" && op.lit;
+    if (!lit && op.kind !== "person") continue;
+    ctx.globalCompositeOperation = lit ? "source-over" : "destination-out";
+    drawOp(ctx, op, art);
+  }
+  return shining;
+}
+
 /** Draws a scene. `scale` is device pixels per art pixel, a whole number. */
 export function paint(ctx: CanvasRenderingContext2D, scene: Scene, art: Art, scale: number) {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -168,7 +189,6 @@ export function paint(ctx: CanvasRenderingContext2D, scene: Scene, art: Art, sca
 
   const dark = darkness(scene.night, scene.glow);
   if (dark) ctx.drawImage(dark, 0, 0);
-  for (const op of scene.ops) {
-    if (op.kind === "grid" && op.lit) drawOp(ctx, op, art);
-  }
+  const lit = lights(scene, art);
+  if (lit) ctx.drawImage(lit, 0, 0);
 }

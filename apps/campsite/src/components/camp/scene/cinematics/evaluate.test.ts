@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { type Item, play } from "../../engine/rules";
 import { HOMES, SCENE, SPOTS } from "../layout";
-import { claimsOf, compile, looseEnds, stagingAt } from "./evaluate";
+import { compile, looseEnds, moversOf, stagingAt } from "./evaluate";
 import {
   animate,
   arc,
@@ -346,9 +346,12 @@ describe("props", () => {
     });
   });
 
-  it("claims nobody for a nudge given to a prop", () => {
-    const claims = claimsOf(run(seq(spawn("word", "emoteExclaim", "fire"), shake("word", 400))));
-    expect([...claims.movers, ...claims.reactors]).toEqual([]);
+  it("moves nobody with a nudge given to a prop", () => {
+    const moved = moversOf(run(seq(spawn("word", "emoteExclaim", "fire"), shake("word", 400))));
+    expect([...moved]).toEqual([]);
+    expect(stagingAt(run(shake("word", 400)), 100).actors.map((pose) => pose.id)).toEqual([
+      "jordan",
+    ]);
   });
 
   it("drops a carried prop at the actor's feet, or at a place", () => {
@@ -401,14 +404,14 @@ describe("the picture of the camp", () => {
   });
 
   it("hides scenery, shows it early and raises it from the ground", () => {
-    const compiled = run(seq(hide("tent"), show("axe"), raise("pile0a", 1000), show("tent")));
+    const compiled = run(seq(hide("tent"), show("axe"), raise("pile", 1000), show("tent")));
     const half = stagingAt(compiled, 500);
     expect([...half.hidden]).toEqual(["tent"]);
-    expect([...half.shown]).toEqual(["axe", "pile0a"]);
-    expect(half.raised.get("pile0a")).toBe(0.5);
+    expect([...half.shown]).toEqual(["axe", "pile"]);
+    expect(half.raised.get("pile")).toBe(0.5);
     const done = stagingAt(compiled, 1000);
     expect(done.hidden.size).toBe(0);
-    expect(done.raised.get("pile0a")).toBe(1);
+    expect(done.raised.get("pile")).toBe(1);
   });
 
   it("puts an entering actor on stage where it is told to", () => {
@@ -433,14 +436,14 @@ describe("the picture of the camp", () => {
   });
 });
 
-describe("claimsOf", () => {
-  it("claims whoever a script walks, brings on, takes off or hands a prop", () => {
+describe("moversOf", () => {
+  it("names whoever a script walks, brings on, takes off or hands a prop", () => {
     const camp = play(BEST.slice(0, 6));
     const script = seq(walk("jordan", "fire"), carry("friend", "coil", "fairyLightsCoil"));
-    expect([...claimsOf(compile(script, camp, camp)).movers].sort()).toEqual(["friend", "jordan"]);
+    expect([...moversOf(compile(script, camp, camp))].sort()).toEqual(["friend", "jordan"]);
   });
 
-  it("leaves an actor who only reacts on the spot unclaimed", () => {
+  it("leaves out an actor who only reacts on the spot", () => {
     const camp = play(BEST.slice(0, 6));
     const script = seq(
       emote("jordan", "emoteHeart", 300),
@@ -448,21 +451,16 @@ describe("claimsOf", () => {
       animate("cat", "stretch", 300),
       face("jordan", "left"),
     );
-    const claims = claimsOf(compile(script, camp, camp));
-    expect([...claims.movers]).toEqual([]);
-    expect([...claims.reactors].sort()).toEqual(["cat", "friend", "jordan"]);
+    expect([...moversOf(compile(script, camp, camp))]).toEqual([]);
   });
 
-  it("claims whoever the transition leaves resting somewhere new, scripted or not", () => {
+  it("names whoever the transition leaves resting somewhere new, scripted or not", () => {
     const before = play(["tent", "axe", "berries", "moka", "lights"]);
     const lit = play([...before.placed, "matches"]);
-    const claims = claimsOf(compile(seq(swap(), wait(100)), before, lit));
-    expect([...claims.movers].sort()).toEqual(["cat", "jordan"]);
-  });
-
-  it("claims the scenery a script hides, shows or raises", () => {
-    const claims = claimsOf(run(seq(hide("axe"), show("tent"), raise("pile0a", 100), swap())));
-    expect([...claims.scenery].sort()).toEqual(["axe", "pile0a", "tent"]);
+    expect([...moversOf(compile(seq(swap(), wait(100)), before, lit))].sort()).toEqual([
+      "cat",
+      "jordan",
+    ]);
   });
 });
 

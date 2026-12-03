@@ -1,15 +1,21 @@
 import type { ActorId } from "../cast";
 import type { GridName } from "../grids";
-import type { Point } from "../layout";
+import { type Point, SPOTS } from "../layout";
 import {
   animate,
   arc,
+  bob,
   carry,
   face,
+  hide,
+  lean,
+  type Pace,
   par,
   type Place,
   remove,
   seq,
+  shake,
+  show,
   spawn,
   type Step,
   swap,
@@ -117,5 +123,41 @@ export function lowerBigLog(
     par(animate(actor, "pickUpB", 260), arc(prop, at, { ms: 260, height: 0 })),
     spawn(prop, BIG_LOG, at, depth === undefined ? {} : { depth }),
     animate(actor, "pickUpA", 280),
+  );
+}
+
+/** The shovel while it is in his hands and not the scenery's. */
+export const SHOVEL_IN_HAND = "spade";
+
+/** Where the `dig` frames put the blade on the spot the shovel rests. */
+export const BY_THE_SHOVEL: Point = { x: SPOTS.shovel.x - 13, y: SPOTS.shovel.y + 1 };
+
+/** Bends for the shovel in front of him, the scenery's or a prop, and shoulders it. */
+export function shouldersTheShovel(actor: ActorId): Step {
+  return seq(
+    animate(actor, "pickUpA", 260),
+    hide("shovel"),
+    carry(actor, SHOVEL_IN_HAND, "shovel"),
+    animate(actor, "pickUpB", 140),
+    carry(actor, SHOVEL_IN_HAND, "shovel", { inFrame: true, frames: "carryShovel" }),
+  );
+}
+
+/** Goes to the shovel where it stands and pulls it out of the ground. */
+export function fetchesTheShovel(actor: ActorId, pace: Pace = "walk"): Step {
+  return seq(walk(actor, BY_THE_SHOVEL, { pace }), face(actor, "right"), shouldersTheShovel(actor));
+}
+
+/** Takes the shovel back, pushes it into the ground and lets go once it has stopped quivering. */
+export function plantsTheShovel(actor: ActorId, pace: Pace = "walk"): Step {
+  return seq(
+    walk(actor, BY_THE_SHOVEL, { pace }),
+    face(actor, "right"),
+    remove(SHOVEL_IN_HAND),
+    par(animate(actor, "digA", 420), bob(actor, 420, 1)),
+    spawn("planted", "shovelStuck", "shovel"),
+    par(shake("planted", 280, 1), lean(actor, 280, -1)),
+    remove("planted"),
+    show("shovel"),
   );
 }

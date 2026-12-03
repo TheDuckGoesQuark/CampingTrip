@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { apply, type Item, play } from "../../engine/rules";
+import { castOf } from "../cast";
+import { sizeOf } from "../grids";
+import { HOMES } from "../layout";
 import { turnOf } from "../turn";
-import { claimsOf, type Compiled, stagingAt } from "./evaluate";
+import { type Compiled, looseEnds, moversOf, stagingAt } from "./evaluate";
+import { GUITAR_SET_ASIDE } from "./guitarAside";
 import { cinematicFor } from "./index";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights"];
@@ -24,10 +28,10 @@ describe("the goose arriving", () => {
   const jordan = (compiled: Compiled, time: number) =>
     stagingAt(compiled, time).actors.find((pose) => pose.id === "jordan");
 
-  it("claims the player, seated or standing", () => {
+  it("moves the player, seated or standing", () => {
     for (const compiled of [seated, standing]) {
       expect(compiled.after.items.berries).toBe("goose");
-      expect(claimsOf(compiled).movers.has("jordan")).toBe(true);
+      expect(moversOf(compiled).has("jordan")).toBe(true);
     }
     expect(jordan(seated, 0)?.seated).toBe(true);
     expect(jordan(standing, 0)?.seated).toBe(false);
@@ -74,5 +78,111 @@ describe("setting the berries out", () => {
     expect(before.actors[0].look).toMatchObject({ frame: "pickUpA" });
     expect(before.props.map((prop) => prop.id)).toEqual(["punnet"]);
     expect(stagingAt(out, swapping.start).props).toEqual([]);
+  });
+});
+
+describe("the goose chasing him out of the forest", () => {
+  const fromGoose = beat(
+    ["tent", "axe", "matches", "shovel", "berries", "moka", "guitar"],
+    "berries",
+  );
+  const fromBerries = beat(
+    ["tent", "axe", "lights", "shovel", "berries", "matches", "moka", "guitar"],
+    "berries",
+  );
+  const pose = (compiled: Compiled, id: string, time: number) =>
+    stagingAt(compiled, time).actors.find((actor) => actor.id === id);
+  /** The trees draw over anyone whose feet are above theirs. */
+  const treesFoot = sizeOf("forestEdgePath").height;
+
+  it.each([
+    ["goose", fromGoose],
+    ["gooseBerries", fromBerries],
+  ])("plays from %s with no loose end, in under twelve seconds", (from, compiled) => {
+    expect(compiled.before.items.berries).toBe(from);
+    expect(compiled.after.items.berries).toBe("guarding");
+    expect(looseEnds(compiled)).toEqual([]);
+    expect(compiled.duration).toBeLessThan(12_000);
+  });
+
+  it.each([fromGoose, fromBerries])(
+    "has both of them out of sight as the trees thrash",
+    (compiled) => {
+      const thrashing = compiled.clips.find(
+        ({ step }) => step.do === "spawn" && step.prop === "thrashing",
+      )!;
+      for (const time of [thrashing.start, thrashing.start + 400]) {
+        const during = stagingAt(compiled, time);
+        expect(during.props.find((prop) => prop.id === "thrashing")?.depth).toBeGreaterThan(
+          treesFoot,
+        );
+        for (const id of ["jordan", "goose"]) {
+          const hidden = during.actors.find((actor) => actor.id === id);
+          expect(hidden?.at.y).toBeLessThan(treesFoot);
+          expect(hidden?.acting).toBe(false);
+        }
+      }
+    },
+  );
+
+  it("has the goose gulp the bush down before it follows him", () => {
+    const gulp = fromGoose.clips.find(({ step }) => step.do === "hide" && step.id === "berries")!;
+    const firstWalk = fromGoose.clips.find(
+      ({ step }) => step.do === "walk" && step.actor === "goose",
+    )!;
+    expect(gulp.start).toBeLessThan(firstWalk.start);
+    expect(stagingAt(fromGoose, gulp.start).hidden.has("berries")).toBe(true);
+  });
+
+  it.each([fromGoose, fromBerries])("stills the trees before he bursts out", (compiled) => {
+    const out = compiled.clips.find(
+      ({ step }) =>
+        step.do === "animate" && step.actor === "jordan" && step.animation === "startled",
+    )!;
+    const bursting = stagingAt(compiled, out.start);
+    expect(bursting.props.some((prop) => prop.id === "thrashing" || prop.id === "squawk")).toBe(
+      false,
+    );
+  });
+
+  it.each([fromGoose, fromBerries])(
+    "brings him out running with nothing in his arms",
+    (compiled) => {
+      const out = compiled.clips.find(
+        ({ step }) =>
+          step.do === "animate" && step.actor === "jordan" && step.animation === "startled",
+      )!;
+      const running = stagingAt(compiled, out.start + 700);
+      const jordan = running.actors.find((actor) => actor.id === "jordan");
+      expect(jordan?.at.y).toBeGreaterThan(treesFoot);
+      expect(jordan?.look).toMatchObject({ frame: "startledA" });
+      expect(running.props.filter((prop) => prop.id !== GUITAR_SET_ASIDE)).toEqual([]);
+      const goose = running.actors.find((actor) => actor.id === "goose");
+      expect(goose?.look).toMatchObject({ grid: expect.stringMatching(/^gooseFlee/) });
+      expect(goose?.at.y).toBeLessThan(jordan?.at.y ?? 0);
+    },
+  );
+
+  it.each([fromGoose, fromBerries])(
+    "posts the goose at the bridge as the picture swaps",
+    (compiled) => {
+      const swapping = compiled.clips.find(({ step }) => step.do === "swap")!;
+      expect(pose(compiled, "goose", swapping.start)?.at).toEqual(HOMES.gooseOnGuard);
+      expect(pose(compiled, "goose", swapping.start + 100)?.look).toMatchObject({
+        grid: expect.stringMatching(/^gooseHonk/),
+      });
+      expect(pose(compiled, "goose", compiled.duration)).toMatchObject({
+        at: HOMES.gooseOnGuard,
+        facing: "left",
+      });
+    },
+  );
+
+  it.each([fromGoose, fromBerries])("ends with him at home", (compiled) => {
+    const home = castOf(compiled.after).find((member) => member.id === "jordan");
+    expect(pose(compiled, "jordan", compiled.duration)).toMatchObject({
+      at: home?.at,
+      seated: home?.seated,
+    });
   });
 });

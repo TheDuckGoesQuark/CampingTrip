@@ -48,14 +48,14 @@ or anything random: the same script, camps and time always give the same picture
 
 ## Actors and where they rest
 
-| id              | who                                                          | rests                                                    |
-| --------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
-| `jordan`        | the player                                                   | by his tent, or on the left sitting log when it is there |
-| `friend`        | the friend                                                   | on the right sitting log, which comes with her           |
-| `cat`           | the cat                                                      | in front of the fire, asleep at night                    |
-| `goose`         | the goose                                                    | by the berries, then in front of the fire                |
-| `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                           |
-| `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                           |
+| id              | who                                                          | rests                                                                                                             |
+| --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `jordan`        | the player                                                   | by his tent, or on the left sitting log when it is there                                                          |
+| `friend`        | the friend                                                   | on the right sitting log, which comes with her                                                                    |
+| `cat`           | the cat                                                      | in front of the fire, asleep at night                                                                             |
+| `goose`         | the goose                                                    | by the berries, then in front of the fire; at the camp end of the bridge (`HOMES.gooseOnGuard`) while it holds it |
+| `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                                                                                    |
+| `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                                                                                    |
 
 The gathering rearranges them: the friend stands by the right log with a mug, the cat's friend
 has her seat with the cat beside her, and the goose is at the fire whatever the berries came to.
@@ -92,6 +92,11 @@ both draw from it, so a `when` can too (`when: ({ before }) => bigLogsOf(before)
 `smallLogsOf(camp)` is the count on the wood pile: every log the axe has brought except its
 fourth. The second big log is not one of the axe's logs. It arrives with the shovel's
 `wide`, so that cinematic is where he fetches it, and the pile never loses a log.
+
+The pile is a pyramid standing on `SPOTS.pile`, the middle of its bottom row: three logs on
+the ground from the left, then two on those, then one on top. `PILE_SLOTS` in `../layout.ts`
+has where each lies, in that order, so the log a trip adds goes to
+`PILE_SLOTS[smallLogsOf(after) - 1]`.
 
 The axe (scenery `axe`) lies on the ground as `axeLying` at `SPOTS.axe` until the pile has a
 log, and from then on leans on the pile's left side as `axeLeaning` at `SPOTS.axeLeaning`.
@@ -166,8 +171,7 @@ seq(
 );
 ```
 
-Any id that is not one of the cast in either camp is taken as a prop, and a prop is never
-claimed, so shaking one does not hold up another cinematic.
+Any id that is not one of the cast in either camp is taken as a prop.
 
 An animation name is looked up in the actor's `animations` in `../cast.ts`, and failing
 that is taken as a single frame. An animation the art does not have leaves the actor in
@@ -236,9 +240,9 @@ The picture of the camp:
 
 Scenery ids are the `id`s `things` and `ground` give in `../scene.ts`: `tent`,
 `tentFriend`, `axe`, `fire`, `pot`, `moka`, `water`, `bridge`, the sitting logs `seat0` and
-`seat1`, the big log by the pile `bigLog`, and so on. The wood pile is two columns, `pile0`
-then `pile1`: a column is `pile0a` for one log, `pile0a` and `pile0b` for two, and the one
-sprite `pile0` for three. Every
+`seat1`, the big log by the pile `bigLog`, and so on. The wood pile is the one id `pile`, drawn as
+`woodPile1` to `woodPile6` by its count of small logs, and there is no `fire` in the picture
+until the matches light one. Every
 script needs exactly one `swap`, at the moment the camp visibly becomes the new one. Remove
 a prop in the same instant as the swap that puts the real thing in its place.
 
@@ -289,33 +293,44 @@ reused three times: any step can be a constant.
 ## How a turn is played
 
 A press makes one transition for the pressed item and one for each earlier item that
-grows. `turnOf` in `../turn.ts` compiles each against the camp it would have had if they
-played one after another in that order, so `before`, `after` and `when` mean what they
-always did. Then it places them in time:
+grows. `turnOf` in `../turn.ts` plays them strictly one after another, each starting the
+instant the one before it ends: the pressed item's cinematic first, then the grown items'
+in the order the rules made them. Each is compiled against the camp the ones before it
+leave, which is what `before`, `after` and `when` are given. Nothing plays side by side, so
+a script has every actor to itself for as long as it runs, and the scene at any instant is
+one cinematic over the camp it started from.
 
-- The pressed item's cinematic plays first, alone.
-- The rest start together as soon as it ends, except that two cinematics with a claim in
-  common play in order, the later waiting for the earlier. A cinematic claims every actor
-  it moves (`walk`, `enter`, `exit`, `carry`, or a resting place that changes with its
-  transition) and every piece of scenery it names in `hide`, `show` or `raise`.
-  `claimsOf(compiled)` lists them.
-- An actor a cinematic only has react on the spot (`face`, `emote`, `express`, `hop`,
-  `shake`, `lean`, `bob`, `animate`) is not claimed. If another cinematic is moving that
-  actor at the time, the mover keeps the body and the position, and the reaction adds
-  its emote, its expression and its nudge, and its animation only while the mover has
-  the actor standing still. Write reactions so that they still read if the actor is
-  elsewhere, or move the actor a step to claim it.
-- The scene at any instant is one camp: each item shows its new picture from its own
-  cinematic's `swap` on, and everyone's staging is drawn over that together.
+A gathering is the one exception to the order. When the pressed guitar makes it, what else
+grew plays first, then the gathering from the camp that leaves, and last what the crowd
+brings with it (the tent's `full`, then the moka's `shared`), which cannot play before the
+crowd is here.
 
-A gathering is the one exception to the order. When the pressed guitar makes it, the other
-cinematics play first, side by side, and the gathering starts when the last of them ends,
-from the camp they leave. What the crowd brings with it (the tent's `full`, the moka's
-`shared`) plays over the gathering's final seconds and ends with it, so nothing follows.
-Both only have actors react, which is what lets them play over it.
+A turn is as long as its cinematics added up, so a second saved in a script that plays on
+most turns (fetching a log) is saved on every one of them.
 
-To shorten a turn, give work to an actor nobody else is moving: two walks by the player
-can never overlap, but his walk and the friend's can.
+## The guitar in his hands
+
+Once the guitar has been played, the player rests holding it and strums. Whenever a
+cinematic other than the guitar's own takes him from where he rests (it walks him, takes
+him off or on, hands him a prop, or its transition moves his seat), `cinematicFor` in
+`index.ts` wraps the script, written or default: he first bends and stands the guitar by
+him, the script plays, and at its end he goes back to the guitar, takes it up and walks
+home. A cinematic that only has him react on the spot is left alone, and he keeps playing.
+
+- The guitar on the ground is the prop `GUITAR_SET_ASIDE` (from `guitarAside.ts`). Standing,
+  he puts it at `SPOTS.charredGuitar`, against the left edge of where the fire burns; seated,
+  by the fire end of his log (`GUITAR_ASIDE` in `../layout.ts` has both offsets).
+- While it is down his hands are free: he stands, sits, walks and carries as he would with
+  no guitar, and no notes rise. `setAside(actor)` and `takeUp(actor)` are the steps behind
+  that, and a script has no need of them.
+- So a script must not spawn, carry or remove a guitar of its own for him, must not `animate`
+  him with the `guitar` frames, and must not `remove` `GUITAR_SET_ASIDE`. It may move that
+  prop (`arc(GUITAR_SET_ASIDE, place)`), as lighting the fire with the guitar does, and he
+  will go to wherever it ends up to take it back.
+- A script still ends with him walked `"home"`: the wrapper's last walk is from the guitar.
+- The script's own times are unchanged, but in the compiled cinematic they start after the
+  put-down, so a test should find its moments by clip (`the swap`, `the first carry`), not
+  by counting from zero.
 
 ## What goes on by itself
 
@@ -339,7 +354,7 @@ instead of the game:
 `camp-strip` is the presses that set the camp up, in order, the last of them being the
 turn to show. `beat` picks which of that turn's transitions (the strip lists them with
 the times each starts and ends in the turn; the default is the first), and `beat=all`
-draws the whole turn as it plays, overlaps and all. `every` is the gap between frames in milliseconds. Above the frames
+draws the whole turn as it plays. `every` is the gap between frames in milliseconds. Above the frames
 it says whether the cinematic is written or the default, how long it runs, and any loose
 ends.
 
@@ -351,7 +366,7 @@ pnpm build
 node src/components/camp/scene/cinematics/preview.mjs tent,axe --beat 0 --every 250 --out /tmp/axe-log1.png
 ```
 
-The script serves `dist` on a fixed port, opens the strip in headless Chromium, prints the
+The script serves `dist` on a port of its own (`--port N` picks another), opens the strip in headless Chromium, prints the
 strip's notes, writes the image and shuts both down. Read the image: a script that passes
 its tests can still look wrong.
 

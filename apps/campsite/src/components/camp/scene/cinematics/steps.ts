@@ -47,6 +47,7 @@ export type Step =
       readonly loop: boolean;
     }
   | { readonly do: "express"; readonly actor: ActorId; readonly expression: string | null }
+  | { readonly do: "aside"; readonly actor: ActorId; readonly on: boolean }
   | { readonly do: "emote"; readonly actor: ActorId; readonly emote: string; readonly ms: number }
   | {
       readonly do: "hop" | "shake" | "lean" | "bob";
@@ -137,6 +138,9 @@ export const express = (actor: ActorId, expression: string | null): Step => ({
   actor,
   expression,
 });
+/** From here the actor rests empty-handed, without what the camp has it holding. */
+export const setAside = (actor: ActorId): Step => ({ do: "aside", actor, on: true });
+export const takeUp = (actor: ActorId): Step => ({ do: "aside", actor, on: false });
 export const emote = (actor: ActorId, name: string, ms = 1200): Step => ({
   do: "emote",
   actor,

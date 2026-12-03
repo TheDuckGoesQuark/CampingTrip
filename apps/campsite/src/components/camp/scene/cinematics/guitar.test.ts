@@ -4,6 +4,7 @@ import { apply, type Item, play, press } from "../../engine/rules";
 import { CROWD_IDS, type Look } from "../cast";
 import { HOMES, SPOTS } from "../layout";
 import { type Compiled, looseEnds, stagingAt } from "./evaluate";
+import { GUITAR_SET_ASIDE } from "./guitarAside";
 import { cinematicFor } from "./index";
 
 /** The guitar's cinematic in the last turn of `order`. */
@@ -150,15 +151,25 @@ describe("the smaller endings", () => {
     expect(stagingAt(compiled, swapped - 3500).hidden.has("guitar")).toBe(true);
   });
 
-  it("lays the guitar on the fire, and swaps as it lands", () => {
+  it("stands the guitar against the fire, where a spark sets it alight", () => {
     const compiled = guitarOf(["tent", "shovel", "berries", "guitar", "matches"]);
     expect(compiled.after.items.guitar).toBe("burnt");
-    const thrown = compiled.clips.find((clip) => clip.step.do === "arc")!;
-    expect(thrown.to).toEqual(SPOTS.charredGuitar);
-    expect(swapOf(compiled)).toBe(thrown.end);
+    const caught = swapOf(compiled);
+    const spark = compiled.clips.find(
+      (clip) => clip.step.do === "arc" && clip.step.prop === "spark",
+    )!;
+    expect(spark.end).toBe(caught);
+    const standing = stagingAt(compiled, caught - 1).props.find(
+      (prop) => prop.id === GUITAR_SET_ASIDE,
+    );
+    expect(standing).toMatchObject({ sprite: "guitar", at: SPOTS.charredGuitar });
+    expect(stagingAt(compiled, caught).props.map((prop) => prop.sprite)).not.toContain("guitar");
     expect(frameOf(poseOf(compiled, "jordan", 500)?.look)).toMatch(/^guitar[AB]$/);
-    expect(frameOf(poseOf(compiled, "jordan", thrown.end + 100)?.look)).toBe("startledA");
-    expect(poseOf(compiled, "jordan", thrown.end + 1300)?.emote).toBe("emoteSweat");
+    expect(frameOf(poseOf(compiled, "jordan", caught - 1)?.look)).toBe("standing");
+    expect(poseOf(compiled, "jordan", caught - 1)?.at).toEqual(HOMES.jordan);
+    expect(frameOf(poseOf(compiled, "jordan", caught + 100)?.look)).toBe("startledA");
+    expect(poseOf(compiled, "jordan", caught + 1300)?.emote).toBe("emoteSweat");
+    expect(looseEnds(compiled)).toEqual([]);
   });
 
   it("drops it in the grass where there is no tent to take it to", () => {

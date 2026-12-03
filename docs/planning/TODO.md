@@ -16,7 +16,7 @@ pressed once, and one order takes everything to its top level. The rules are in
 The scene is playable in the post: `components/camp/CampGame.tsx`. Each
 transition plays a scripted cinematic from `components/camp/scene/cinematics`
 (its README has the step vocabulary and the preview command), and a turn's
-beats run side by side where they share no actor. The sentences a screen
+beats play one after another. The sentences a screen
 reader hears are in `components/camp/strings.ts`.
 
 Still to do, in order:
@@ -29,10 +29,12 @@ Still to do, in order:
   for the friend (her `stir` frame stands in), and a curl-up frame for the cat.
   The `pickUp` pair, the fish in the goose's beak and the friend's laugh and
   clap frames are the weakest pictures in place.
-- Reactions that can show while the player is away on an errand: his bubble in
-  the berries `gooseBerries`, `gooseByFire` and `chased` cinematics and in the
-  matches `cooking` one. Claiming him there plays them in order, at the cost of
-  a longer turn.
+- Pacing: with beats in sequence the winning order's lights, moka and guitar
+  turns run well over half a minute each, and lighting the fire with a pit dug
+  first takes about twenty seconds.
+- Small seams: the pile never loses a log when he takes one for the fire, the
+  goose on guard faces left for want of a front-facing frame, and the commotion
+  in the trees during the goose chase is small at game scale.
 - The wording in `strings.ts` is a first draft for Jordan to rewrite.
 - Not yet checked: a real screen reader, a browser other than Chromium, and
   the dark colour scheme.
