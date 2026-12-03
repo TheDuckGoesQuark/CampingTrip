@@ -54,3 +54,32 @@ export const shovelStuck: PixelGrid = [
   "kbBwwBBbk",
   ".kkkkkkk.",
 ];
+
+export const axeLeaning: PixelGrid = [
+  ".kkkkkkkk",
+  "kxhhHkWwk",
+  "kxhhHHWwk",
+  "kxhhHWwk.",
+  ".kxhkWwk.",
+  "..kkWwk..",
+  "...kWwk..",
+  "..kWwk...",
+  "..kWwk...",
+  ".kWwk....",
+  ".kWwk....",
+  "kWwk.....",
+  "kWBk.....",
+  "kkkk.....",
+];
+
+export const axeLying: PixelGrid = [
+  ".kkk..........",
+  "kxxxk.........",
+  "khhhxk........",
+  "khhhhk........",
+  "kHHHk.........",
+  "kkHkkkkkkkkkkk",
+  "kWWWWWWWWWWWWk",
+  "kwwwwwwwwwwwBk",
+  ".kkkkkkkkkkkkk",
+];

@@ -250,3 +250,27 @@ export const emoteClapB: PixelGrid = [
   "..kxkkxk.kxkkxk..",
   "...k..k...k..k...",
 ];
+
+export const clunk: PixelGrid = [
+  "..........................",
+  "kkkkkkk.kkkkkkkkkkkkkkkk..",
+  "kxxxkxk.kxkkxkxkkxkxkkxk..",
+  "kxkkkxk.kxkkxkxxkxkxkxkk..",
+  "kyk.kyk.kykkykykyykyykk...",
+  "kykkkykkkykkykykkykykykk..",
+  "kyyykyyykyyyykykkykykkyk..",
+  "kkkkkkkkkkkkkkkkkkkkkkkk..",
+  "..........................",
+];
+
+export const clunkB: PixelGrid = [
+  ".kkkkk....................",
+  ".kxxxkkk.kkkkkkkkkkk......",
+  ".kxkkkxk.kxkkxkxkkxkkkkkk.",
+  ".kyk.kxk.kxkkxkxxkxkxkkxk.",
+  ".kykkkyk.kykkykykyykxkxkk.",
+  ".kyyykykkkykkykykkykyykk..",
+  ".kkkkkyyykyyyykykkykykykk.",
+  ".....kkkkkkkkkkkkkkkykkyk.",
+  "...................kkkkkk.",
+];

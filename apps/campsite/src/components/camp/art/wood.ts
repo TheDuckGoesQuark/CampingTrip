@@ -12,19 +12,21 @@ export const log: PixelGrid = [
 ];
 
 export const woodPile: PixelGrid = [
-  "...kkkkkkkkkkk..",
-  "..ktkWWWWWWWWwk.",
-  ".ktWtkwwwBwwwBk.",
-  ".ktBtkwBwwBwwBkk",
-  "..ktkBBBBbBBBbkk",
-  ".ktkkkkkkkkkkkwk",
-  "ktWtkwwwBwwwwwBk",
-  "ktBtkwBwwwwBwwBk",
-  ".ktkBBBBbBBBBBbk",
-  "..kkkkkkkkkkkkk.",
+  "..kkkkkkkkkkkkk..",
+  ".ktkWWWWWWtWWWwk.",
+  "ktWtkwwwBwwwwwBk.",
+  "ktBtkwBwwwwBwwBk.",
+  ".ktkBBBBbBBBBBbk.",
+  "..kkkkkkkkkkkkkwk",
+  ".ktWtkwwwBwwwwwBk",
+  ".ktBtkwBwwwwBwwBk",
+  "..ktkBBBBbBBBBBbk",
+  ".ktkkkkkkkkkkkkk.",
+  "ktWtkwwwBwwwwwBk.",
+  "ktBtkwBwwwwBwwBk.",
+  ".ktkBBBBbBBBBBbk.",
+  "..kkkkkkkkkkkkk..",
 ];
-
-export const logHeld: PixelGrid = [".kkkkkkkk.", "ktkWWWWWwk", "ktkwBwwBBk", ".kkkkkkkk."];
 
 export const sittingLogLeft: PixelGrid = [
   "..kkkkkkkkkkkkkkkkkkkkkkkkkkmMmkkkkkkk..",
