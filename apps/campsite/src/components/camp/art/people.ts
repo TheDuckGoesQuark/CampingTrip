@@ -79,6 +79,22 @@ export const JORDAN_ACTIONS = {
     { column: 16, head: { x: 0, y: 0 } },
   ],
   startled: [{ column: 17, head: { x: -2, y: -1 } }],
+  carryBig: [
+    { column: 18, head: { x: 2, y: 2 } },
+    { column: 19, head: { x: 2, y: 2 } },
+  ],
+  carryShovel: [
+    { column: 20, head: { x: 0, y: 0 } },
+    { column: 21, head: { x: 0, y: 0 } },
+  ],
+  pickUp: [
+    { column: 22, head: { x: 5, y: 10 } },
+    { column: 23, head: { x: 0, y: 0 } },
+  ],
+  carryAxe: [
+    { column: 24, head: { x: 0, y: 0 } },
+    { column: 25, head: { x: 0, y: 0 } },
+  ],
 } as const satisfies Record<string, readonly ActionFrame[]>;
 
 // The second mug frame is the sip: the mug hides hair beside the face, never the face.
@@ -104,6 +120,10 @@ export const FRIEND_ACTIONS = {
     { column: 9, head: { x: 0, y: 0 } },
   ],
   laugh: [{ column: 10, head: { x: -1, y: 0 } }],
+  carryBig: [
+    { column: 11, head: { x: 1, y: 1 } },
+    { column: 12, head: { x: 1, y: 1 } },
+  ],
 } as const satisfies Record<string, readonly ActionFrame[]>;
 
 // The seated pair keeps the SEATED_FRAME body and moves the near arm.
