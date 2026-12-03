@@ -31,6 +31,15 @@ describe("a machine's diagram", () => {
     );
   });
 
+  it("draws a mishap that outranks the ordinary way on", () => {
+    expect(diagramOf("berries")).toContain(
+      [
+        "  goose --> guarding: it is night and the bridge is up and the friend has not come and there are logs still to fetch",
+        "  goose --> gooseBerries: otherwise",
+      ].join("\n"),
+    );
+  });
+
   it("marks a fallback edge as otherwise", () => {
     expect(diagramOf("moka")).toContain("  fresh --> stale: otherwise");
     expect(diagramOf("shovel")).toContain("  bowl --> pond\n");
