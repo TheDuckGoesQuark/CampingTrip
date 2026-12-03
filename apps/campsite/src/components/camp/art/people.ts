@@ -95,6 +95,16 @@ export const JORDAN_ACTIONS = {
     { column: 24, head: { x: 0, y: 0 } },
     { column: 25, head: { x: 0, y: 0 } },
   ],
+  walkPack: [
+    { column: 26, head: { x: 0, y: 0 } },
+    { column: 27, head: { x: 0, y: 0 } },
+  ],
+  standPack: [{ column: 28, head: { x: 0, y: 0 } }],
+  rummage: [
+    { column: 29, head: { x: 2, y: 9 } },
+    { column: 30, head: { x: 2, y: 10 } },
+  ],
+  liftOut: [{ column: 31, head: { x: 0, y: 0 } }],
 } as const satisfies Record<string, readonly ActionFrame[]>;
 
 // The second mug frame is the sip: the mug hides hair beside the face, never the face.

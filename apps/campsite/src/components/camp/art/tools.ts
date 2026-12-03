@@ -83,3 +83,5 @@ export const axeLying: PixelGrid = [
   "kwwwwwwwwwwwBk",
   ".kkkkkkkkkkkkk",
 ];
+
+export const dirtClod: PixelGrid = [".wB.", "wBBb", ".bb."];

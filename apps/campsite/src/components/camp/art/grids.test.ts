@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import * as backpack from "./backpack";
 import * as berries from "./berries";
 import * as campfire from "./campfire";
 import * as cards from "./cards";
@@ -19,6 +20,7 @@ import * as mokaPot from "./mokaPot";
 import * as notes from "./notes";
 import { PALETTE, TRANSPARENT } from "./palette";
 import * as river from "./river";
+import * as sky from "./sky";
 import * as tent from "./tent";
 import * as tools from "./tools";
 import * as tree from "./tree";
@@ -26,6 +28,7 @@ import type { PixelGrid } from "./types";
 import * as wood from "./wood";
 
 const modules: Record<string, Record<string, PixelGrid>> = {
+  backpack,
   berries,
   campfire,
   cards,
@@ -44,6 +47,7 @@ const modules: Record<string, Record<string, PixelGrid>> = {
   mokaPot,
   notes,
   river,
+  sky,
   tent,
   tools,
   tree,

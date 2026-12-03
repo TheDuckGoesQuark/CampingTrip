@@ -274,3 +274,31 @@ export const clunkB: PixelGrid = [
   ".....kkkkkkkkkkkkkkkykkyk.",
   "...................kkkkkk.",
 ];
+
+export const bramble: PixelGrid = [
+  "................................",
+  "kkkkkkkk.kkkkkk.kkkkkkkkk.kkkkk.",
+  "kRRkkRRkkkRkkRkkkRkRRkkRk.kRRRk.",
+  "kRkRkRkRkRkRkRRkRRkRkRkRk.kRkkk.",
+  "krrrkrrkkrrrkrkrkrkrrrkrk.krrk..",
+  "krkrkrkrkrkrkrkkkrkrkrkrkkkrkkk.",
+  "kppkkpkpkpkpkpk.kpkppkkpppkpppk.",
+  "kkkkkkkkkkkkkkk.kkkkkkkkkkkkkkk.",
+  "................................",
+];
+
+export const brambleB: PixelGrid = [
+  ".kkkk...........................",
+  ".kRRkkkkk.kkkkkk.kkkkkkkkk......",
+  ".kRkRkRRkkkRkkRkkkRkRRkkRk.kkkkk",
+  ".krrrkRkRkRkRkRRkRRkRkRkRk.kRRRk",
+  ".krkrkrrkkrrrkrkrkrkrrrkrk.kRkkk",
+  ".kppkkrkrkrkrkrkkkrkrkrkrkkkrrk.",
+  ".kkkkkpkpkpkpkpk.kpkppkkpppkrkkk",
+  ".....kkkkkkkkkkk.kkkkkkkkkkkpppk",
+  "...........................kkkkk",
+];
+
+export const dustPuffA: PixelGrid = ["..AA..", ".AAeA.", "AAeeeS", ".eSeS."];
+
+export const dustPuffB: PixelGrid = ["..A.A..", ".A.e.A.", "A.e.e.S", ".e.S.e.", "..S.S.."];
