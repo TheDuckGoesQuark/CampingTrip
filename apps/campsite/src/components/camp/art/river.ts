@@ -368,3 +368,57 @@ export const bridgeWideLayC: PixelGrid = [
   "............ktttWWWk............",
   ".............kkkkkk.............",
 ];
+
+export const holeDry: PixelGrid = [
+  "........wBBwwbbbbbbwwBB...........",
+  "....B.wwBbbbbbbbbbbbbbBBww........",
+  "....wwBbbbbbbbbbbbbbbbbbbBBBw.....",
+  "...wBbbbbbbbbBBbBBbbbbbbbbbbBwwB..",
+  "...BbbbbbBBbBBBBBBBBbBbbbbbbbbBww.",
+  "..BBbbbbBBBBBBBBBBBBBBbBBbbbbbbbB.",
+  "..BbbBbBBBBBBBBwwwwwBBBBBBBbbbbbB.",
+  "...BbBBBBBBewwwwwwwwwwweBBBBBbbbB.",
+  "...BbBBBBwwewwwwwwwwwwwwwwBBBBBbB.",
+  "...BbBBBBwwwwwwewwwwwwwwwwBBBBbB..",
+  "....BbBBBBwwwwwwwwwwwwwwwBBBbbB...",
+  "....BbBBBBBBBBewwwwwwBBBBBBbB.....",
+  ".....BbBBBBBBBBBBBBBBBBbbbbB......",
+  "......BbbbbbbbbbbbbbbbbB..........",
+  "..................................",
+];
+
+export const holeFillA: PixelGrid = [
+  "........wBBwwbbbbbbwwBB...........",
+  "....B.wwBbbbbbbbbbbbbbBBww........",
+  "....wwBbbbbbbbbbbbbbbbbbbBBBw.....",
+  "...wBbbbbbbbbBBbBBbbbbbbbbbbBwwB..",
+  "...BbbbbbBBbBBBBBBBBbBbbbbbbbbBww.",
+  "..BBbbbbBBBBBBBBBBBBBBbBBbbbbbbbB.",
+  "..BbbBbBBBBBBBddnnnddBBBBBBbbbbbB.",
+  "...BbBBBBBBednnvvvvvnndeBBBBBbbbB.",
+  "...BbBBBBwwdnnvvvvvvvnndwwBBBBBbB.",
+  "...BbBBBBwwwdnvVVvvvvndwwwBBBBbB..",
+  "....BbBBBBwwwdnnnnnnndwwwBBBbbB...",
+  "....BbBBBBBBBBewwwwwwBBBBBBbB.....",
+  ".....BbBBBBBBBBBBBBBBBBbbbbB......",
+  "......BbbbbbbbbbbbbbbbbB..........",
+  "..................................",
+];
+
+export const holeFillB: PixelGrid = [
+  "........wBBwwbbbbbbwwBB...........",
+  "....B.wwBbbbbbbbbbbbbbBBww........",
+  "....wwBbbbbbbbbbbbbbbbbbbBBBw.....",
+  "...wBbbbbbbbbBBbBBbbbbbbbbbbBwwB..",
+  "...BbbbbbBBdddnnnnnnndddbbbbbbBww.",
+  "..BBbbbbBddnnnnnvvvnnnnnddbbbbbbB.",
+  "..BbbBbBdnnnnvvvvvvvvvnnnndbbbbbB.",
+  "...BbBBddnnnvvvvvvvvvvvnnnddBbbbB.",
+  "...BbBBddnnnVVvvvvvvvvvnnnddBBBbB.",
+  "...BbBBBdnnnvvvvvvvvvvvnnndBBBbB..",
+  "....BbBBBddnnnnvvvvvVVnnddBBbbB...",
+  "....BbBBBBBddnnnnnnnnnddBBBbB.....",
+  ".....BbBBBBBBBBBdddBBBBbbbbB......",
+  "......BbbbbbbbbbbbbbbbbB..........",
+  "..................................",
+];

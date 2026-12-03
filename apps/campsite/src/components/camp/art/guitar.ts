@@ -39,3 +39,27 @@ export const guitarBurnt: PixelGrid = [
   ".kpppk.kkk............",
   "..kkk.................",
 ];
+
+export const guitarLying: PixelGrid = [
+  "..kkk.................",
+  ".kOOyk.kkk............",
+  "kWOOOykOOyk.......kkk.",
+  "kWOcOOOKKOkkkkkkkkWWWk",
+  "kWOcOOOKKbbbBbBbBbWcWk",
+  "kWOcOOWKKOkkkkkkkkWWWk",
+  "kWOOOWkWWWk.......kkk.",
+  ".kWWWk.kkk............",
+  "..kkk.................",
+];
+
+export const guitarLyingCharred: PixelGrid = [
+  "..kkk.................",
+  ".kKKpk.kkk............",
+  "kbKKKpkKKpk.......kkk.",
+  "kbKHKKrkkKkkkkkkkkbbbk",
+  "kbKoKKKkkKKKrKpKpKbHbk",
+  "kbKHrKbkkKkkkkkkkkbbbk",
+  "kbOKKHkbbbk.......kkk.",
+  ".kbbbk.kkk............",
+  "..kkk.................",
+];

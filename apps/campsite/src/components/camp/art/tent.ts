@@ -75,3 +75,13 @@ export const tentFriend: PixelGrid = [
   "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk................",
   "................................................",
 ];
+
+export const tentPacked: PixelGrid = [
+  "...kkkkkkkkk..",
+  "..kyypyyyypyk.",
+  ".kyOOpOOOOpOOk",
+  "ckOOOpooooporK",
+  "hkroopoooopork",
+  "..krrprrrrprk.",
+  "...kkkkkkkkk..",
+];
