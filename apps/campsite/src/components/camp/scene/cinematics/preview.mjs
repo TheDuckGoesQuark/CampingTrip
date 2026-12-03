@@ -4,7 +4,6 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
-const PORT = 4795;
 const PAGE = "/blog/posts/grow-and-the-games-that-taught-me-systems.html";
 
 const { values, positionals } = parseArgs({
@@ -13,12 +12,14 @@ const { values, positionals } = parseArgs({
     beat: { type: "string", default: "0" },
     every: { type: "string", default: "250" },
     out: { type: "string", default: "camp-strip.png" },
+    port: { type: "string", default: "4795" },
   },
 });
 const [order] = positionals;
+const PORT = Number(values.port);
 if (!order) {
   console.error(
-    "usage: preview.mjs <presses,comma,separated> [--beat N|all] [--every MS] [--out FILE]",
+    "usage: preview.mjs <presses,comma,separated> [--beat N|all] [--every MS] [--out FILE] [--port N]",
   );
   process.exit(1);
 }

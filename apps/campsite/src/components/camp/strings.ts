@@ -8,14 +8,9 @@ export const START_PROMPT = "An empty clearing.";
 export const RESTART = "Start again";
 export const SKIP = "Skip";
 export const NOT_FOUND = "Not found yet";
-export const TALLY_TITLE = "Tally";
 export const MAX = "MAX";
 export const ENDINGS_TITLE = "Endings found";
 export const UNKNOWN_ENDING = "???";
-
-export function level(value: number): string {
-  return `Lv.${value}`;
-}
 
 export function levelOutOf(value: number, max: number): string {
   return `Level ${value} of ${max}`;

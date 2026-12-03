@@ -141,11 +141,11 @@ describe("the smaller endings", () => {
     expect(poseOf(compiled, "jordan", swapped - 600)?.emote).toMatch(/^emoteEllipsis/);
   });
 
-  it("sits him down to it where a fire lit the same turn has him on his log", () => {
+  it("plays it on his feet by a fire lit the same turn, which has no log for him yet", () => {
     const compiled = guitarOf(["shovel", "matches", "berries", "lights", "guitar", "tent", "axe"]);
     expect(compiled.before.items.guitar).toBe("waiting");
     const swapped = swapOf(compiled);
-    expect(frameOf(poseOf(compiled, "jordan", swapped - 3500)?.look)).toMatch(/^guitarSeated/);
+    expect(frameOf(poseOf(compiled, "jordan", swapped - 3500)?.look)).toMatch(/^guitar[AB]$/);
     expect(stagingAt(compiled, 0).hidden.has("guitar")).toBe(false);
     expect(stagingAt(compiled, swapped - 3500).hidden.has("guitar")).toBe(true);
   });
@@ -156,7 +156,7 @@ describe("the smaller endings", () => {
     const thrown = compiled.clips.find((clip) => clip.step.do === "arc")!;
     expect(thrown.to).toEqual(SPOTS.charredGuitar);
     expect(swapOf(compiled)).toBe(thrown.end);
-    expect(frameOf(poseOf(compiled, "jordan", 500)?.look)).toMatch(/^guitarSeated/);
+    expect(frameOf(poseOf(compiled, "jordan", 500)?.look)).toMatch(/^guitar[AB]$/);
     expect(frameOf(poseOf(compiled, "jordan", thrown.end + 100)?.look)).toBe("startledA");
     expect(poseOf(compiled, "jordan", thrown.end + 1300)?.emote).toBe("emoteSweat");
   });

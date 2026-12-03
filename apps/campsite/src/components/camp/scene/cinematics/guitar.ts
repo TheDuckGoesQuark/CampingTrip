@@ -1,4 +1,3 @@
-import { guards } from "../../engine/rules";
 import type { ActorId } from "../cast";
 import { CROWD_IDS } from "../cast";
 import {
@@ -328,23 +327,23 @@ const droop = (id: string): Step =>
   );
 
 // He plays before the picture swaps: the notes are his until he stops, and the idle camp's after.
-const sad = (fetch: Step, strum: "guitar" | "guitarSeated"): Step =>
+const sad = (fetch: Step): Step =>
   seq(
     wait(300),
     fetch,
     walk("jordan", "home", { pace: "stroll" }),
     remove("guitarInHand"),
     par(
-      animate("jordan", strum, 3000, { frameMs: 420 }),
+      animate("jordan", "guitar", 3000, { frameMs: 420 }),
       stagger(950, droop("sadNote0"), droop("sadNote1"), droop("sadNote2")),
     ),
-    hold("jordan", `${strum}A`, 500),
+    hold("jordan", "guitarA", 500),
     face("jordan", "left"),
-    hold("jordan", `${strum}A`, 750),
+    hold("jordan", "guitarA", 750),
     face("jordan", "right"),
-    hold("jordan", `${strum}A`, 750),
+    hold("jordan", "guitarA", 750),
     par(
-      hold("jordan", `${strum}A`, 1350),
+      hold("jordan", "guitarA", 1350),
       seq(
         emote("jordan", "emoteEllipsisA", 450),
         emote("jordan", "emoteEllipsisB", 450),
@@ -360,7 +359,7 @@ const OVER_THE_FIRE = { x: 100, y: 114 };
 
 const burnt: Step = seq(
   wait(1000),
-  hold("jordan", "guitarSeatedA", 700),
+  hold("jordan", "guitarA", 700),
   carry("jordan", "guitarInHand", "guitar"),
   walk("jordan", BY_THE_FIRE, { pace: "stroll" }),
   face("jordan", "right"),
@@ -409,8 +408,6 @@ const waiting: Step = seq(
 );
 
 const coffee = ({ after }: Moment) => after.items.moka === "fresh";
-// A fire lit earlier in the same turn has him on his log, though nobody was there to hear.
-const byTheFire = ({ before }: Moment) => guards.fireBurning.test(before);
 
 export const guitar: readonly Cinematic<"guitar">[] = [
   { item: "guitar", to: "gathering", script: gathering(fromTheTent) },
@@ -425,15 +422,8 @@ export const guitar: readonly Cinematic<"guitar">[] = [
   { item: "guitar", to: "shared", script: shared(fromTheTent, false) },
   { item: "guitar", to: "heard", when: lay, script: heard(fromTheGrass) },
   { item: "guitar", to: "heard", script: heard(fromTheTent) },
-  {
-    item: "guitar",
-    to: "sad",
-    when: (moment) => lay(moment) && byTheFire(moment),
-    script: sad(fromTheGrass, "guitarSeated"),
-  },
-  { item: "guitar", to: "sad", when: lay, script: sad(fromTheGrass, "guitar") },
-  { item: "guitar", to: "sad", when: byTheFire, script: sad(fromTheTent, "guitarSeated") },
-  { item: "guitar", to: "sad", script: sad(fromTheTent, "guitar") },
+  { item: "guitar", to: "sad", when: lay, script: sad(fromTheGrass) },
+  { item: "guitar", to: "sad", script: sad(fromTheTent) },
   { item: "guitar", to: "burnt", script: burnt },
   { item: "guitar", to: "waiting", script: waiting },
 ];

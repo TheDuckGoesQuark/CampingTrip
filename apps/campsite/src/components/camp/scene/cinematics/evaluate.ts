@@ -224,15 +224,22 @@ export function claimsOf(compiled: Compiled): Claims {
   return known;
 }
 
+/** A hop, shake, lean or bob aimed at an id outside the cast moves the prop of that name. */
+const nudgesProp = (step: Leaf, cast: ReadonlyMap<ActorId, unknown>): boolean =>
+  "by" in step && !cast.has(step.actor);
+
 function claim(compiled: Compiled): Claims {
   const movers = new Set<ActorId>();
   const touched = new Set<ActorId>();
   const scenery = new Set<string>();
+  const cast = members(compiled.before, compiled.after);
   for (const { step } of compiled.clips) {
-    if ("actor" in step) (MOVES.has(step.do) ? movers : touched).add(step.actor);
+    if ("actor" in step && !nudgesProp(step, cast)) {
+      (MOVES.has(step.do) ? movers : touched).add(step.actor);
+    }
     if ("id" in step) scenery.add(step.id);
   }
-  for (const [id, { was, home }] of members(compiled.before, compiled.after)) {
+  for (const [id, { was, home }] of cast) {
     const stays = was && home && sameSpot(was.at, home.at) && was.seated === home.seated;
     if (!stays) movers.add(id);
   }
@@ -258,6 +265,8 @@ interface Placed {
   lit: boolean;
   carrier: ActorId | null;
   inFrame: boolean;
+  /** The carrier's animation that draws it while `inFrame`. */
+  frames: string;
   /** The row it is sorted by when it is not the one it stands on. */
   depth?: number;
 }
@@ -274,7 +283,9 @@ function frameAt<T>(frames: readonly T[], elapsed: number, frameMs: number, loop
   return frames[loop ? index % frames.length : Math.min(index, frames.length - 1)];
 }
 
-function nudgeOf(step: Extract<Leaf, { by: number }>, elapsed: number, share: number): Point {
+type Nudge = Extract<Leaf, { by: number }>;
+
+function nudgeOf(step: Nudge, elapsed: number, share: number): Point {
   switch (step.do) {
     case "hop":
       return { x: 0, y: 0 - Math.round(4 * step.by * share * (1 - share)) };
@@ -296,8 +307,12 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const hidden = new Set<string>();
   const shown = new Set<string>();
   const raised = new Map<string, number>();
+  const propNudges = new Map<string, Point>();
   let swappedAt: number | null = null;
   let blinks = false;
+
+  const carryFramesOf = (id: ActorId) =>
+    [...placed.values()].find((prop) => prop.carrier === id && prop.inFrame)?.frames;
 
   const actor = (id: ActorId): Acting => {
     const known = acting.get(id);
@@ -318,7 +333,9 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   };
 
   // Whoever the script moves at any point is the script's from the start, and waits in the wings.
-  for (const { step } of clips) if ("actor" in step) actor(step.actor);
+  for (const { step } of clips) {
+    if ("actor" in step && !nudgesProp(step, cast)) actor(step.actor);
+  }
 
   for (const clip of clips) {
     if (clip.start > time) break;
@@ -343,10 +360,8 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         }
         state.busy = true;
         const member = cast.get(step.actor)?.home ?? cast.get(step.actor)?.was;
-        const carrying = [...placed.values()].some(
-          (prop) => prop.carrier === step.actor && prop.inFrame,
-        );
-        const carried = member && carrying ? looksOf(member, "carry") : [];
+        const carryFrames = carryFramesOf(step.actor);
+        const carried = member && carryFrames ? looksOf(member, carryFrames) : [];
         const frames = carried.length > 0 || !member ? carried : looksOf(member, "walk");
         if (frames.length > 0) state.look = frameAt(frames, elapsed, WALK_FRAME_MS, true);
         break;
@@ -380,8 +395,13 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
       case "lean":
       case "bob": {
         if (!active) break;
-        const state = actor(step.actor);
         const nudge = nudgeOf(step, elapsed, share);
+        if (nudgesProp(step, cast)) {
+          const so = propNudges.get(step.actor) ?? { x: 0, y: 0 };
+          propNudges.set(step.actor, { x: so.x + nudge.x, y: so.y + nudge.y });
+          break;
+        }
+        const state = actor(step.actor);
         state.nudge = { x: state.nudge.x + nudge.x, y: state.nudge.y + nudge.y };
         break;
       }
@@ -389,7 +409,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         const held = placed.get(step.prop);
         const sprite = step.sprite ?? held?.sprite ?? "missing";
         const at = held?.at ?? actor(step.actor).at;
-        const { inFrame } = step;
+        const { inFrame, frames } = step;
         placed.set(step.prop, {
           lit: false,
           ...held,
@@ -398,6 +418,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
           lift: 0,
           carrier: step.actor,
           inFrame,
+          frames,
         });
         break;
       }
@@ -422,6 +443,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
           lit: step.lit,
           carrier: null,
           inFrame: false,
+          frames: "carry",
           depth: step.depth,
         });
         break;
@@ -463,9 +485,6 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const blinkedOut =
     swapped && blinks && sinceSwap < BLINK_FOR_MS && Math.floor(sinceSwap / BLINK_MS) % 2 === 1;
 
-  const inFrameHands = new Set(
-    [...placed.values()].flatMap((prop) => (prop.carrier && prop.inFrame ? [prop.carrier] : [])),
-  );
   const actors: ActorPose[] = [];
   for (const [id, { was, home }] of cast) {
     const resting = swapped ? home : was;
@@ -479,7 +498,8 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     if (!member) continue;
     const settled = !state.busy && sameSpot(state.at, member.at);
     const [standing] = member.row === undefined ? [] : looksOf(member, "stand");
-    const [holding] = inFrameHands.has(id) ? looksOf(member, "carry") : [];
+    const carryFrames = carryFramesOf(id);
+    const [holding] = carryFrames === undefined ? [] : looksOf(member, carryFrames);
     const still = holding ?? (settled ? member.rest : (standing ?? member.rest));
     actors.push({
       id,
@@ -498,17 +518,18 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const poses = new Map(actors.map((pose) => [pose.id, pose]));
   const inTheFrames = (prop: Placed) => {
     const carrier = prop.inFrame && prop.carrier ? poses.get(prop.carrier) : undefined;
-    return carrier !== undefined && looksOf(carrier.member, "carry").length > 0;
+    return carrier !== undefined && looksOf(carrier.member, prop.frames).length > 0;
   };
   const drawn = [...placed].filter(([, prop]) => !inTheFrames(prop));
   const props: PropPose[] = drawn.map(([id, prop]) => {
     const carrier = prop.carrier ? poses.get(prop.carrier) : undefined;
+    const nudge = propNudges.get(id) ?? { x: 0, y: 0 };
     if (!carrier) {
       return {
         id,
         sprite: prop.sprite,
-        at: prop.at,
-        lift: prop.lift,
+        at: { x: prop.at.x + nudge.x, y: prop.at.y },
+        lift: prop.lift - nudge.y,
         depth: prop.depth ?? prop.at.y,
         lit: prop.lit,
         flipped: false,
@@ -519,8 +540,11 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     return {
       id,
       sprite: prop.sprite,
-      at: { x: carrier.at.x + carrier.nudge.x + (left ? -hands.x : hands.x), y: carrier.at.y },
-      lift: -hands.y - carrier.nudge.y,
+      at: {
+        x: carrier.at.x + carrier.nudge.x + nudge.x + (left ? -hands.x : hands.x),
+        y: carrier.at.y,
+      },
+      lift: -hands.y - carrier.nudge.y - nudge.y,
       depth: carrier.at.y + 0.5,
       lit: prop.lit,
       flipped: left,

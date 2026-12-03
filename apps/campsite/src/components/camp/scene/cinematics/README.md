@@ -18,6 +18,7 @@ them.
 - `defaults.ts`: what plays for a transition with no script.
 - `../cast.ts`: the actors and where each rests for a given camp.
 - `../layout.ts`: `SPOTS`, the named places.
+- `../logs.ts`: `bigLogsOf(camp)` and `smallLogsOf(camp)`, where the camp's logs are.
 - `../grids.ts`: the sprite registry. Any pixel grid exported from a file in `art/` is a
   sprite under its export name; `../placeholders.ts` holds stand-ins under the names the
   art is expected to arrive with, and the art wins once it exists.
@@ -47,14 +48,14 @@ or anything random: the same script, camps and time always give the same picture
 
 ## Actors and where they rest
 
-| id              | who                                                          | rests                                                      |
-| --------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| `jordan`        | the player                                                   | by his tent, or on the left sitting log once a fire burns  |
-| `friend`        | the friend                                                   | by her tent, or on the right sitting log once a fire burns |
-| `cat`           | the cat                                                      | in front of the fire, asleep at night                      |
-| `goose`         | the goose                                                    | by the berries, then in front of the fire                  |
-| `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                             |
-| `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                             |
+| id              | who                                                          | rests                                                    |
+| --------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| `jordan`        | the player                                                   | by his tent, or on the left sitting log when it is there |
+| `friend`        | the friend                                                   | on the right sitting log, which comes with her           |
+| `cat`           | the cat                                                      | in front of the fire, asleep at night                    |
+| `goose`         | the goose                                                    | by the berries, then in front of the fire                |
+| `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                           |
+| `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                           |
 
 The gathering rearranges them: the friend stands by the right log with a mug, the cat's friend
 has her seat with the cat beside her, and the goose is at the fire whatever the berries came to.
@@ -70,6 +71,30 @@ where the picture on screen has it.
 An actor who is in `after` but not in `before` waits out of sight until its first step. If
 that step is a walk, it walks in from just past the nearer edge of the scene, level with
 where it is going. To start it somewhere else, `enter` it there first.
+
+## The logs
+
+`bigLogsOf(camp)` in `../logs.ts` says where the big logs are, and the scene and the cast
+both draw from it, so a `when` can too (`when: ({ before }) => bigLogsOf(before).leftSeat`).
+
+- The axe's fourth log is the big one. The player has none before it, one after it, and two
+  once the shovel is `wide` (`fetched`).
+- The bridge takes one while the shovel is `stream` or `wide` (`bridge`). A stranded camp
+  has no bridge.
+- Whatever he has left is his spare. By a burning fire it is the left sitting log, scenery
+  `seat0` (`leftSeat`), and he rests seated on it. With no fire it lies by the wood pile,
+  scenery `bigLog` at `SPOTS.bigLog` (`byPile`), and he rests standing by his tent. With
+  none to spare (before the fourth log, or between laying the bridge and the river
+  widening) he stands by his tent, fire or no fire.
+- The right sitting log, scenery `seat1` (`rightSeat`), is there when a fire burns and the
+  friend is here: it comes with her.
+
+`smallLogsOf(camp)` is the count on the wood pile: every log the axe has brought except its
+fourth. The second big log is not one of the axe's logs. It arrives with the shovel's
+`wide`, so that cinematic is where he fetches it, and the pile never loses a log.
+
+The axe (scenery `axe`) lies on the ground as `axeLying` at `SPOTS.axe` until the pile has a
+log, and from then on leans on the pile's left side as `axeLeaning` at `SPOTS.axeLeaning`.
 
 ## Places
 
@@ -127,8 +152,22 @@ Actors:
 | `lean(actor, ms, by)`                         | out and back; negative `by` leans left                            | `ms`                        |
 | `bob(actor, ms, by)`                          | down and up, as if working at something                           | `ms`                        |
 
-Paces are in art pixels a second, from `PACES`: `stroll`, `walk` (the default), `hurry`
-and `run`.
+Paces are in art pixels a second, from `PACES`: `stroll` (32), `walk` (46, the default),
+`hurry` (62) and `run` (84).
+
+`hop`, `shake`, `lean` and `bob` also take the id of a prop in place of an actor, and move
+that prop the same way wherever it is, in the hands of a carrier included:
+
+```ts
+seq(
+  spawn("crack", "emoteExclaim", AT_THE_TREE_LINE, { lit: true }),
+  shake("crack", 400, 2),
+  remove("crack"),
+);
+```
+
+Any id that is not one of the cast in either camp is taken as a prop, and a prop is never
+claimed, so shaking one does not hold up another cinematic.
 
 An animation name is looked up in the actor's `animations` in `../cast.ts`, and failing
 that is taken as a single frame. An animation the art does not have leaves the actor in
@@ -136,17 +175,30 @@ its resting look, so a script can name frames before they are drawn.
 
 - Every person has `stand`, `walk` and `sit`. The player, the friend and the cat's friend
   also have each action `art/people.ts` lists for them, under its name there: `axe`,
-  `dig`, `crouch`, `setDown`, `wave`, `startled`, `guitar`, `mug` for the player;
-  `hangLights`, `clap`, `stir`, `laugh`, `mug` for the friend; `strokeCrouch` and
+  `dig`, `crouch`, `setDown`, `pickUp`, `wave`, `startled`, `guitar`, `mug`, `carryBig`
+  (a big log on the shoulder), `carryShovel` and `carryAxe` for the player; `hangLights`, `clap`,
+  `stir`, `laugh`, `mug` and `carryBig` for the friend; `strokeCrouch` and
   `strokeSeated` for the cat's friend. One frame of an action is its name and a letter:
   `axeA`, `axeB`.
 - `carry` is the player with a log on his shoulder and the friend with the coil of lights.
-  `{ inFrame: true }` on a `carry` step says those frames draw the prop, so the engine
-  does not draw it again in the hands. While the prop is held that way, a walk uses the
-  carry frames and an actor standing still holds the first of them, so the prop stays in
-  sight through a pause. An `animate` shows its own frames instead, so use one that draws
-  the prop (`setDown`), or `drop` or `remove` the prop first. An actor with no `carry`
-  frames gets the prop drawn in its hands as if `inFrame` were not set.
+  `{ inFrame: true }` on a `carry` step says the actor's carry frames draw the prop, so the
+  engine does not draw it again in the hands. While the prop is held that way, a walk uses
+  the carry frames and an actor standing still holds the first of them, so the prop stays
+  in sight through a pause. An `animate` shows its own frames instead, so use one that
+  draws the prop (`setDown`), or `drop` or `remove` the prop first.
+- `frames` on that step names which animation the carry frames are, for a prop the `carry`
+  animation does not draw. It defaults to `carry`, and it only matters with `inFrame`:
+
+  ```ts
+  carry("jordan", "bench", "sittingLogLeft", { inFrame: true, frames: "carryBig" });
+  ```
+
+  From there his walks and his standing still use `carryBig`. Hold one such prop at a time:
+  of two, the one that came into the scene first decides. Where the actor has no animation
+  of that name (an animal with no `carry`, an action the art has not drawn yet), the walk
+  uses the walk frames and the prop is drawn in the hands as if `inFrame` were not set, so
+  give the step a sprite that reads there.
+
 - The cat has `walk`, `run`, `sit`, `sleep`, `greet`, `alarmed`, `eat`, `stroked` and
   `stretch`; the goose `walk`, `carry` (with a fish), `honk`, `dance`, `catch` and `flee`.
 
@@ -159,13 +211,13 @@ To have one happen during something else, put the two in a `par`.
 
 Props (anything the script brings into the scene, under an id of its choosing):
 
-| step                                         | does                                               | takes   |
-| -------------------------------------------- | -------------------------------------------------- | ------- |
-| `spawn(prop, sprite, place, { lit, depth })` | puts a sprite in the scene                         | nothing |
-| `carry(actor, prop, sprite, { inFrame })`    | puts it in the actor's hands, creating it if new   | nothing |
-| `drop(prop, place)`                          | sets it down there, or at the carrier's feet       | nothing |
-| `arc(prop, place, { ms, height })`           | moves it there along an arc; `height: 0` slides it | `ms`    |
-| `remove(prop)`                               | takes it out of the scene                          | nothing |
+| step                                              | does                                               | takes   |
+| ------------------------------------------------- | -------------------------------------------------- | ------- |
+| `spawn(prop, sprite, place, { lit, depth })`      | puts a sprite in the scene                         | nothing |
+| `carry(actor, prop, sprite, { inFrame, frames })` | puts it in the actor's hands, creating it if new   | nothing |
+| `drop(prop, place)`                               | sets it down there, or at the carrier's feet       | nothing |
+| `arc(prop, place, { ms, height })`                | moves it there along an arc; `height: 0` slides it | `ms`    |
+| `remove(prop)`                                    | takes it out of the scene                          | nothing |
 
 Things are drawn back to front by the row they stand on, so a prop is sorted by the `y` of
 its place. `depth` on a `spawn` overrides that row without moving the sprite: give it a
@@ -183,7 +235,10 @@ The picture of the camp:
 | `raise(id, ms)`   | shows one thing from the `after` picture, growing from the ground up      | `ms`    |
 
 Scenery ids are the `id`s `things` and `ground` give in `../scene.ts`: `tent`,
-`tentFriend`, `axe`, `fire`, `pot`, `moka`, `pile0a`, `water`, `bridge` and so on. Every
+`tentFriend`, `axe`, `fire`, `pot`, `moka`, `water`, `bridge`, the sitting logs `seat0` and
+`seat1`, the big log by the pile `bigLog`, and so on. The wood pile is two columns, `pile0`
+then `pile1`: a column is `pile0a` for one log, `pile0a` and `pile0b` for two, and the one
+sprite `pile0` for three. Every
 script needs exactly one `swap`, at the moment the camp visibly becomes the new one. Remove
 a prop in the same instant as the swap that puts the real thing in its place.
 
@@ -196,12 +251,13 @@ Fetching the first log, from `axe.ts`:
 
 ```ts
 seq(
-  show("axe"), // the axe may not be in the picture yet
+  hide("axe"), // the picture after has it leaning on a pile that is not there yet,
+  spawn("axeOnTheGround", "axeLying", "axe"), // so a prop lies where it was tossed
   walk("jordan", BY_AXE),
   face("jordan", "left"),
   lean("jordan", 400, -2), // reach down for it
-  hide("axe"), // the one on the ground goes,
-  carry("jordan", "axeInHand", "axe"), // and the same sprite is in his hands
+  remove("axeOnTheGround"), // the one on the ground goes,
+  carry("jordan", "axeInHand", "axe"), // and he has it in his hands
   walk("jordan", "forestPath"),
   walk("jordan", "forest"),
   walk("jordan", IN_THE_TREES, { pace: "stroll" }), // the trees draw over him in there
@@ -211,14 +267,14 @@ seq(
   chop, // a mark flashes at the tree line, three times
   carry("jordan", "newLog", "log", { inFrame: true }), // his carry frames draw the log
   walk("jordan", "forest", { pace: "stroll" }),
-  walk("jordan", "forestPath", { pace: "stroll" }),
-  walk("jordan", "byPile", { pace: "stroll" }),
+  walk("jordan", "forestPath"),
+  walk("jordan", "byPile"),
   face("jordan", "left"),
   animate("jordan", "setDown", 700, { frameMs: 350, loop: false }),
   swap(), // the picture gains the log on the pile,
   remove("newLog"), // so the one he was holding goes
-  par(lean("jordan", 350, -2), arc("axeInHand", "axe", { ms: 350, height: 8 })),
-  show("axe"), // and the same for the axe
+  par(lean("jordan", 350, -2), arc("axeInHand", "axeLeaning", { ms: 350, height: 8 })),
+  show("axe"), // and the axe is the picture's again, leaning on the pile
   remove("axeInHand"),
   par(hop("jordan"), emote("jordan", "emoteHeart", 900)),
   walk("jordan", "home"),

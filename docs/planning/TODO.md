@@ -23,11 +23,16 @@ Still to do, in order:
 
 - Art the cinematics asked for and did not have: Jordan walking with the
   guitar, a seated mug frame so coffee can be drunk sitting down, a pour frame,
-  a sad face, a big log lying by the pile until it becomes the bridge, a
-  settled goose, and a grill that reads as a grill. The bridge being laid, the
-  fish in the goose's beak and the friend's laugh and clap frames are the
-  weakest pictures in place.
-- Pacing: fetching a log takes several seconds on every turn after the first.
+  a sad face, a settled goose, a grill that reads as a grill, a frame of him
+  holding a big log low (lifting and lowering one is a prop sliding to his
+  shoulder), a frame with a log and the axe together, kneel and set-down frames
+  for the friend (her `stir` frame stands in), and a curl-up frame for the cat.
+  The `pickUp` pair, the fish in the goose's beak and the friend's laugh and
+  clap frames are the weakest pictures in place.
+- Reactions that can show while the player is away on an errand: his bubble in
+  the berries `gooseBerries`, `gooseByFire` and `chased` cinematics and in the
+  matches `cooking` one. Claiming him there plays them in order, at the cost of
+  a longer turn.
 - The wording in `strings.ts` is a first draft for Jordan to rewrite.
 - Not yet checked: a real screen reader, a browser other than Chromium, and
   the dark colour scheme.

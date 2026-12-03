@@ -15,6 +15,7 @@ import {
 import { type Camp, guards } from "../engine/rules";
 import { type GridName, isKnown } from "./grids";
 import { CROWD, HOMES, type Point, SCENE, SEATS } from "./layout";
+import { bigLogsOf } from "./logs";
 
 export type ActorId = string;
 export type Facing = "left" | "right";
@@ -190,9 +191,10 @@ export function castOf(camp: Camp): Member[] {
   const cast: Member[] = [];
   const burning = guards.fireBurning.test(camp);
   const gathered = guards.crowdHere.test(camp);
+  const seats = bigLogsOf(camp);
 
   if (items.tent !== "unplaced") {
-    const jordan = burning
+    const jordan = seats.leftSeat
       ? person("jordan", PERSON_ROWS.jordan, SEATS.left[0], "right", true)
       : person("jordan", PERSON_ROWS.jordan, HOMES.jordan, "right");
     const player = guards.guitarPlayed.test(camp) ? playing(jordan) : jordan;
@@ -201,7 +203,8 @@ export function castOf(camp: Camp): Member[] {
   if (guards.friendHere.test(camp)) {
     const standing = person("friend", PERSON_ROWS.friend, HOMES.friendStanding, "left");
     if (gathered) cast.push({ ...sipping(standing), mood: SMILING });
-    else if (burning) cast.push(person("friend", PERSON_ROWS.friend, SEATS.right[0], "left", true));
+    else if (seats.rightSeat)
+      cast.push(person("friend", PERSON_ROWS.friend, SEATS.right[0], "left", true));
     else cast.push(person("friend", PERSON_ROWS.friend, HOMES.friend, "left"));
   }
   if (burning) {

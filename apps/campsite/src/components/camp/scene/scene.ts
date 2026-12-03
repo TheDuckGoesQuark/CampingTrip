@@ -42,6 +42,7 @@ import {
   WATER_TILE,
   WIDE_TOP,
 } from "./layout";
+import { bigLogsOf, smallLogsOf } from "./logs";
 
 interface Drawn {
   readonly id: string;
@@ -163,11 +164,9 @@ function woodPile(logs: number): Standing[] {
     const upper = { x: at.x + 1, y: at.y - 4 };
     return [stand(`${id}a`, "log", at), stand(`${id}b`, "log", upper)].slice(0, count);
   };
-  const top = { x: (left.x + right.x) / 2, y: left.y - 9 };
   return [
     ...column("pile0", left, Math.min(logs, 3)),
     ...column("pile1", right, Math.min(Math.max(logs - 3, 0), 3)),
-    ...(logs > 6 ? [stand("pile2", "log", top)] : []),
   ];
 }
 
@@ -237,8 +236,17 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
     }
   }
 
-  if (items.axe !== "unplaced") out.push(stand("axe", "axe", SPOTS.axe));
-  out.push(...woodPile(logsOf(camp)));
+  const bigLogs = bigLogsOf(camp);
+  const smallLogs = smallLogsOf(camp);
+  if (items.axe !== "unplaced") {
+    out.push(
+      smallLogs > 0
+        ? stand("axe", "axeLeaning", SPOTS.axeLeaning)
+        : stand("axe", "axeLying", SPOTS.axe),
+    );
+  }
+  out.push(...woodPile(smallLogs));
+  if (bigLogs.byPile) out.push(stand("bigLog", "sittingLogLeft", SPOTS.bigLog));
 
   if (items.shovel === "waiting") out.push(stand("shovel", "shovel", SPOTS.shovel));
   else if (items.shovel !== "unplaced") out.push(stand("shovel", "shovelStuck", SPOTS.shovel));
@@ -248,10 +256,8 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   if (burning) {
     // Behind whoever sits on them: the seated frames bring their own legs forward.
     const behind = { depth: SEATS.left[0].y - 1 };
-    out.push(
-      stand("seat0", "sittingLogLeft", SPOTS.logLeft, behind),
-      stand("seat1", "sittingLogRight", SPOTS.logRight, behind),
-    );
+    if (bigLogs.leftSeat) out.push(stand("seat0", "sittingLogLeft", SPOTS.logLeft, behind));
+    if (bigLogs.rightSeat) out.push(stand("seat1", "sittingLogRight", SPOTS.logRight, behind));
     if (!is(items.shovel, "unplaced", "waiting")) {
       out.push(
         stand("firePit", "fireRing", SPOTS.firePit, { depth: SPOTS.fire.y - 1 }),

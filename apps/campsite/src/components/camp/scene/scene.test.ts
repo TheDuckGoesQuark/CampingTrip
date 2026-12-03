@@ -96,12 +96,51 @@ describe("sceneOf", () => {
     expect(find(ops, "jordan")).toBeUndefined();
   });
 
-  it("grows the wood pile with the log count", () => {
+  it("grows the wood pile with each small log, and not with the big one", () => {
     const piles = (camp: Camp) => ids(sceneOf(camp, 0).ops).filter((id) => id.startsWith("pile"));
     expect(piles(after(2))).toEqual(["pile0a"]);
     expect(piles(after(3)).sort()).toEqual(["pile0a", "pile0b"]);
     expect(piles(after(4))).toEqual(["pile0"]);
-    expect(piles(after(8)).sort()).toEqual(["pile0", "pile1", "pile2"]);
+    expect(piles(after(5))).toEqual(["pile0"]);
+    expect(piles(after(6)).sort()).toEqual(["pile0", "pile1a"]);
+    expect(piles(after(7)).sort()).toEqual(["pile0", "pile1a", "pile1b"]);
+    expect(piles(after(8)).sort()).toEqual(["pile0", "pile1"]);
+  });
+
+  it("lays the axe on the ground until there is a log, then leans it on the pile", () => {
+    const idle = sceneOf(play(["tent", "shovel", "berries", "moka", "axe", "lights"]), 0).ops;
+    expect(gridOf(idle, "axe")).toBe("axeLying");
+    expect(gridOf(sceneOf(play(["axe"]), 0).ops, "axe")).toBe("axeLying");
+    const { ops } = sceneOf(after(2), 0);
+    expect(gridOf(ops, "axe")).toBe("axeLeaning");
+    const axe = find(ops, "axe")!;
+    const pile = find(ops, "pile0a")!;
+    const reach = axe.x + sizeOf("axeLeaning").width;
+    expect(reach).toBeGreaterThan(pile.x);
+    expect(reach).toBeLessThan(pile.x + sizeOf("log").width / 2);
+    expect(axe.x).toBeLessThan(pile.x);
+    expect(ids(ops).indexOf("axe")).toBeGreaterThan(ids(ops).indexOf("pile0a"));
+  });
+
+  it("lays the big log by the pile while no fire burns, clear of the axe and the small logs", () => {
+    const { ops } = sceneOf(play(["tent", "axe", "berries", "moka", "lights", "guitar"]), 0);
+    const box = (op: DrawOp) => {
+      const { width, height } = sizeOf(op.kind === "person" ? "missing" : op.grid);
+      return { left: op.x, right: op.x + width, top: op.y, bottom: op.y + height };
+    };
+    const big = box(find(ops, "bigLog")!);
+    expect(gridOf(ops, "bigLog")).toBe("sittingLogLeft");
+    expect(big.left).toBeGreaterThanOrEqual(0);
+    const others = ops.filter((op) => op.id === "axe" || op.id.startsWith("pile"));
+    expect(others.length).toBeGreaterThan(2);
+    for (const other of others.map(box)) {
+      const apart =
+        big.right <= other.left ||
+        other.right <= big.left ||
+        big.bottom <= other.top ||
+        other.bottom <= big.top;
+      expect(apart).toBe(true);
+    }
   });
 
   it("stacks an unlit fire once there are logs, and lights it with the matches", () => {
@@ -110,9 +149,27 @@ describe("sceneOf", () => {
     expect(gridOf(sceneOf(after(8), 0).ops, "fire")).toBe("campfireLargeA");
   });
 
-  it("puts two sitting logs by a burning fire, under whoever sits facing it", () => {
+  it("has no sitting log by a fire lit before the big log is fetched", () => {
+    const { ops } = sceneOf(after(4), 0);
+    expect(find(ops, "seat0")).toBeUndefined();
+    expect(find(ops, "seat1")).toBeUndefined();
+    expect(find(ops, "jordan")).toMatchObject({ sheet: "people", frame: 0 });
+  });
+
+  it("gives the left sitting log to the bridge until the river is wide", () => {
+    expect(ids(sceneOf(after(5), 0).ops)).toContain("seat0");
+    const bridged = sceneOf(after(6), 0).ops;
+    expect(ids(bridged)).toEqual(expect.arrayContaining(["bridge", "seat1"]));
+    expect(find(bridged, "seat0")).toBeUndefined();
+    expect(find(bridged, "jordan")).toMatchObject({ sheet: "people", frame: 0 });
+    expect(ids(sceneOf(after(7), 0).ops)).toEqual(
+      expect.arrayContaining(["bridge", "seat0", "seat1"]),
+    );
+  });
+
+  it("puts a sitting log under whoever sits facing a burning fire", () => {
     expect(find(sceneOf(after(2), 0).ops, "seat0")).toBeUndefined();
-    const { ops } = sceneOf(after(6), 0);
+    const { ops } = sceneOf(after(7), 0);
     const order = ids(ops);
     const seated = { sheet: "people", frame: SEATED_FRAME };
     expect(find(ops, "jordan")).toMatchObject({
@@ -246,10 +303,10 @@ describe("sceneOf", () => {
     });
   });
 
-  it("chars the guitar by the fire it was burnt on", () => {
+  it("chars the guitar by the fire it was burnt on, with no log for him to sit on", () => {
     const { ops } = sceneOf(play(["tent", "guitar", "matches"]), 0);
     expect(gridOf(ops, "guitar")).toBe("guitarBurnt");
-    expect(find(ops, "jordan")).toMatchObject({ sheet: "people", frame: SEATED_FRAME });
+    expect(find(ops, "jordan")).toMatchObject({ sheet: "people", frame: 0 });
   });
 
   it("draws every camp a game can reach from known sprites, inside the scene", () => {

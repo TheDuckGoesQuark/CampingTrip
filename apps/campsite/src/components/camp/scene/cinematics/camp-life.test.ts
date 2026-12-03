@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { apply, type Item, play } from "../../engine/rules";
+import { HOMES, SEATS, SPOTS } from "../layout";
 import { type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor } from "./index";
 
@@ -34,10 +35,14 @@ describe("lighting the fire", () => {
     expect(actor(lit, "cat", lit.duration)?.at).toEqual({ x: 96, y: 160 });
   });
 
-  it("keeps the seats out of the picture until they have rolled in", () => {
-    const caught = swapOf(lit);
-    expect(stagingAt(lit, caught).hidden.has("seat0")).toBe(true);
-    expect(stagingAt(lit, lit.duration).hidden.has("seat0")).toBe(false);
+  it("leaves him on his feet by a fire lit before he has a big log to sit on", () => {
+    expect(actor(lit, "jordan", lit.duration)).toMatchObject({ at: HOMES.jordan, seated: false });
+  });
+
+  it("sits him down on the big log that lay by the pile", () => {
+    const late = beat(["tent", "axe", "berries", "moka", "lights", "matches"], "matches");
+    expect(actor(late, "jordan", late.duration)).toMatchObject({ at: SEATS.left[0], seated: true });
+    expect(looseEnds(late)).toEqual([]);
   });
 
   it("rings the fire with stones first when the shovel is in use", () => {
@@ -65,16 +70,53 @@ describe("fetching another log", () => {
     expect(another.duration).toBeLessThan(6500);
   });
 
-  it("makes more of the big log", () => {
-    const carried = stagingAt(big, swapOf(big) - 1500).props.map((prop) => prop.sprite);
-    expect(carried).toEqual(["sittingLogLeft"]);
+  it("makes more of the big log, carried with the frames drawn for one", () => {
+    const carries = big.clips.map((clip) => clip.step).filter((step) => step.do === "carry");
+    expect(carries.find((step) => step.prop === "carriedBigLog")).toMatchObject({
+      sprite: "sittingLogLeft",
+      inFrame: true,
+      frames: "carryBig",
+    });
     expect(big.duration).toBeGreaterThan(another.duration);
+  });
+
+  it("sits him on the big log when he brings it to a burning fire", () => {
+    expect(actor(big, "jordan", 0)).toMatchObject({ at: HOMES.jordan, seated: false });
+    expect(actor(big, "jordan", big.duration)).toMatchObject({ at: SEATS.left[0], seated: true });
   });
 });
 
 describe("the stream", () => {
   const order: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights"];
   const stream = beat(order, "shovel");
+
+  it("takes the log he was sitting on, which stays in sight until he lifts it", () => {
+    const lifted = clipOf(stream, "carry");
+    const waiting = stagingAt(stream, swapOf(stream)).props.find((prop) => prop.id === "spare");
+    expect(waiting).toMatchObject({ sprite: "sittingLogLeft", at: SPOTS.logLeft });
+    expect(stagingAt(stream, lifted.start).props.some((prop) => prop.id === "spare")).toBe(false);
+    expect(lifted.step).toMatchObject({ frames: "carryBig" });
+    expect(actor(stream, "jordan", stream.duration)).toMatchObject({
+      at: HOMES.jordan,
+      seated: false,
+    });
+  });
+
+  it("takes the log from by the wood pile when no fire burns", () => {
+    const cold = beat(["tent", "axe", "berries", "moka", "shovel", "lights", "guitar"], "shovel");
+    const waiting = stagingAt(cold, swapOf(cold)).props.find((prop) => prop.id === "spare");
+    expect(waiting?.at).toEqual(SPOTS.bigLog);
+    expect(looseEnds(cold)).toEqual([]);
+  });
+
+  it("sits him down again on the replacement once the river is wide", () => {
+    const wide = beat([...order, "moka"], "shovel");
+    expect(actor(wide, "jordan", 0)?.seated).toBe(false);
+    expect(actor(wide, "jordan", wide.duration)).toMatchObject({
+      at: SEATS.left[0],
+      seated: true,
+    });
+  });
 
   it("runs before there is a bridge, which he lays from the bank", () => {
     const flowing = stagingAt(stream, swapOf(stream));

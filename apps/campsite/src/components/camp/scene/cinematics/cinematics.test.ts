@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { apply, type Camp, emptyCamp, type Item, ITEMS, play, press } from "../../engine/rules";
 import { CROWD_IDS } from "../cast";
-import { isKnown, sizeOf } from "../grids";
-import { SCENE, SPOTS } from "../layout";
+import { isKnown } from "../grids";
+import { SCENE } from "../layout";
 import { defaultScript } from "./defaults";
 import { compile, type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor, CINEMATICS, written } from "./index";
@@ -85,7 +85,7 @@ describe("the default cinematic", () => {
     const lit = apply(before, after.lastTurn[0]);
     const compiled = compile(defaultScript(before, lit), before, lit);
     expect(stagingAt(compiled, 0).swapped).toBe(true);
-    expect(stagingAt(compiled, 0).actors.map((actor) => actor.id)).toEqual(["jordan"]);
+    expect(stagingAt(compiled, 0).actors.map((actor) => actor.id)).toEqual(["jordan", "cat"]);
     const cat = stagingAt(compiled, 200).actors.find((actor) => actor.id === "cat");
     expect(Math.abs((cat?.at.x ?? 0) - SCENE.width / 2)).toBeGreaterThan(SCENE.width / 2);
     expect(cat?.look).toMatchObject({ grid: "catWalkA" });
@@ -126,42 +126,6 @@ describe("pitching the tent", () => {
 
   it("takes its time", () => {
     expect(compiled.duration).toBeGreaterThan(6000);
-  });
-});
-
-describe("fetching the first log", () => {
-  const before = play(["tent"]);
-  const after = play(["tent", "axe"]);
-  const compiled = cinematicFor(after.lastTurn[0], { before, after, turnStart: before });
-  const at = (time: number) => stagingAt(compiled, time);
-  const clip = (find: (typeof compiled.clips)[number]["step"]["do"], nth = 0) =>
-    compiled.clips.filter((candidate) => candidate.step.do === find)[nth];
-
-  it("goes out with the axe in hand, in among the trees where the forest hides him", () => {
-    const chopping = clip("spawn");
-    const out = at(chopping.start - 2000);
-    expect(out.props.map((prop) => prop.sprite)).toEqual(["axe"]);
-    expect(out.hidden.has("axe")).toBe(true);
-    const inside = at(chopping.start).actors[0];
-    expect(inside.at.y).toBeLessThan(sizeOf("forestEdgePath").height);
-  });
-
-  it("comes back with the log on his shoulder, and the pile only grows once it is set down", () => {
-    const setting = clip("animate");
-    const carrying = at(setting.start - 2000);
-    expect(carrying.actors[0].look).toMatchObject({ frame: expect.stringMatching(/^carryLog/) });
-    expect(carrying.props.map((prop) => prop.sprite)).toEqual(["axe"]);
-    expect(carrying.swapped).toBe(false);
-    expect(at(setting.end - 1).actors[0].look).toMatchObject({ frame: "setDownB" });
-    expect(at(setting.end - 1).swapped).toBe(false);
-    expect(at(setting.end).swapped).toBe(true);
-  });
-
-  it("puts the axe down by the pile last", () => {
-    const down = clip("arc");
-    expect(down.to).toEqual(SPOTS.axe);
-    expect(at(down.end).props).toEqual([]);
-    expect(at(down.end).hidden.has("axe")).toBe(false);
   });
 });
 

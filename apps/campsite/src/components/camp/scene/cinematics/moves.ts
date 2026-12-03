@@ -4,6 +4,8 @@ import type { Point } from "../layout";
 import {
   animate,
   arc,
+  carry,
+  face,
   par,
   type Place,
   remove,
@@ -67,5 +69,53 @@ export function tossedIn(sprite: GridName, to: Point, from: Point): Step {
     swap(),
     remove("tossed"),
     wait(350),
+  );
+}
+
+const BIG_LOG: GridName = "sittingLogLeft";
+/** From the middle of a big log on the ground to the feet of whoever bends to its end. */
+const BIG_LOG_REACH = 28;
+
+/** Where to stand to lift or lower a big log lying at `at`: at one end, facing along it. */
+export function atTheEndOf(at: Point, end: "left" | "right"): Point {
+  return { x: at.x + (end === "left" ? -BIG_LOG_REACH : BIG_LOG_REACH), y: at.y };
+}
+
+/** Where the `carryBig` frames draw the log, for someone standing at that end of where it lies. */
+function onTheShoulder(at: Point, end: "left" | "right"): Point {
+  const feet = atTheEndOf(at, end);
+  return { x: feet.x + (end === "left" ? -4 : 4), y: feet.y - 23 };
+}
+
+/**
+ * Bends to the end of a big log lying at `at` and heaves it onto the shoulder as `prop`. The actor
+ * must be standing at `atTheEndOf(at, end)`, and the caller hides whatever drew the log there.
+ */
+export function heaveBigLog(actor: ActorId, prop: string, at: Point, end: "left" | "right"): Step {
+  return seq(
+    spawn(prop, BIG_LOG, at, { depth: at.y + 1 }),
+    face(actor, end === "left" ? "right" : "left"),
+    animate(actor, "pickUpA", 300),
+    par(animate(actor, "pickUpB", 280), arc(prop, onTheShoulder(at, end), { ms: 280, height: 0 })),
+    remove(prop),
+    carry(actor, prop, BIG_LOG, { inFrame: true, frames: "carryBig" }),
+  );
+}
+
+/** Swings the big log `prop` off the shoulder and lays it at `at`, where it stays as a prop. */
+export function lowerBigLog(
+  actor: ActorId,
+  prop: string,
+  at: Point,
+  end: "left" | "right",
+  depth?: number,
+): Step {
+  return seq(
+    face(actor, end === "left" ? "right" : "left"),
+    remove(prop),
+    spawn(prop, BIG_LOG, onTheShoulder(at, end), { depth: at.y + 1 }),
+    par(animate(actor, "pickUpB", 260), arc(prop, at, { ms: 260, height: 0 })),
+    spawn(prop, BIG_LOG, at, depth === undefined ? {} : { depth }),
+    animate(actor, "pickUpA", 280),
   );
 }
