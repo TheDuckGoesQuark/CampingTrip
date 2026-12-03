@@ -1,5 +1,5 @@
-import { CUPS, SPOTS } from "../layout";
-import { tossedIn } from "./moves";
+import { CUPS, SKY, SPOTS } from "../layout";
+import { arrivesWithThePack, firstPress, fromThePack } from "./moves";
 import {
   animate,
   arc,
@@ -26,16 +26,16 @@ import {
   walk,
 } from "./steps";
 
-const BY_THE_COLD_FIRE = { x: 90, y: 150 };
+const BY_THE_COLD_FIRE = { x: 90, y: SKY + 150 };
 // Whatever is lit is drawn over everyone at night, so he stands clear of the fire and the grill.
-const BY_THE_GRILL = { x: 120, y: 126 };
+const BY_THE_GRILL = { x: 120, y: SKY + 126 };
 const ROUND_THE_FIRE = [
-  { x: 76, y: 124 },
-  { x: 116, y: 119 },
+  { x: 76, y: SKY + 124 },
+  { x: 116, y: SKY + 119 },
 ];
 /** Where the pot's base rests once it is on the grill. */
 const ON_THE_GRILL = { x: SPOTS.grill.x, y: SPOTS.grill.y - 5 };
-const HER_SIDE_OF_THE_POT = { x: 124, y: 140 };
+const HER_SIDE_OF_THE_POT = { x: 124, y: SKY + 140 };
 
 const friendHere = ({ after }: Moment) =>
   ["held", "strung", "everywhere"].includes(after.items.lights);
@@ -43,15 +43,15 @@ const wasCold = ({ before }: Moment) => before.items.moka === "unlit";
 const wasWaiting = ({ before }: Moment) => before.items.moka === "waiting";
 
 const thinks: Step = seq(
-  emote("jordan", "emoteEllipsisA", 280),
-  emote("jordan", "emoteEllipsisB", 280),
-  emote("jordan", "emoteEllipsisC", 600),
+  emote("jordan", "emoteEllipsisA", 220),
+  emote("jordan", "emoteEllipsisB", 220),
+  emote("jordan", "emoteEllipsisC", 450),
 );
 
 const comesToTheGrill: Step = seq(
-  walk("jordan", ROUND_THE_FIRE[0]),
-  walk("jordan", ROUND_THE_FIRE[1]),
-  walk("jordan", BY_THE_GRILL),
+  walk("jordan", ROUND_THE_FIRE[0], { pace: "hurry" }),
+  walk("jordan", ROUND_THE_FIRE[1], { pace: "hurry" }),
+  walk("jordan", BY_THE_GRILL, { pace: "hurry" }),
   face("jordan", "left"),
 );
 
@@ -61,7 +61,7 @@ const goesHome: Step = seq(
   walk("jordan", "home"),
 );
 
-const comesWithThePot: Step = seq(carry("jordan", "pot", "mokaPot"), comesToTheGrill);
+const comesWithThePot: Step = seq(fromThePack("mokaPot", "pot"), comesToTheGrill);
 
 /** The cold pot sits just below the grill: it stays where it is until he lifts it on. */
 const comesForTheColdPot: Step = seq(
@@ -83,16 +83,16 @@ const setsItOnTheGrill: Step = seq(
 
 // She waits for him to step away from the grill before she takes his place.
 const friendPours: Step = seq(
-  wait(1000),
+  wait(650),
   walk("friend", HER_SIDE_OF_THE_POT),
   face("friend", "left"),
-  lean("friend", 420, -3),
-  animate("friend", "mugA", 550),
+  lean("friend", 380, -3),
+  animate("friend", "mugA", 420),
   par(
-    animate("friend", "mugB", 800),
-    seq(wait(250), express("friend", "smile"), emote("friend", "emoteHeart", 900)),
+    animate("friend", "mugB", 650),
+    seq(wait(200), express("friend", "smile"), emote("friend", "emoteHeart", 800)),
   ),
-  animate("friend", "mugA", 350),
+  animate("friend", "mugA", 250),
   walk("friend", "home"),
   express("friend", null),
 );
@@ -105,10 +105,10 @@ const brews = (start: Step, friend: boolean): Step =>
     swap(),
     remove("brewing"),
     show("moka"),
-    wait(350),
+    wait(150),
     par(
       seq(
-        lean("jordan", 500, -3),
+        lean("jordan", 400, -3),
         express("jordan", "smile"),
         par(goesHome, emote("jordan", "emoteHeart", 900)),
         express("jordan", null),
@@ -210,12 +210,24 @@ const mugsGoRound: Step = seq(
   wait(200),
 );
 
+/** Out of the pack, and down where the fire will be lit. */
+const putsDownThePot = (first: boolean): Step =>
+  seq(
+    ...(first ? [arrivesWithThePack()] : []),
+    fromThePack("mokaPot", "pot"),
+    walk("jordan", BY_THE_COLD_FIRE),
+    face("jordan", "right"),
+    par(lean("jordan", 400, 2), arc("pot", "mokaCold", { ms: 400, height: 5 })),
+    swap(),
+    remove("pot"),
+  );
+
+const setsOutThePot = (first: boolean): Step =>
+  seq(putsDownThePot(first), walk("jordan", "home"), wait(150));
+
 export const moka: readonly Cinematic<"moka">[] = [
-  {
-    item: "moka",
-    to: "waiting",
-    script: tossedIn("mokaPot", SPOTS.mokaCold, { x: 202, y: SPOTS.mokaCold.y }),
-  },
+  { item: "moka", to: "waiting", when: firstPress, script: setsOutThePot(true) },
+  { item: "moka", to: "waiting", script: setsOutThePot(false) },
   {
     item: "moka",
     to: "unlit",
@@ -231,15 +243,7 @@ export const moka: readonly Cinematic<"moka">[] = [
   {
     item: "moka",
     to: "unlit",
-    script: seq(
-      carry("jordan", "pot", "mokaPot"),
-      walk("jordan", BY_THE_COLD_FIRE),
-      face("jordan", "right"),
-      par(lean("jordan", 400, 2), arc("pot", "mokaCold", { ms: 400, height: 5 })),
-      swap(),
-      remove("pot"),
-      looksAtTheColdPot,
-    ),
+    script: seq(putsDownThePot(false), looksAtTheColdPot),
   },
   {
     item: "moka",

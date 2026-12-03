@@ -19,12 +19,14 @@ import { compile } from "./cinematics/evaluate";
 import {
   animate,
   carry,
+  dusk,
   emote,
   express,
   face,
   hide,
   hop,
   raise,
+  rain,
   seq,
   show,
   spawn,
@@ -34,7 +36,7 @@ import {
   walk,
 } from "./cinematics/steps";
 import { isKnown, sizeOf } from "./grids";
-import { CROWD, PILE_SLOTS, SCENE, SEATS, SPOTS } from "./layout";
+import { CROWD, PILE_SLOTS, SCENE, SEATS, SKY, SPOTS } from "./layout";
 import { type DrawOp, type Playing, sceneOf } from "./scene";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
@@ -64,11 +66,74 @@ function played(before: Camp, item: Item, time: number): Playing {
 }
 
 describe("sceneOf", () => {
-  it("draws an empty clearing as grass and forest", () => {
+  it("draws an empty clearing as a sunny sky over grass, forest and brambles", () => {
     const scene = sceneOf(emptyCamp, 0);
-    expect(ids(scene.ops)).toEqual(["grass", "forest0", "forest1", "forest2"]);
+    expect(ids(scene.ops)).toEqual([
+      "sky",
+      "sun",
+      "cloud0",
+      "cloud1",
+      "grass",
+      "forest0",
+      "forest1",
+      "forest2",
+      "bushForest0",
+      "bushForest1",
+      "bushNear",
+    ]);
     expect(scene.night).toBe(0);
+    expect(scene.rain).toBe(0);
     expect(scene.glow).toBeNull();
+  });
+
+  it("puts the ground below the sky", () => {
+    const { ops } = sceneOf(emptyCamp, 0);
+    expect(find(ops, "grass")!.y).toBe(SKY);
+    expect(find(ops, "forest0")!.y).toBe(SKY);
+    expect(find(ops, "sky")!.y + sizeOf("skyDay").height).toBe(SKY);
+  });
+
+  it("draws the moon and the stars at night, and no sun or clouds", () => {
+    const sky = ids(sceneOf(after(4), 0).ops).filter((id) => !id.startsWith("lights"));
+    expect(sky).toEqual(expect.arrayContaining(["skyNight", "moon", "star0"]));
+    expect(sky).not.toContain("sun");
+    expect(sky).not.toContain("cloud0");
+  });
+
+  it("serves the berries in a bowl that the goose empties and he tops up", () => {
+    const bowl = (order: Item[]) => gridOf(sceneOf(play(order), 0).ops, "berries");
+    expect(bowl(["berries"])).toBe("berryBowl");
+    expect(bowl(["tent", "berries"])).toBe("berryBowl");
+    expect(bowl(BEST.slice(0, 6))).toBe("berryBowlLow");
+    expect(bowl(BEST.slice(0, 7))).toBe("berryBowl");
+  });
+
+  it("strips the bramble by the camp once he tops the bowl up from it", () => {
+    const near = (order: Item[]) => gridOf(sceneOf(play(order), 0).ops, "bushNear");
+    expect(near(["tent", "berries"])).toBe("berryBush");
+    expect(near(["tent", "shovel", "berries", "axe", "matches"])).toBe("berryBushPicked");
+    expect(gridOf(sceneOf(play(["tent", "berries"]), 0).ops, "bushForest0")).toBe("berryBush");
+  });
+
+  it("digs the bowl as a dry hole and fills it to a pond", () => {
+    const bowl = play(["tent", "shovel"]);
+    expect(bowl.items.shovel).toBe("bowl");
+    expect(gridOf(sceneOf(bowl, 0).ops, "water")).toBe("holeDry");
+    expect(gridOf(sceneOf(after(5), 0).ops, "water")).toBe("riverPondA");
+  });
+
+  it("lights the ground under strung lights at night and lets the bulbs flicker", () => {
+    const strung = (clock: number) =>
+      sceneOf(after(7), clock).ops.filter(
+        (op) => op.kind === "grid" && op.id.startsWith("lights-between"),
+      );
+    const shines = (clock: number) =>
+      strung(clock).map((op) => (op.kind === "grid" ? op.shine?.strength : undefined));
+    expect(strung(0).length).toBeGreaterThan(0);
+    for (const op of strung(0)) {
+      expect(op.kind === "grid" && op.shine?.floor).toBeGreaterThan(op.y);
+    }
+    expect(shines(0)).not.toEqual(shines(240));
   });
 
   it("puts up the tent and the player with it", () => {
@@ -90,10 +155,11 @@ describe("sceneOf", () => {
     expect(order.indexOf("tent")).toBeGreaterThan(order.indexOf("forest2"));
   });
 
-  it("leaves a pressed item lying in the grass until there is a tent", () => {
+  it("leaves a pressed item lying in the grass until there is a tent, with him and his pack by", () => {
     const { ops } = sceneOf(play(["axe", "guitar"]), 0);
-    expect(ids(ops)).toEqual(expect.arrayContaining(["axe", "guitar"]));
-    expect(find(ops, "jordan")).toBeUndefined();
+    expect(ids(ops)).toEqual(expect.arrayContaining(["axe", "guitar", "jordan", "backpack"]));
+    expect(ids(sceneOf(play([]), 0).ops)).not.toEqual(expect.arrayContaining(["jordan"]));
+    expect(ids(sceneOf(play([]), 0).ops)).not.toEqual(expect.arrayContaining(["backpack"]));
   });
 
   it("grows the wood pile with each small log, and not with the big one", () => {
@@ -254,7 +320,7 @@ describe("sceneOf", () => {
     }
   });
 
-  it("removes the goose and the berries once the cat has chased it off", () => {
+  it("removes the goose and leaves the bowl empty once the cat has chased it off", () => {
     const chased = play([
       "tent",
       "shovel",
@@ -268,7 +334,7 @@ describe("sceneOf", () => {
     expect(chased.items.berries).toBe("chased");
     const { ops } = sceneOf(chased, 0);
     expect(find(ops, "goose")).toBeUndefined();
-    expect(find(ops, "berries")).toBeUndefined();
+    expect(gridOf(ops, "berries")).toBe("berryBowlEmpty");
     expect(find(ops, "cat")).toBeDefined();
   });
 
@@ -466,8 +532,29 @@ describe("sceneOf, while a cinematic plays", () => {
 
   it("darkens gradually as night falls", () => {
     const before = after(3);
-    const dusk = sceneOf(before, 0, staged(before, "shovel", wait(1000), 250, 2));
-    expect(dusk.night).toBeCloseTo(0.25);
+    const falling = sceneOf(before, 0, staged(before, "shovel", wait(1000), 250, 2));
+    expect(falling.night).toBeCloseTo(0.25);
+  });
+
+  it("lets a dusk in the script say when the night falls", () => {
+    const before = after(3);
+    const script = seq(wait(1000), dusk(1000), wait(500));
+    const at = (time: number) =>
+      sceneOf(before, 0, staged(before, "shovel", script, time, 2)).night;
+    expect(at(900)).toBe(0);
+    expect(at(1500)).toBeCloseTo(0.5);
+    expect(at(2200)).toBe(1);
+  });
+
+  it("rains while a rain step plays, easing in and out", () => {
+    const before = after(1);
+    const script = seq(rain(2000), wait(500));
+    const at = (time: number) => sceneOf(before, 0, staged(before, "axe", script, time));
+    expect(at(250).rain).toBeCloseTo(0.5);
+    expect(at(1000).rain).toBe(1);
+    expect(ids(at(1000).ops)).toEqual(expect.arrayContaining(["rainCloud", "rain"]));
+    expect(at(2200).rain).toBe(0);
+    expect(ids(at(2200).ops)).not.toContain("rain");
   });
 
   it("blinks in whatever the default cinematic adds", () => {
@@ -503,7 +590,7 @@ describe("a cinematic over the camp", () => {
   it("lets night fall by the share of it that has played", () => {
     const before = after(3);
     const night = press(before, "shovel").lastTurn.slice(0, 3).reduce(apply, before);
-    const dusk = { cinematic: compile(wait(1000), before, night), time: 250 };
-    expect(sceneOf(before, 0, dusk).night).toBeCloseTo(0.25);
+    const falling = { cinematic: compile(wait(1000), before, night), time: 250 };
+    expect(sceneOf(before, 0, falling).night).toBeCloseTo(0.25);
   });
 });

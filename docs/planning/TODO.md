@@ -32,7 +32,7 @@ Still to do, in order:
 - Pacing: with beats in sequence the winning order's lights, moka and guitar
   turns run well over half a minute each, and lighting the fire with a pit dug
   first takes about twenty seconds.
-- Small seams: the pile never loses a log when he takes one for the fire, the
+- Small seams: the folded tent streaks into a bar for a frame as he throws it, his hair shows above the canopy while he is in the forest, the cat's eating frames draw a second fish over the dropped one, the goose by the fire stands on the bottom string of lights, the pile never loses a log when he takes one for the fire, the
   goose on guard faces left for want of a front-facing frame, and the commotion
   in the trees during the goose chase is small at game scale.
 - The wording in `strings.ts` is a first draft for Jordan to rewrite.

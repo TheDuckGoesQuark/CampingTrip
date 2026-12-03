@@ -16,42 +16,54 @@ import { HOMES, SEATS } from "./layout";
 import { bigLogsOf, smallLogsOf } from "./logs";
 import { sceneOf } from "./scene";
 
-const describeCamp = (camp: Camp) =>
+/** Whether the friend could fetch her log from the forest in this camp. */
+const canFetch = (camp: Camp) =>
+  guards.friendHere.test(camp) &&
+  guards.fireBurning.test(camp) &&
+  guards.forestReachable.test(camp);
+
+const describeCamp = (camp: Camp, fetched: boolean) =>
   [
     logsOf(camp) >= 4 ? "big" : "small",
     camp.items.shovel,
     guards.fireBurning.test(camp) ? "fire" : "cold",
-    guards.friendHere.test(camp) ? "friend" : "alone",
+    guards.friendHere.test(camp) ? (fetched ? "friend fetched" : "friend stranded") : "alone",
   ].join(" ");
 
-/** One camp for each mix of logs, shovel, fire and friend a game can show, mid-turn camps included. */
+/**
+ * One camp for each mix of logs, shovel, fire and friend a game can show, mid-turn camps included,
+ * and for the friend whether any camp on the way let her fetch her log.
+ */
 function reachable(): Map<string, Camp> {
   const seen = new Map<string, Camp>();
-  const note = (camp: Camp) => {
-    const key = describeCamp(camp);
+  const note = (camp: Camp, fetched: boolean) => {
+    const key = describeCamp(camp, fetched);
     if (!seen.has(key)) seen.set(key, camp);
   };
-  const visit = (camp: Camp) => {
+  const visit = (camp: Camp, fetched: boolean) => {
     for (const item of ITEMS) {
       if (camp.placed.includes(item)) continue;
       const next = press(camp, item);
+      let got = fetched;
       next.lastTurn.reduce((before, transition) => {
         const after = apply(before, transition);
-        note(after);
+        got ||= canFetch(after);
+        note(after, got);
         return after;
       }, camp);
-      visit(next);
+      visit(next, got);
     }
   };
-  note(emptyCamp);
-  visit(emptyCamp);
+  note(emptyCamp, false);
+  visit(emptyCamp, false);
   return seen;
 }
 
 const camps = reachable();
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
 
-const SPARE_SHOVELS = ["unplaced", "bowl", "pond", "strandedStream", "strandedWide"];
+const STRANDED = ["strandedStream", "strandedWide"];
+const SPARE_SHOVELS = ["unplaced", "bowl", "pond", ...STRANDED];
 
 /** What the picture has of `bridge`, `bigLog`, `seat0` and `seat1`, for each camp a game can show. */
 const TABLE: Record<string, string> = {
@@ -61,22 +73,24 @@ const TABLE: Record<string, string> = {
     SPARE_SHOVELS.flatMap((shovel) => [
       [`small ${shovel} cold alone`, ""],
       [`small ${shovel} fire alone`, ""],
-      [`small ${shovel} fire friend`, "seat1"],
+      [`small ${shovel} fire friend fetched`, "seat1"],
     ]),
   ),
+  ...Object.fromEntries(STRANDED.map((shovel) => [`small ${shovel} fire friend stranded`, ""])),
   ...Object.fromEntries(
     SPARE_SHOVELS.flatMap((shovel) => [
       [`big ${shovel} cold alone`, "bigLog"],
       [`big ${shovel} fire alone`, "seat0"],
-      [`big ${shovel} fire friend`, "seat0 seat1"],
+      [`big ${shovel} fire friend fetched`, "seat0 seat1"],
     ]),
   ),
+  ...Object.fromEntries(STRANDED.map((shovel) => [`big ${shovel} fire friend stranded`, "seat0"])),
   "big stream cold alone": "bridge",
   "big stream fire alone": "bridge",
-  "big stream fire friend": "bridge seat1",
+  "big stream fire friend fetched": "bridge seat1",
   "big wide cold alone": "bridge bigLog",
   "big wide fire alone": "bridge seat0",
-  "big wide fire friend": "bridge seat0 seat1",
+  "big wide fire friend fetched": "bridge seat0 seat1",
 };
 
 const BIG_LOG_IDS = ["bridge", "bigLog", "seat0", "seat1"];
@@ -123,6 +137,55 @@ describe("the big logs", () => {
       const { fetched, bridge, byPile, leftSeat } = bigLogsOf(camp);
       expect(byPile && leftSeat).toBe(false);
       expect(Number(bridge) + Number(byPile) + Number(leftSeat)).toBe(fetched);
+    }
+  });
+});
+
+describe("the friend's log", () => {
+  const seat = (order: Item[]) => bigLogsOf(play(order)).rightSeat;
+  const STRANDS_AFTER_SHE_COMES: Item[] = [
+    "tent",
+    "guitar",
+    "matches",
+    "shovel",
+    "lights",
+    "berries",
+  ];
+  const STRANDED_BEFORE_SHE_COMES: Item[] = [
+    "tent",
+    "guitar",
+    "matches",
+    "shovel",
+    "berries",
+    "moka",
+    "lights",
+  ];
+
+  it("comes with her when the forest is in reach as she arrives", () => {
+    expect(seat(BEST.slice(0, 6))).toBe(true);
+  });
+
+  it("stays hers once the river has cut the forest off", () => {
+    const stranded = play(STRANDS_AFTER_SHE_COMES);
+    expect(guards.forestReachable.test(stranded)).toBe(false);
+    expect(seat(STRANDS_AFTER_SHE_COMES.slice(0, 5))).toBe(true);
+    expect(seat(STRANDS_AFTER_SHE_COMES)).toBe(true);
+  });
+
+  it("never comes when she arrives with the forest already cut off", () => {
+    const camp = play(STRANDED_BEFORE_SHE_COMES);
+    expect(guards.friendHere.test(camp)).toBe(true);
+    expect(guards.forestReachable.test(camp)).toBe(false);
+    expect(seat(STRANDED_BEFORE_SHE_COMES)).toBe(false);
+    expect(castOf(camp).find((one) => one.id === "friend")).toMatchObject({
+      at: HOMES.friend,
+      seated: false,
+    });
+  });
+
+  it("is fetched in the camp she arrives in, since she only comes once a fire burns", () => {
+    for (const camp of camps.values()) {
+      if (guards.friendHere.test(camp)) expect(guards.fireBurning.test(camp)).toBe(true);
     }
   });
 });

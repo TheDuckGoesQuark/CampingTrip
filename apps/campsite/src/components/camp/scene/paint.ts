@@ -2,8 +2,8 @@ import { PALETTE, type PaletteKey, TRANSPARENT } from "../art/palette";
 import { ACTION_CELL, FACE_CELL, PERSON_CELL } from "../art/people";
 import type { PixelGrid } from "../art/types";
 import { type GridName, gridOf, sizeOf } from "./grids";
-import { type Point, SCENE } from "./layout";
-import type { DrawOp, Scene } from "./scene";
+import { BULBS, LIGHTS_TILE, type Point, SCENE } from "./layout";
+import type { DrawOp, Scene, Shine } from "./scene";
 
 /** The people's sheets, each null until it has loaded. */
 export interface Art {
@@ -14,6 +14,18 @@ export interface Art {
 
 const NIGHT = "14, 18, 52";
 const FIRELIGHT = "248, 150, 60";
+const BULB_LIGHT = "255, 214, 140";
+const OVERCAST = "58, 66, 84";
+/** How much the rain at its heaviest dims the day. */
+const RAIN_GLOOM = 0.24;
+/** The pool a string of lights throws on the ground below each of its tiles. */
+const POOL = { radiusX: 14, radiusY: 5, lift: 0.34, warmth: 0.14 } as const;
+/** The halo round each bulb: its rings' radii and how bright each is at full strength. */
+const HALO = [
+  [6, 0.1],
+  [4, 0.16],
+  [2, 0.26],
+] as const;
 const DARKEST = 0.62;
 /** The dark lifts in rings towards the fire: the share of the glow's radius, and how much it lifts. */
 const RINGS = [
@@ -74,6 +86,14 @@ function tile(
 }
 
 function drawOp(ctx: CanvasRenderingContext2D, op: DrawOp, art: Art) {
+  if (op.alpha === undefined) return drawOpaque(ctx, op, art);
+  ctx.save();
+  ctx.globalAlpha *= op.alpha;
+  drawOpaque(ctx, op, art);
+  ctx.restore();
+}
+
+function drawOpaque(ctx: CanvasRenderingContext2D, op: DrawOp, art: Art) {
   if (op.kind === "tiles") return tile(ctx, op.grid, op.x, op.y, op.columns, op.rows);
 
   if (op.kind === "patch") {
@@ -135,7 +155,40 @@ function drawPerson(ctx: CanvasRenderingContext2D, op: DrawOp & { kind: "person"
 
 let shade: HTMLCanvasElement | null = null;
 
-function darkness(night: number, glow: Scene["glow"]): HTMLCanvasElement | null {
+type Shining = DrawOp & { kind: "grid"; shine: Shine };
+
+const isShining = (op: DrawOp): op is Shining => op.kind === "grid" && op.shine !== undefined;
+
+/** The light a string of bulbs throws on the ground under it, lifting the dark there. */
+function pools(ctx: CanvasRenderingContext2D, ops: readonly DrawOp[], night: number) {
+  for (const { x, shine } of ops.filter(isShining)) {
+    const centre = { x: x + LIGHTS_TILE / 2, y: shine.floor };
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = `rgba(0, 0, 0, ${POOL.lift * shine.strength})`;
+    ellipse(ctx, centre, POOL.radiusX, POOL.radiusY);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = `rgba(${BULB_LIGHT}, ${POOL.warmth * shine.strength * night})`;
+    ellipse(ctx, centre, POOL.radiusX - 3, POOL.radiusY - 1);
+    ctx.fill();
+  }
+}
+
+/** A soft ring of light round each bulb, drawn in the lit layer so it stays behind whoever is in front. */
+function halos(ctx: CanvasRenderingContext2D, op: Shining, night: number) {
+  ctx.globalCompositeOperation = "source-over";
+  for (const bulb of BULBS) {
+    const centre = { x: op.x + bulb.x, y: op.y + bulb.y };
+    for (const [radius, brightness] of HALO) {
+      ctx.fillStyle = `rgba(${BULB_LIGHT}, ${brightness * op.shine.strength * night})`;
+      ellipse(ctx, centre, radius, radius);
+      ctx.fill();
+    }
+  }
+}
+
+function darkness(scene: Scene): HTMLCanvasElement | null {
+  const { night, glow } = scene;
   shade ??= Object.assign(document.createElement("canvas"), SCENE);
   const ctx = shade.getContext("2d");
   if (!ctx) return null;
@@ -143,6 +196,8 @@ function darkness(night: number, glow: Scene["glow"]): HTMLCanvasElement | null 
   ctx.clearRect(0, 0, SCENE.width, SCENE.height);
   ctx.fillStyle = `rgba(${NIGHT}, ${DARKEST * night})`;
   ctx.fillRect(0, 0, SCENE.width, SCENE.height);
+  pools(ctx, scene.ops, night);
+  ctx.globalCompositeOperation = "source-over";
   if (!glow) return shade;
 
   ctx.globalCompositeOperation = "destination-out";
@@ -171,8 +226,9 @@ function lights(scene: Scene, art: Art): HTMLCanvasElement | null {
   ctx.globalCompositeOperation = "source-over";
   ctx.clearRect(0, 0, SCENE.width, SCENE.height);
   for (const op of scene.ops) {
-    const lit = op.kind === "grid" && op.lit;
+    const lit = op.kind !== "patch" && op.kind !== "person" && op.lit;
     if (!lit && op.kind !== "person") continue;
+    if (isShining(op)) halos(ctx, op, scene.night);
     ctx.globalCompositeOperation = lit ? "source-over" : "destination-out";
     drawOp(ctx, op, art);
   }
@@ -185,9 +241,13 @@ export function paint(ctx: CanvasRenderingContext2D, scene: Scene, art: Art, sca
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, SCENE.width, SCENE.height);
   for (const op of scene.ops) drawOp(ctx, op, art);
+  if (scene.rain > 0) {
+    ctx.fillStyle = `rgba(${OVERCAST}, ${RAIN_GLOOM * scene.rain})`;
+    ctx.fillRect(0, 0, SCENE.width, SCENE.height);
+  }
   if (scene.night <= 0) return;
 
-  const dark = darkness(scene.night, scene.glow);
+  const dark = darkness(scene);
   if (dark) ctx.drawImage(dark, 0, 0);
   const lit = lights(scene, art);
   if (lit) ctx.drawImage(lit, 0, 0);

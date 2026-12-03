@@ -137,9 +137,16 @@ describe("the friend arriving", () => {
   const at = (time: number) => stagingAt(compiled, time);
   const friendAt = (time: number) => at(time).actors.find((actor) => actor.id === "friend");
 
-  it("walks her in from the right while the player is still sitting", () => {
-    expect(friendAt(400)?.at.x).toBeGreaterThan(SCENE.width);
-    expect(at(400).actors.find((actor) => actor.id === "jordan")?.seated).toBe(true);
+  it("walks her in from the right before he has the lights out of his pack", () => {
+    const entering = compiled.clips.find(
+      (clip) => clip.step.do === "enter" && clip.step.actor === "friend",
+    );
+    const lifting = compiled.clips.find(
+      (clip) => clip.step.do === "animate" && clip.step.animation === "liftOut",
+    );
+    const time = (entering?.start ?? 0) + 200;
+    expect(friendAt(time)?.at.x).toBeGreaterThan(SCENE.width);
+    expect(entering?.start).toBeLessThan(lifting?.end ?? 0);
   });
 
   it("raises her tent before the picture swaps, and leaves the coil to the scenery", () => {

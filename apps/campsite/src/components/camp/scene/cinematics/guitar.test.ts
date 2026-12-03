@@ -49,9 +49,14 @@ describe("the gathering", () => {
     expect(looseEnds(compiled)).toEqual([]);
   });
 
-  it("has him out of sight in his tent, then back on his log with the guitar as he starts", () => {
-    const inside = compiled.clips.find((clip) => clip.step.do === "exit")!;
-    expect(poseOf(compiled, "jordan", inside.start + 100)).toBeUndefined();
+  it("lifts the guitar out of his pack, then is back on his log with it as he starts", () => {
+    const lifting = compiled.clips.find(
+      ({ step }) => step.do === "animate" && step.animation === "liftOut",
+    )!;
+    expect(stagingAt(compiled, lifting.end - 1).props).toMatchObject([
+      { sprite: "backpackOpen" },
+      { sprite: "guitar" },
+    ]);
     const carrying = stagingAt(compiled, chord - 500);
     expect(carrying.props.map((prop) => prop.sprite)).toEqual(["guitar"]);
     expect(carrying.swapped).toBe(false);
@@ -172,10 +177,19 @@ describe("the smaller endings", () => {
     expect(looseEnds(compiled)).toEqual([]);
   });
 
-  it("drops it in the grass where there is no tent to take it to", () => {
+  it("lays it in the grass where there is no tent to take it to", () => {
     const compiled = guitarOf(["axe", "guitar"]);
     expect(compiled.after.items.guitar).toBe("waiting");
-    expect(stagingAt(compiled, 0).actors).toEqual([]);
-    expect(compiled.duration).toBeLessThan(2500);
+    const laid = compiled.clips.find(({ step }) => step.do === "swap")!.start;
+    expect(stagingAt(compiled, laid - 1).props).toMatchObject([
+      { sprite: "guitar", at: SPOTS.guitar },
+    ]);
+    expect(looseEnds(compiled)).toEqual([]);
+  });
+
+  it("walks in with the pack when it is the first thing pressed", () => {
+    const compiled = guitarOf(["guitar"]);
+    expect(stagingAt(compiled, 0).actors[0].at.x).toBeLessThan(0);
+    expect(looseEnds(compiled)).toEqual([]);
   });
 });

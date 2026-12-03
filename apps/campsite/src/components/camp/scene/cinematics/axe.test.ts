@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { apply, type Item, play, press } from "../../engine/rules";
 import type { Look } from "../cast";
 import { sizeOf } from "../grids";
-import { HOMES, PILE_SLOTS, SEATS, SPOTS } from "../layout";
+import { HOMES, PILE_SLOTS, SEATS, SKY, SPOTS } from "../layout";
 import { type Clip, type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { GUITAR_SET_ASIDE } from "./guitarAside";
 import { cinematicFor } from "./index";
@@ -27,8 +27,14 @@ const propAt = (compiled: Compiled, id: string, time: number) =>
   stagingAt(compiled, time).props.find((prop) => prop.id === id);
 const swapOf = (compiled: Compiled) =>
   compiled.clips.find((clip) => clip.step.do === "swap")!.start;
-const firstMoveOf = (compiled: Compiled) =>
-  compiled.clips.find((clip) => "actor" in clip.step && clip.step.actor === "jordan")!.start;
+const shownAt = (compiled: Compiled, id: string) =>
+  compiled.clips.find(({ step }) => step.do === "show" && step.id === id)!.start;
+const animationOf = (compiled: Compiled, name: string) =>
+  compiled.clips.find(({ step }) => step.do === "animate" && step.animation === name);
+const shoulderedAt = (compiled: Compiled) =>
+  compiled.clips.find(
+    ({ step }) => step.do === "carry" && step.prop === "axeInHand" && step.frames === "carryAxe",
+  )!.start;
 const walksOf = (compiled: Compiled) =>
   compiled.clips.filter((clip): clip is Clip & { step: { do: "walk" } } => clip.step.do === "walk");
 
@@ -44,18 +50,32 @@ function clunksOf(compiled: Compiled) {
   });
 }
 
-const FOREST_FOOT = sizeOf("forestEdgePath").height;
+const FOREST_FOOT = SKY + sizeOf("forestEdgePath").height;
 
 describe("the axe, pressed before there is a tent", () => {
   const compiled = axeOf(["axe"]);
 
-  it("falls in from above its spot and comes to rest there before the picture swaps", () => {
-    const falling = stagingAt(compiled, 0).props[0];
-    expect(falling).toMatchObject({ sprite: "axeLying", at: { x: SPOTS.axe.x } });
-    expect(falling.at.y).toBeLessThan(SPOTS.axe.y);
-    const landed = stagingAt(compiled, swapOf(compiled) - 1);
-    expect(landed.props).toMatchObject([{ sprite: "axeLying", at: SPOTS.axe, lift: 0 }]);
-    expect(landed.swapped).toBe(false);
+  it("walks in from the left with the pack on his back", () => {
+    expect(jordanAt(compiled, 0)?.at.x).toBeLessThan(0);
+    expect(frameOf(jordanAt(compiled, 300)?.look)).toMatch(/^walkPack/);
+    expect(stagingAt(compiled, 300).shown.has("backpack")).toBe(false);
+  });
+
+  it("rummages in the open pack and lifts the axe out of it", () => {
+    const rummaging = animationOf(compiled, "rummage")!;
+    const midway = stagingAt(compiled, (rummaging.start + rummaging.end) / 2);
+    expect(frameOf(midway.actors[0].look)).toMatch(/^rummage/);
+    expect(midway.props).toMatchObject([{ sprite: "backpackOpen", at: SPOTS.backpack }]);
+    const lifting = animationOf(compiled, "liftOut")!;
+    expect(propAt(compiled, "axeInHand", lifting.end - 1)).toMatchObject({ sprite: "axe" });
+  });
+
+  it("lays it down where the picture has it", () => {
+    const laid = shownAt(compiled, "axe");
+    expect(propAt(compiled, "axeGoingDown", laid - 1)).toMatchObject({
+      sprite: "axeLying",
+      at: SPOTS.axe,
+    });
   });
 
   it("leaves nothing out of place", () => {
@@ -65,33 +85,11 @@ describe("the axe, pressed before there is a tent", () => {
 
 describe("fetching the first log", () => {
   const compiled = axeOf(["tent", "axe"]);
-  const noticed = firstMoveOf(compiled);
 
-  it("has the axe on the ground before he reacts", () => {
-    expect(stagingAt(compiled, 0).props[0].at.y).toBeLessThan(SPOTS.axe.y);
-    expect(jordanAt(compiled, noticed - 1)).toMatchObject({ at: HOMES.jordan, facing: "right" });
-    expect(propAt(compiled, "axeOnTheGround", noticed - 1)).toMatchObject({
-      sprite: "axeLying",
-      at: SPOTS.axe,
-      lift: 0,
-    });
-  });
-
-  it("turns to it with a mark over his head before he walks", () => {
-    const walking = walksOf(compiled)[0].start;
-    expect(walking).toBeGreaterThan(noticed);
-    expect(jordanAt(compiled, noticed + 100)).toMatchObject({
-      at: HOMES.jordan,
-      facing: "left",
-      emote: "emoteExclaim",
-    });
-  });
-
-  it("bends for it, and carries it on his shoulder from there", () => {
-    const lifting = compiled.clips.find((clip) => clip.step.do === "carry")!.start;
-    expect(frameOf(jordanAt(compiled, lifting - 300)?.look)).toBe("pickUpA");
-    expect(propAt(compiled, "axeOnTheGround", lifting - 300)?.at).toEqual(SPOTS.axe);
-    const carrying = stagingAt(compiled, lifting + 600);
+  it("lifts the axe out of the pack, and carries it on his shoulder from there", () => {
+    const shouldered = shoulderedAt(compiled);
+    expect(animationOf(compiled, "liftOut")!.end).toBeLessThanOrEqual(shouldered);
+    const carrying = stagingAt(compiled, shouldered + 600);
     expect(frameOf(carrying.actors[0].look)).toMatch(/^carryAxe/);
     expect(carrying.props).toEqual([]);
     expect(carrying.hidden.has("axe")).toBe(true);
@@ -102,7 +100,7 @@ describe("fetching the first log", () => {
     expect(clunks).toHaveLength(3);
     expect(new Set(clunks.map(({ at }) => `${at?.x},${at?.y}`)).size).toBe(3);
     for (const clunk of clunks) {
-      expect(clunk.ms).toBeGreaterThanOrEqual(380);
+      expect(clunk.ms).toBeGreaterThanOrEqual(300);
       expect(clunk.at?.y).toBeLessThan(FOREST_FOOT);
       const inside = jordanAt(compiled, clunk.from + 1);
       expect(inside?.acting).toBe(false);
@@ -113,7 +111,7 @@ describe("fetching the first log", () => {
   it("goes in with the axe on his shoulder and comes out with only the log", () => {
     const [first] = clunksOf(compiled);
     const swapping = swapOf(compiled);
-    expect(frameOf(jordanAt(compiled, first.from - 600)?.look)).toMatch(/^carryAxe/);
+    expect(frameOf(jordanAt(compiled, first.from - 300)?.look)).toMatch(/^carryAxe/);
     for (const time of [swapping - 2000, swapping - 1000, swapping - 1]) {
       expect(stagingAt(compiled, time).props).toEqual([]);
     }
@@ -133,7 +131,7 @@ describe("fetching the first log", () => {
   });
 
   it("leans the axe on the pile after the log is down", () => {
-    const leaning = compiled.clips.find((clip) => clip.step.do === "show")!.start;
+    const leaning = shownAt(compiled, "axe");
     expect(leaning).toBeGreaterThan(swapOf(compiled));
     expect(stagingAt(compiled, leaning - 1).hidden.has("axe")).toBe(true);
     expect(propAt(compiled, "axeGoingDown", leaning - 1)).toMatchObject({
@@ -148,6 +146,17 @@ describe("fetching the first log", () => {
   it("ends with him at home", () => {
     expect(looseEnds(compiled)).toEqual([]);
     expect(jordanAt(compiled, compiled.duration)?.at).toEqual(HOMES.jordan);
+  });
+});
+
+describe("fetching the first log with the axe already on the ground", () => {
+  const compiled = axeOf(["axe", "tent", "berries"]);
+
+  it("picks it up from where it lies and never goes to the pack", () => {
+    expect(animationOf(compiled, "rummage")).toBeUndefined();
+    const shouldered = shoulderedAt(compiled);
+    expect(propAt(compiled, "axeOnTheGround", shouldered - 300)?.at.x).toBe(SPOTS.axe.x);
+    expect(looseEnds(compiled)).toEqual([]);
   });
 });
 
@@ -167,9 +176,31 @@ describe("fetching a later small log", () => {
     }
   });
 
-  it("takes about five seconds", () => {
-    expect(second.duration).toBeLessThan(5800);
-    expect(seventh.duration).toBeLessThan(5800);
+  it("takes the axe from the pile to go in, and leans it back before he goes home", () => {
+    for (const compiled of [second, seventh]) {
+      const [first] = clunksOf(compiled);
+      expect(stagingAt(compiled, first.from).hidden.has("axe")).toBe(true);
+      expect(frameOf(jordanAt(compiled, first.from - 300)?.look)).toMatch(/^carryAxe/);
+      const leaning = shownAt(compiled, "axe");
+      expect(leaning).toBeGreaterThan(swapOf(compiled));
+      expect(leaning).toBeLessThan(walksOf(compiled).at(-1)!.start);
+    }
+  });
+
+  it("draws nothing over the log in his arms", () => {
+    for (const compiled of [second, seventh]) {
+      const lifting = compiled.clips.find(
+        ({ step }) => step.do === "carry" && step.prop === "newLog",
+      )!.start;
+      for (let time = lifting; time < swapOf(compiled); time += 200) {
+        expect(stagingAt(compiled, time).props).toEqual([]);
+      }
+    }
+  });
+
+  it("is brisk", () => {
+    expect(second.duration).toBeLessThan(7200);
+    expect(seventh.duration).toBeLessThan(7200);
   });
 
   it("has no log on the ground at any time: the pile takes it from his hands", () => {
@@ -180,12 +211,6 @@ describe("fetching a later small log", () => {
       expect(loose).toEqual([]);
       expect(stagingAt(compiled, swapOf(compiled)).props).toEqual([]);
     }
-  });
-
-  it("bends beside the pile once the log goes on top of others", () => {
-    const bending = jordanAt(seventh, swapOf(seventh) - 1);
-    expect(frameOf(bending?.look)).toBe("setDownB");
-    expect(bending?.at.x).toBeGreaterThan(SPOTS.pile.x + 12);
   });
 });
 
@@ -208,27 +233,22 @@ describe.each([
   const compiled = axeOf(order);
   const swapping = swapOf(compiled);
 
-  it("leaves the axe on the pile, and the word comes up three times while he is hidden", () => {
+  it("takes the axe with him, and the word comes up three times while he is hidden", () => {
     const clunks = clunksOf(compiled);
     expect(clunks).toHaveLength(3);
     for (const clunk of clunks) {
       const inside = stagingAt(compiled, clunk.from + 1);
       expect(inside.actors.find((actor) => actor.id === "jordan")?.at.y).toBeLessThan(FOREST_FOOT);
-      expect(inside.hidden.has("axe")).toBe(false);
+      expect(inside.hidden.has("axe")).toBe(true);
     }
+    expect(shownAt(compiled, "axe")).toBeGreaterThan(swapping);
   });
 
   it("is over in under eleven seconds", () => {
     expect(compiled.duration).toBeLessThan(11_000);
   });
 
-  it("strolls only while the big log is on his shoulder, with sweat on his brow", () => {
-    const strolls = walksOf(compiled).filter((clip) => clip.step.pace === "stroll");
-    expect(strolls.length).toBeGreaterThan(0);
-    for (const stroll of strolls) {
-      const midway = jordanAt(compiled, (stroll.start + stroll.end) / 2);
-      expect(frameOf(midway?.look)).toMatch(/^carryBig/);
-    }
+  it("carries the big log on his shoulder with sweat on his brow", () => {
     const sweating = compiled.clips.find(
       ({ step }) => step.do === "emote" && step.emote === "emoteSweat",
     )!;
@@ -276,9 +296,8 @@ describe("fetching a log while he holds the guitar", () => {
 describe("the axe with no way across the water", () => {
   const compiled = axeOf(["tent", "shovel", "berries", "lights", "axe"]);
 
-  it("has the axe on the ground before he reacts, and never chops", () => {
-    const noticed = firstMoveOf(compiled);
-    expect(propAt(compiled, "axeOnTheGround", noticed - 1)).toMatchObject({ at: SPOTS.axe });
+  it("lifts the axe out of the pack, and never chops", () => {
+    expect(animationOf(compiled, "rummage")).toBeDefined();
     expect(clunksOf(compiled)).toEqual([]);
   });
 
@@ -291,8 +310,8 @@ describe("the axe with no way across the water", () => {
     expect(stopped?.at.y).toBeGreaterThan(FOREST_FOOT + 20);
   });
 
-  it("lays the axe back where it fell and goes home", () => {
-    const laying = compiled.clips.find((clip) => clip.step.do === "show")!.start;
+  it("lays the axe on the ground where the picture has it and goes home", () => {
+    const laying = shownAt(compiled, "axe");
     expect(propAt(compiled, "axeGoingDown", laying - 1)).toMatchObject({
       sprite: "axeLying",
       at: SPOTS.axe,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { type Item, play } from "../../engine/rules";
-import { HOMES, SCENE, SPOTS } from "../layout";
+import { HOMES, SCENE, SKY, SPOTS } from "../layout";
 import { compile, looseEnds, moversOf, stagingAt } from "./evaluate";
 import {
   animate,
@@ -106,7 +106,7 @@ describe("walking", () => {
   it("stays facing the way it went once it has arrived", () => {
     const there = seq(walk("jordan", "byPile", { ms: 1000 }), wait(500));
     expect(poseOf(there, 1200)?.facing).toBe("left");
-    const up = seq(there, walk("jordan", { x: 40, y: 100 }, { ms: 500 }), wait(200));
+    const up = seq(there, walk("jordan", { x: 40, y: SKY + 100 }, { ms: 500 }), wait(200));
     expect(poseOf(up, 2100)?.facing).toBe("left");
   });
 

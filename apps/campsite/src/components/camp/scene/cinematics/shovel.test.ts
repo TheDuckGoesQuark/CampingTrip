@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { apply, type Item, play, press } from "../../engine/rules";
 import type { Look } from "../cast";
-import { FOREST_FOOT, HOMES, type Point, POND, SEATS, SPOTS } from "../layout";
+import { FOREST_FOOT, HOMES, type Point, POND, SEATS, SKY, SPOTS } from "../layout";
 import { type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor } from "./index";
 
@@ -70,7 +70,9 @@ describe.each([
   });
 
   it("never lets go of the shovel until he plants it at his feet", () => {
-    const thrown = compiled.clips.filter((clip) => clip.step.do === "arc" && clip.start >= inHand);
+    const thrown = compiled.clips.filter(
+      ({ step, start }) => step.do === "arc" && step.prop === "spade" && start >= inHand,
+    );
     expect(thrown).toEqual([]);
     for (const time of ticks(inHand, planted)) {
       const shovels = stagingAt(compiled, time).props.filter((prop) =>
@@ -133,7 +135,7 @@ describe.each([
   it("carries it on his shoulder to the bank", () => {
     const carrying = jordanAt(compiled, lifted + 1000);
     expect(frameOf(carrying.look)).toMatch(/^carryBig/);
-    expect(jordanAt(compiled, bridged).at.y).toBeLessThan(80);
+    expect(jordanAt(compiled, bridged).at.y).toBeLessThan(SKY + 80);
   });
 
   it("ends with him standing by his tent", () => {
@@ -150,7 +152,19 @@ describe.each([
 ])("widening the river, with a new big log %s", (_, order, lies, rests) => {
   const compiled = shovelOf(order, "wide");
   const widened = swapOf(compiled);
-  const shouldered = startOf(compiled, (step) => step.do === "carry");
+  const shouldered = startOf(
+    compiled,
+    (step) => step.do === "carry" && step.prop === "replacement",
+  );
+
+  it("takes the axe from the pile to go, and leans it back on his return", () => {
+    const taken = startOf(compiled, (step) => step.do === "hide" && step.id === "axe");
+    expect(taken).toBeLessThan(shouldered);
+    expect(frameOf(jordanAt(compiled, taken + 600).look)).toMatch(/^carryAxe/);
+    expect(shownAt(compiled, "axe")).toBeGreaterThan(shouldered);
+    const home = compiled.clips.filter(({ step }) => step.do === "walk").at(-1)!;
+    expect(shownAt(compiled, "axe")).toBeLessThan(home.start);
+  });
 
   it("fetches the log from over the bridge", () => {
     expect(jordanAt(compiled, shouldered).at.y).toBeLessThan(FOREST_FOOT);
@@ -180,6 +194,30 @@ describe("a river that cuts the forest off", () => {
   it.each(["strandedStream", "strandedWide"])("has no log to carry at %s", (to) => {
     const compiled = shovelOf(NO_AXE, to);
     expect(compiled.clips.filter((clip) => clip.step.do === "carry")).toEqual([]);
+    expect(looseEnds(compiled)).toEqual([]);
+  });
+});
+
+describe("the rain filling the dug hole", () => {
+  const compiled = shovelOf(BY_A_FIRE, "pond");
+  const pouring = compiled.clips.find(({ step }) => step.do === "rain")!;
+  const filled = swapOf(compiled);
+
+  it("brings the clouds over before it pours", () => {
+    expect(pouring.start).toBeGreaterThan(1000);
+    const clouds = stagingAt(compiled, pouring.start - 1).props.map((prop) => prop.sprite);
+    expect(clouds).toContain("rainCloud");
+  });
+
+  it("fills the hole while it rains and he shelters by the tent", () => {
+    expect(filled).toBeGreaterThan(pouring.start);
+    expect(filled).toBeLessThan(pouring.end);
+    expect(stagingAt(compiled, filled - 1).props.map((prop) => prop.sprite)).toContain("holeFillB");
+    expect(jordanAt(compiled, filled).at.y).toBeLessThan(SKY + 120);
+  });
+
+  it("is over in under nine seconds and leaves nothing out of place", () => {
+    expect(compiled.duration).toBeLessThan(9000);
     expect(looseEnds(compiled)).toEqual([]);
   });
 });

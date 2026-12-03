@@ -60,6 +60,10 @@ export interface Staging {
   readonly shown: ReadonlySet<string>;
   /** The share of each rising thing drawn so far, from the ground up. */
   readonly raised: ReadonlyMap<string, number>;
+  /** How far a `dusk` has brought the night, or null where the script has none. */
+  readonly dusk: number | null;
+  /** How hard it is raining, from 0 to 1. */
+  readonly rain: number;
 }
 
 const WALK_FRAME_MS = 210;
@@ -67,6 +71,7 @@ const SHAKE_MS = 70;
 const BOB_MS = 260;
 const BLINK_MS = 90;
 const BLINK_FOR_MS = 540;
+const RAIN_EASE_MS = 500;
 const HANDS: Record<"person" | "animal", Point> = {
   person: { x: 7, y: -17 },
   animal: { x: 7, y: -9 },
@@ -291,6 +296,8 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const emptyHanded = new Set<ActorId>();
   let swappedAt: number | null = null;
   let blinks = false;
+  let dusk: number | null = clips.some(({ step }) => step.do === "dusk") ? 0 : null;
+  let rain = 0;
 
   const carryFramesOf = (id: ActorId) =>
     [...placed.values()].find((prop) => prop.carrier === id && prop.inFrame)?.frames;
@@ -460,6 +467,12 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         hidden.delete(step.id);
         raised.set(step.id, share);
         break;
+      case "dusk":
+        dusk = share;
+        break;
+      case "rain":
+        if (active) rain = Math.min(1, elapsed / RAIN_EASE_MS, (length - elapsed) / RAIN_EASE_MS);
+        break;
       case "wait":
         break;
     }
@@ -538,7 +551,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     };
   });
 
-  return { swapped, blinkedOut, actors, props, hidden, shown, raised };
+  return { swapped, blinkedOut, actors, props, hidden, shown, raised, dusk, rain };
 }
 
 export function restingPose(member: Member): ActorPose {

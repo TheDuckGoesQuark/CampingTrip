@@ -12,7 +12,7 @@ import {
   SEATED_FRAME,
   SEATED_ROWS,
 } from "../art/people";
-import { type Camp, guards } from "../engine/rules";
+import { type Camp, guards, ITEMS } from "../engine/rules";
 import { type GridName, isKnown } from "./grids";
 import { CROWD, HOMES, type Point, SCENE, SEATS } from "./layout";
 import { bigLogsOf } from "./logs";
@@ -186,6 +186,11 @@ export function holdsGuitar(look: Look): boolean {
   return "frame" in look && look.frame.startsWith("guitar");
 }
 
+/** Whether anything has been pressed: from then on he is here, and so is his pack. */
+export function campStarted({ items }: Camp): boolean {
+  return ITEMS.some((item) => items[item] !== "unplaced");
+}
+
 /** Everyone in the camp, where they rest when nothing is happening. */
 export function castOf(camp: Camp): Member[] {
   const { items } = camp;
@@ -194,7 +199,7 @@ export function castOf(camp: Camp): Member[] {
   const gathered = guards.crowdHere.test(camp);
   const seats = bigLogsOf(camp);
 
-  if (items.tent !== "unplaced") {
+  if (campStarted(camp)) {
     const jordan = seats.leftSeat
       ? person("jordan", PERSON_ROWS.jordan, SEATS.left[0], "right", true)
       : person("jordan", PERSON_ROWS.jordan, HOMES.jordan, "right");

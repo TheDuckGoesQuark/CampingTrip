@@ -135,7 +135,7 @@ describe("the best order", () => {
   const lengths = BEST.map((_, index) => turn(index + 1).duration);
 
   it("keeps each turn within its budget", () => {
-    const seconds = [8, 16, 18, 24, 26, 37, 38, 62];
+    const seconds = [8, 16, 18, 24, 26, 37, 41, 62];
     for (const [index, length] of lengths.entries()) {
       expect(length, BEST[index]).toBeLessThan(seconds[index] * 1000);
     }

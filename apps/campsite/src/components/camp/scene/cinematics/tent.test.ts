@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emptyCamp, play } from "../../engine/rules";
-import { stagingAt } from "./evaluate";
+import { looseEnds, stagingAt } from "./evaluate";
 import { cinematicFor } from "./index";
 
 describe("pitching the tent", () => {
@@ -13,8 +13,9 @@ describe("pitching the tent", () => {
   });
   const raising = compiled.clips.find(({ step }) => step.do === "raise")!;
 
-  it("is at the site within a few seconds of walking in", () => {
-    expect(raising.start).toBeLessThan(3500);
+  it("is at the site within a few seconds of putting the pack down", () => {
+    const packDown = compiled.clips.find(({ step }) => step.do === "show")!;
+    expect(raising.start - packDown.start).toBeLessThan(2500);
   });
 
   it("works at the pegs with his hands the whole time the tent rises", () => {
@@ -24,6 +25,17 @@ describe("pitching the tent", () => {
         frame: expect.stringMatching(/^pickUp/),
       });
     }
+  });
+
+  it("puts his pack down by the site and takes the folded tent out of it", () => {
+    const lifting = compiled.clips.find(
+      ({ step }) => step.do === "animate" && step.animation === "liftOut",
+    )!;
+    const lifted = stagingAt(compiled, lifting.end - 1);
+    expect(lifted.shown.has("backpack")).toBe(false);
+    expect(lifted.props.map((prop) => prop.sprite)).toEqual(["backpackOpen", "tentPacked"]);
+    expect(stagingAt(compiled, raising.start).shown.has("backpack")).toBe(true);
+    expect(looseEnds(compiled)).toEqual([]);
   });
 
   it("never strolls", () => {
