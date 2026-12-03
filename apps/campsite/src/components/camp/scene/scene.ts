@@ -8,12 +8,10 @@ import {
   PERSON_CELL,
   PERSON_ROWS,
 } from "../art/people";
-import { type Camp, guards, ITEMS, logsOf, type StateOf } from "../engine/rules";
+import { type Camp, guards, type StateOf } from "../engine/rules";
 import { castOf, cellOf, holdsGuitar, type Look } from "./cast";
 import {
   type ActorPose,
-  type Claims,
-  claimsOf,
   type Compiled,
   type PropPose,
   restingPose,
@@ -155,21 +153,6 @@ function ground(camp: Camp, frame: number): DrawOp[] {
   return ops;
 }
 
-function woodPile(logs: number): Standing[] {
-  const { width } = sizeOf("log");
-  const left = SPOTS.pile;
-  const right = { x: left.x + width + 1, y: left.y };
-  const column = (id: string, at: Point, count: number): Standing[] => {
-    if (count >= 3) return [stand(id, "woodPile", at)];
-    const upper = { x: at.x + 1, y: at.y - 4 };
-    return [stand(`${id}a`, "log", at), stand(`${id}b`, "log", upper)].slice(0, count);
-  };
-  return [
-    ...column("pile0", left, Math.min(logs, 3)),
-    ...column("pile1", right, Math.min(Math.max(logs - 3, 0), 3)),
-  ];
-}
-
 function lightsOn(run: keyof typeof LIGHTS, grid: GridName, lit: boolean): Standing[] {
   const { x, y, tiles } = LIGHTS[run];
   const { height } = sizeOf(grid);
@@ -245,7 +228,7 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
         : stand("axe", "axeLying", SPOTS.axe),
     );
   }
-  out.push(...woodPile(smallLogs));
+  if (smallLogs > 0) out.push(stand("pile", `woodPile${smallLogs}`, SPOTS.pile));
   if (bigLogs.byPile) out.push(stand("bigLog", "sittingLogLeft", SPOTS.bigLog));
 
   if (items.shovel === "waiting") out.push(stand("shovel", "shovel", SPOTS.shovel));
@@ -269,8 +252,6 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
     }
     const size = guards.fireLarge.test(camp) ? "Large" : "Small";
     out.push(stand("fire", `campfire${size}${flicker}`, SPOTS.fire, lit));
-  } else if (logsOf(camp) > 0) {
-    out.push(stand("fire", "campfireUnlit", SPOTS.fire));
   }
   if (items.matches === "cooking") out.push(stand("pot", "cookingPot", SPOTS.pot, onFire));
   if (items.matches === "feast")
@@ -451,119 +432,37 @@ function idleScene(camp: Camp, clock: number, frame: number): Scene {
   };
 }
 
-interface Running {
-  readonly staging: Staging;
-  readonly claims: Claims;
-  /** The items its transition sets, and what they were. */
-  readonly sets: Partial<Camp["items"]>;
-  readonly reverts: Partial<Camp["items"]>;
-  readonly share: number;
-  readonly dusk: number;
-}
-
-function itemsOf({ before, after }: Compiled, camp: Camp): Partial<Camp["items"]> {
-  const changed = ITEMS.filter((item) => before.items[item] !== after.items[item]);
-  return Object.fromEntries(changed.map((item) => [item, camp.items[item]]));
-}
-
-function running({ cinematic, time }: Playing): Running {
-  const { before, after, duration } = cinematic;
-  return {
-    staging: stagingAt(cinematic, time),
-    claims: claimsOf(cinematic),
-    sets: itemsOf(cinematic, after),
-    reverts: itemsOf(cinematic, before),
-    share: duration === 0 ? 1 : time / duration,
-    dusk: nightOf(after) - nightOf(before),
-  };
-}
-
-const withItems = (camp: Camp, items: Partial<Camp["items"]>): Camp => ({
-  ...camp,
-  items: { ...camp.items, ...items },
-});
-
 const sameLook = (a: Look, b: Look | undefined) => JSON.stringify(a) === JSON.stringify(b);
-
-/** A reaction laid over an actor someone else has the body of: it takes the body only if it is free. */
-function reacted(pose: ActorPose, reaction: ActorPose, owned: boolean): ActorPose {
-  const takesBody = !pose.acting && reaction.acting;
-  return {
-    ...pose,
-    look: takesBody ? reaction.look : pose.look,
-    acting: pose.acting || reaction.acting,
-    facing: owned ? pose.facing : reaction.facing,
-    nudge: { x: pose.nudge.x + reaction.nudge.x, y: pose.nudge.y + reaction.nudge.y },
-    expression: pose.expression ?? reaction.expression,
-    emote: pose.emote ?? reaction.emote,
-  };
-}
-
-/**
- * The camp while cinematics play over it, any that are running at once claiming different
- * actors. `base` is the camp with every finished transition in it and none of the playing ones.
- */
-export function sceneOfBeats(base: Camp, clock: number, playing: readonly Playing[]): Scene {
-  const frame = Math.floor(clock / FRAME_MS) % 2;
-  const beats = playing.filter(({ cinematic, time }) => time < cinematic.duration).map(running);
-  const done = playing
-    .filter(({ cinematic, time }) => time >= cinematic.duration)
-    .reduce((camp, { cinematic }) => withItems(camp, itemsOf(cinematic, cinematic.after)), base);
-  if (beats.length === 0) return idleScene(done, clock, frame);
-
-  const shown = beats
-    .filter((beat) => beat.staging.swapped)
-    .reduce((camp, beat) => withItems(camp, beat.sets), done);
-
-  const resting = new Map(castOf(shown).map((member) => [member.id, restingPose(member)]));
-  const ids = new Set([
-    ...resting.keys(),
-    ...beats.flatMap((beat) => [...beat.claims.movers, ...beat.claims.reactors]),
-  ]);
-  const of = (beat: Running, id: string) => beat.staging.actors.find((pose) => pose.id === id);
-  const poses = [...ids].flatMap((id) => {
-    const owner = beats.find((beat) => beat.claims.movers.has(id));
-    const body = owner ? of(owner, id) : resting.get(id);
-    if (!body) return [];
-    return beats
-      .filter((beat) => beat.claims.reactors.has(id))
-      .flatMap((beat) => of(beat, id) ?? [])
-      .reduce((pose, reaction) => reacted(pose, reaction, owner !== undefined), body);
-  });
-  const cast = poses.flatMap((pose) =>
-    actorStanding(pose, clock, !pose.acting && sameLook(pose.look, resting.get(pose.id)?.look)),
-  );
-  const player = poses.find((pose) => pose.id === "jordan");
-  const tune = player && isGuitar(player) ? notes(shown, clock, player.at) : [];
-
-  const layer = <T extends { op: DrawOp }>(of: (camp: Camp) => T[]): T[] =>
-    beats.reduce(
-      (picture, beat) =>
-        staged(
-          beat.staging,
-          picture,
-          of(withItems(shown, beat.reverts)),
-          of(withItems(shown, beat.sets)),
-        ),
-      of(shown),
-    );
-
-  const standing = [
-    ...layer((camp) => things(camp, frame, clock)),
-    ...cast,
-    ...tune,
-    ...beats.flatMap((beat) => beat.staging.props.map(propStanding)),
-  ];
-  const floor = layer((camp) => wrap(ground(camp, frame))).map((entry) => entry.op);
-  const night = beats.reduce((sum, beat) => sum + beat.dusk * beat.share, nightOf(done));
-  return { ops: [...floor, ...byDepth(standing)], night, glow: glowOf(shown) };
-}
 
 /**
  * The camp as a list of things to draw at `clock`, which drives everything that idles. While
  * a cinematic plays, `camp` is the camp before its transition.
  */
 export function sceneOf(camp: Camp, clock: number, playing?: Playing): Scene {
-  if (!playing) return idleScene(camp, clock, Math.floor(clock / FRAME_MS) % 2);
-  return sceneOfBeats(playing.cinematic.before, clock, [playing]);
+  const frame = Math.floor(clock / FRAME_MS) % 2;
+  if (!playing) return idleScene(camp, clock, frame);
+  const { cinematic, time } = playing;
+  const { before, after, duration } = cinematic;
+  if (time >= duration) return idleScene(after, clock, frame);
+
+  const staging = stagingAt(cinematic, time);
+  const shown = staging.swapped ? after : before;
+  const resting = new Map(castOf(shown).map((member) => [member.id, member.rest]));
+  const cast = staging.actors.flatMap((pose) =>
+    actorStanding(pose, clock, !pose.acting && sameLook(pose.look, resting.get(pose.id))),
+  );
+  const player = staging.actors.find((pose) => pose.id === "jordan");
+  const tune = player && isGuitar(player) ? notes(shown, clock, player.at) : [];
+  const layer = <T extends { op: DrawOp }>(of: (camp: Camp) => T[]): T[] =>
+    staged(staging, of(shown), of(before), of(after));
+
+  const standing = [
+    ...layer((picture) => things(picture, frame, clock)),
+    ...cast,
+    ...tune,
+    ...staging.props.map(propStanding),
+  ];
+  const floor = layer((picture) => wrap(ground(picture, frame))).map((entry) => entry.op);
+  const night = nightOf(before) + (nightOf(after) - nightOf(before)) * (time / duration);
+  return { ops: [...floor, ...byDepth(standing)], night, glow: glowOf(shown) };
 }

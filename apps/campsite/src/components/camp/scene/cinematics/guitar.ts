@@ -1,5 +1,7 @@
 import type { ActorId } from "../cast";
 import { CROWD_IDS } from "../cast";
+import { SPOTS } from "../layout";
+import { GUITAR_SET_ASIDE, setsTheGuitarDown } from "./guitarAside";
 import {
   animate,
   arc,
@@ -354,19 +356,20 @@ const sad = (fetch: Step): Step =>
     wait(900),
   );
 
-const BY_THE_FIRE = { x: 79, y: 144 };
-const OVER_THE_FIRE = { x: 100, y: 114 };
+const OVER_THE_GUITAR = { x: SPOTS.charredGuitar.x + 4, y: SPOTS.charredGuitar.y - 22 };
+const IN_THE_FLAMES = { x: SPOTS.fire.x - 2, y: SPOTS.fire.y - 8 };
 
+/** He stands it against the fire he lit with it to warm his hands, and a spark does the rest. */
 const burnt: Step = seq(
-  wait(1000),
-  hold("jordan", "guitarA", 700),
-  carry("jordan", "guitarInHand", "guitar"),
-  walk("jordan", BY_THE_FIRE, { pace: "stroll" }),
-  face("jordan", "right"),
-  wait(300),
-  par(lean("jordan", 450, 2), arc("guitarInHand", "charredGuitar", { ms: 450, height: 8 })),
+  wait(800),
+  hold("jordan", "guitarA", 500),
+  setsTheGuitarDown("charredGuitar"),
+  par(lean("jordan", 900, 2), seq(wait(300), express("jordan", "smile"))),
+  spawn("spark", "emoteSparkleB", IN_THE_FLAMES, { lit: true, depth: SPOTS.charredGuitar.y + 1 }),
+  arc("spark", { by: GUITAR_SET_ASIDE, dy: -12 }, { ms: 420, height: 9 }),
+  remove("spark"),
   swap(),
-  remove("guitarInHand"),
+  remove(GUITAR_SET_ASIDE),
   par(
     seq(spawn("flare", "campfireFlare", "fire", { lit: true }), wait(280), remove("flare")),
     seq(express("jordan", "surprised"), hold("jordan", "startled", 800)),
@@ -376,7 +379,7 @@ const burnt: Step = seq(
   ),
   par(
     seq(
-      spawn("lastNote", "noteSad", OVER_THE_FIRE, { lit: true }),
+      spawn("lastNote", "noteSad", OVER_THE_GUITAR, { lit: true }),
       arc("lastNote", { by: "lastNote", dx: 7, dy: -16 }, { ms: 1300, height: 0 }),
       remove("lastNote"),
     ),

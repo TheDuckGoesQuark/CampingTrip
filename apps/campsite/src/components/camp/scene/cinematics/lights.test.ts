@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { apply, type Camp, emptyCamp, type Item, ITEMS, play, press } from "../../engine/rules";
 import { castOf } from "../cast";
 import { HOMES, SCENE, SEATS, SPOTS } from "../layout";
-import { claimsOf, type Compiled, looseEnds, stagingAt } from "./evaluate";
+import { type Compiled, looseEnds, moversOf, stagingAt } from "./evaluate";
 import { cinematicFor } from "./index";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights"];
@@ -98,9 +98,8 @@ describe("the friend arriving", () => {
     });
   });
 
-  it("claims the cat and her seat", () => {
-    expect(claimsOf(compiled).movers.has("cat")).toBe(true);
-    expect(claimsOf(compiled).scenery.has("seat1")).toBe(true);
+  it("moves the cat", () => {
+    expect(moversOf(compiled).has("cat")).toBe(true);
   });
 
   it("finds the cat by the fire and a seat to bring in every camp she can walk into", () => {

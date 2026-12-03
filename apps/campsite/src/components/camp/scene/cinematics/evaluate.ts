@@ -176,6 +176,7 @@ export function compile(script: Step, before: Camp, after: Camp): Compiled {
       case "hide":
       case "show":
       case "express":
+      case "aside":
         return push(0);
       default:
         return push(step.ms);
@@ -206,45 +207,24 @@ export function compile(script: Step, before: Camp, after: Camp): Compiled {
 
 const MOVES = new Set<Leaf["do"]>(["walk", "enter", "exit", "carry"]);
 
-/** What a cinematic lays claim to: two that share a claim cannot play at once. */
-export interface Claims {
-  /** Actors it walks, brings on or off, hands a prop, or leaves resting somewhere new. */
-  readonly movers: ReadonlySet<ActorId>;
-  /** Actors it only has react on the spot: turn, emote, hop, change face, play an animation. */
-  readonly reactors: ReadonlySet<ActorId>;
-  /** Scenery it hides, shows or raises by id. */
-  readonly scenery: ReadonlySet<string>;
-}
-
-const claimed = new WeakMap<Compiled, Claims>();
-
-export function claimsOf(compiled: Compiled): Claims {
-  const known = claimed.get(compiled) ?? claim(compiled);
-  claimed.set(compiled, known);
-  return known;
-}
-
 /** A hop, shake, lean or bob aimed at an id outside the cast moves the prop of that name. */
 const nudgesProp = (step: Leaf, cast: ReadonlyMap<ActorId, unknown>): boolean =>
   "by" in step && !cast.has(step.actor);
 
-function claim(compiled: Compiled): Claims {
+/**
+ * The actors a cinematic takes from where they rest: whoever it walks, brings on or off, or
+ * hands a prop, and whoever its transition leaves resting somewhere new.
+ */
+export function moversOf(compiled: Compiled): Set<ActorId> {
   const movers = new Set<ActorId>();
-  const touched = new Set<ActorId>();
-  const scenery = new Set<string>();
-  const cast = members(compiled.before, compiled.after);
   for (const { step } of compiled.clips) {
-    if ("actor" in step && !nudgesProp(step, cast)) {
-      (MOVES.has(step.do) ? movers : touched).add(step.actor);
-    }
-    if ("id" in step) scenery.add(step.id);
+    if ("actor" in step && MOVES.has(step.do)) movers.add(step.actor);
   }
-  for (const [id, { was, home }] of cast) {
+  for (const [id, { was, home }] of members(compiled.before, compiled.after)) {
     const stays = was && home && sameSpot(was.at, home.at) && was.seated === home.seated;
     if (!stays) movers.add(id);
   }
-  const reactors = new Set([...touched].filter((id) => !movers.has(id)));
-  return { movers, reactors, scenery };
+  return movers;
 }
 
 interface Acting {
@@ -308,6 +288,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const shown = new Set<string>();
   const raised = new Map<string, number>();
   const propNudges = new Map<string, Point>();
+  const emptyHanded = new Set<ActorId>();
   let swappedAt: number | null = null;
   let blinks = false;
 
@@ -386,6 +367,10 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
       }
       case "express":
         actor(step.actor).expression = step.expression;
+        break;
+      case "aside":
+        if (step.on) emptyHanded.add(step.actor);
+        else emptyHanded.delete(step.actor);
         break;
       case "emote":
         if (active) actor(step.actor).emote = step.emote;
@@ -500,7 +485,9 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     const [standing] = member.row === undefined ? [] : looksOf(member, "stand");
     const carryFrames = carryFramesOf(id);
     const [holding] = carryFrames === undefined ? [] : looksOf(member, carryFrames);
-    const still = holding ?? (settled ? member.rest : (standing ?? member.rest));
+    const [sitting] = member.seated ? looksOf(member, "sit") : [];
+    const rest = emptyHanded.has(id) ? (sitting ?? standing ?? member.rest) : member.rest;
+    const still = holding ?? (settled ? rest : (standing ?? rest));
     actors.push({
       id,
       member,

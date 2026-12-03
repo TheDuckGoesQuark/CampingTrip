@@ -1,7 +1,17 @@
 import type { Camp } from "../../engine/rules";
 import { SEATS, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
-import { atTheEndOf, flicker, heaveBigLog, lowerBigLog, tossedIn, twinkle } from "./moves";
+import { GUITAR_SET_ASIDE } from "./guitarAside";
+import {
+  atTheEndOf,
+  fetchesTheShovel,
+  flicker,
+  heaveBigLog,
+  lowerBigLog,
+  plantsTheShovel,
+  tossedIn,
+  twinkle,
+} from "./moves";
 import {
   animate,
   arc,
@@ -15,7 +25,6 @@ import {
   hop,
   lean,
   par,
-  type Place,
   remove,
   seq,
   shake,
@@ -30,11 +39,13 @@ import {
 /** Left of the fire and a step nearer than its base, so he is drawn in front of it. */
 export const BESIDE_THE_FIRE = { x: 76, y: 138 };
 const MATCH_IN_HAND = { x: 87, y: 131 };
-const WOOD_SET_ASIDE = { x: 121, y: 139 };
 const CAT_COMES_IN = { x: 116, y: 206 };
 const CAT_SAYS_HELLO = { x: 101, y: 154 };
 const FRIEND_TENT_DOOR = { x: 146, y: 116 };
 const BY_THE_POT = { x: 118, y: 139 };
+const WITHIN_REACH_OF_THE_PILE = { x: SPOTS.pile.x + 13, y: SPOTS.pile.y + 2 };
+/** Up and left of the pit, so the way from it to the shovel keeps off the stones. */
+const CLEAR_OF_THE_PIT = { x: 80, y: 122 };
 /** Behind whoever sits on the log, as the scenery has it. */
 const SEAT_DEPTH = SEATS.left[0].y - 1;
 
@@ -96,22 +107,26 @@ const catArrives = (waves: boolean): Step =>
     express("jordan", "smile"),
   );
 
-/** Digs the pit where the fire will be and rings it with stones. */
+/**
+ * Fetches the shovel from where it stands, digs the pit where the fire will be and rings it with
+ * stones, then takes the shovel back.
+ */
 const digThePit: Step = seq(
+  fetchesTheShovel("jordan", "hurry"),
+  walk("jordan", BESIDE_THE_FIRE, { pace: "hurry" }),
+  face("jordan", "right"),
   spawn("pit", "firePitDugA", "firePit"),
   par(
-    animate("jordan", "dig", 1400, { frameMs: 350 }),
-    seq(wait(700), spawn("pit", "firePitDugB", "firePit")),
+    animate("jordan", "dig", 1100, { frameMs: 275 }),
+    seq(wait(550), spawn("pit", "firePitDugB", "firePit")),
   ),
   remove("pit"),
   show("firePit"),
   show("firePitFront"),
   twinkle({ x: 96, y: 122 }),
+  walk("jordan", CLEAR_OF_THE_PIT, { pace: "hurry" }),
+  plantsTheShovel("jordan", "hurry"),
 );
-
-/** Bends to the wood and shifts it, stack and all. */
-const shiftsTheWood = (to: Place): Step =>
-  par(animate("jordan", "pickUpA", 380), arc("stack", to, { ms: 380, height: 7 }));
 
 /**
  * The big log by the pile goes to the fire's left for a seat before he strikes the match. The
@@ -125,61 +140,76 @@ const bringsHisSeat: Step = seq(
   lowerBigLog("jordan", "seat", SPOTS.logLeft, "left", SEAT_DEPTH),
 );
 
-const lighting = (camp: "pit" | "bare", seat: "a big log" | "none"): Step =>
+/** Wood from the pile, carried to the fire spot and laid there as the stack the match will light. */
+const buildsTheFire = (pace: "walk" | "hurry"): Step =>
   seq(
-    ...(seat === "none" ? [] : [bringsHisSeat]),
+    walk("jordan", WITHIN_REACH_OF_THE_PILE, { pace }),
+    face("jordan", "left"),
+    animate("jordan", "pickUp", 380, { frameMs: 240, loop: false }),
+    carry("jordan", "wood", "log", { inFrame: true }),
     walk("jordan", BESIDE_THE_FIRE),
     face("jordan", "right"),
-    ...(camp === "pit"
-      ? [
-          hide("fire"),
-          spawn("stack", "campfireUnlit", "fire"),
-          shiftsTheWood(WOOD_SET_ASIDE),
-          digThePit,
-          shiftsTheWood("fire"),
-          remove("stack"),
-          show("fire"),
-        ]
-      : []),
     hide("matches"),
-    strike(1650),
+    animate("jordan", "setDownA", 240),
+    remove("wood"),
+    spawn("stack", "campfireUnlit", "fire"),
+    animate("jordan", "pickUpA", 260),
+  );
+
+const lighting = (camp: "pit" | "bare", seat: "a big log" | "none"): Step =>
+  seq(
+    ...(camp === "pit" ? [digThePit] : []),
+    ...(seat === "none" ? [] : [bringsHisSeat]),
+    buildsTheFire(camp === "pit" ? "hurry" : "walk"),
+    strike(1200),
     swap(),
+    remove("stack"),
     ...(seat === "none" ? [] : [remove("seat")]),
     par(flareUp(650), startled),
     express("jordan", "smile"),
-    wait(350),
+    wait(100),
     catArrives(true),
     par(walk("jordan", "home"), walk("cat", "home")),
     express("jordan", null),
-    wait(300),
+    wait(150),
   );
 
-/** No wood: the guitar starts the fire, and he has it back out before it is more than singed. */
+/** Behind the guitar where he stood it, so it is in plain sight as he moves it. */
+const BEHIND_THE_GUITAR = { x: SPOTS.charredGuitar.x - 13, y: SPOTS.charredGuitar.y - 2 };
+const AS_KINDLING = { x: SPOTS.fire.x + 1, y: SPOTS.fire.y };
+/** Where `setsTheGuitarDown` has it in his hands. */
+const GUITAR_HELD = { by: "jordan", dx: 10, dy: -10 };
+
+/**
+ * No wood: he looks to where a pile would be, lifts the guitar he stood down as he got up and
+ * lays it where the fire will be. He has it back out before it is more than singed.
+ */
 const lightingWithTheGuitar = (camp: "pit" | "bare"): Step =>
   seq(
-    carry("jordan", "guitarInHand", "guitar"),
+    ...(camp === "pit" ? [digThePit] : []),
+    walk("jordan", BEHIND_THE_GUITAR),
+    face("jordan", "pile"),
+    wait(200),
+    emote("jordan", "emoteQuestion", 650),
+    face("jordan", "right"),
+    animate("jordan", "pickUpA", 220),
+    par(
+      animate("jordan", "pickUpB", 180),
+      arc(GUITAR_SET_ASIDE, GUITAR_HELD, { ms: 180, height: 0 }),
+    ),
+    par(shake("jordan", 400), emote("jordan", "emoteEllipsisC", 600)),
+    par(lean("jordan", 380, 2), arc(GUITAR_SET_ASIDE, AS_KINDLING, { ms: 380, height: 8 })),
+    hide("matches"),
     walk("jordan", BESIDE_THE_FIRE),
     face("jordan", "right"),
-    ...(camp === "pit"
-      ? [remove("guitarInHand"), digThePit, carry("jordan", "guitarInHand", "guitar")]
-      : []),
-    hide("matches"),
-    emote("jordan", "emoteEllipsisC", 800),
-    par(shake("jordan", 500), emote("jordan", "emoteSweat", 800)),
-    remove("guitarInHand"),
-    spawn("kindling", "guitar", { x: 96, y: 133 }),
-    animate("jordan", "pickUpA", 350),
-    strike(1500),
+    strike(1350),
     swap(),
     par(flareUp(650), startled),
-    par(hop("jordan", 280, 3), arc("kindling", { x: 83, y: 134 }, { ms: 280, height: 8 })),
-    remove("kindling"),
-    carry("jordan", "guitarInHand", "guitar"),
-    emote("jordan", "emoteSweat", 800),
+    par(hop("jordan", 300, 3), arc(GUITAR_SET_ASIDE, "charredGuitar", { ms: 300, height: 10 })),
+    emote("jordan", "emoteSweat", 700),
     express("jordan", "smile"),
     catArrives(false),
     par(walk("jordan", "home"), walk("cat", "home")),
-    remove("guitarInHand"),
     express("jordan", null),
     wait(300),
   );

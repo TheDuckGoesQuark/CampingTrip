@@ -47,6 +47,7 @@ describe.each([
   ["by his tent", ["tent", "shovel"] as Item[]],
   ["by a burning fire", ["tent", "axe", "matches", "shovel"] as Item[]],
   ["where it was left before the tent", SHOVEL_FIRST],
+  ["where it was left, with a fire lit since", ["matches", "shovel", "tent", "axe"] as Item[]],
 ])("digging the bowl with the shovel %s", (_, order) => {
   const compiled = shovelOf(order, "bowl");
   const inHand = startOf(compiled, (step) => step.do === "carry" && step.prop === "spade");
@@ -85,6 +86,26 @@ describe.each([
 
   it("ends with him at home", () => {
     expect(looseEnds(compiled)).toEqual([]);
+  });
+});
+
+describe.each([
+  ["tossed to him", ["tent", "axe", "matches", "shovel"] as Item[]],
+  ["left before the tent", ["matches", "shovel", "tent", "axe"] as Item[]],
+])("ringing a burning fire with the shovel %s", (_, order) => {
+  const compiled = shovelOf(order, "bowl");
+  const ringed = shownAt(compiled, "firePit");
+
+  it("digs the ring with the shovel in his hands and nowhere else", () => {
+    expect(compiled.before.items.matches).toBe("lit");
+    expect(frameOf(jordanAt(compiled, ringed).look)).toMatch(/^dig/);
+    expect(apart(jordanAt(compiled, ringed).at, SPOTS.firePit)).toBeLessThan(30);
+    expect(stagingAt(compiled, ringed).hidden.has("shovel")).toBe(true);
+    expect(stagingAt(compiled, ringed).props.filter((p) => p.sprite === "shovel")).toEqual([]);
+  });
+
+  it("rings the fire before he digs the bowl", () => {
+    expect(ringed).toBeLessThan(swapOf(compiled));
   });
 });
 

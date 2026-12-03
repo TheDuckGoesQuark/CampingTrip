@@ -34,8 +34,8 @@ import {
   walk,
 } from "./cinematics/steps";
 import { isKnown, sizeOf } from "./grids";
-import { CROWD, SCENE, SEATS, SPOTS } from "./layout";
-import { type DrawOp, type Playing, sceneOf, sceneOfBeats } from "./scene";
+import { CROWD, PILE_SLOTS, SCENE, SEATS, SPOTS } from "./layout";
+import { type DrawOp, type Playing, sceneOf } from "./scene";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
 
@@ -97,14 +97,31 @@ describe("sceneOf", () => {
   });
 
   it("grows the wood pile with each small log, and not with the big one", () => {
-    const piles = (camp: Camp) => ids(sceneOf(camp, 0).ops).filter((id) => id.startsWith("pile"));
-    expect(piles(after(2))).toEqual(["pile0a"]);
-    expect(piles(after(3)).sort()).toEqual(["pile0a", "pile0b"]);
-    expect(piles(after(4))).toEqual(["pile0"]);
-    expect(piles(after(5))).toEqual(["pile0"]);
-    expect(piles(after(6)).sort()).toEqual(["pile0", "pile1a"]);
-    expect(piles(after(7)).sort()).toEqual(["pile0", "pile1a", "pile1b"]);
-    expect(piles(after(8)).sort()).toEqual(["pile0", "pile1"]);
+    const pile = (camp: Camp) => gridOf(sceneOf(camp, 0).ops, "pile");
+    expect(pile(after(1))).toBeUndefined();
+    expect(pile(after(2))).toBe("woodPile1");
+    expect(pile(after(3))).toBe("woodPile2");
+    expect(pile(after(4))).toBe("woodPile3");
+    expect(pile(after(5))).toBe("woodPile3");
+    expect(pile(after(6))).toBe("woodPile4");
+    expect(pile(after(7))).toBe("woodPile5");
+    expect(pile(after(8))).toBe("woodPile6");
+  });
+
+  it("draws every size of pile from one anchor, each log where its slot says", () => {
+    const sizes = [1, 2, 3, 4, 5, 6].map((count) => sizeOf(`woodPile${count}`));
+    expect(new Set(sizes.map((size) => `${size.width}x${size.height}`)).size).toBe(1);
+    const { ops } = sceneOf(after(8), 0);
+    const pile = find(ops, "pile")!;
+    const { width, height } = sizes[0];
+    expect(PILE_SLOTS).toHaveLength(6);
+    for (const slot of PILE_SLOTS) {
+      expect(slot.x).toBeGreaterThan(pile.x);
+      expect(slot.x).toBeLessThan(pile.x + width);
+      expect(slot.y).toBeGreaterThan(pile.y);
+      expect(slot.y).toBeLessThanOrEqual(pile.y + height);
+    }
+    expect(PILE_SLOTS[0]).toEqual({ x: SPOTS.pile.x - 8, y: SPOTS.pile.y });
   });
 
   it("lays the axe on the ground until there is a log, then leans it on the pile", () => {
@@ -114,12 +131,12 @@ describe("sceneOf", () => {
     const { ops } = sceneOf(after(2), 0);
     expect(gridOf(ops, "axe")).toBe("axeLeaning");
     const axe = find(ops, "axe")!;
-    const pile = find(ops, "pile0a")!;
+    const pile = find(ops, "pile")!;
     const reach = axe.x + sizeOf("axeLeaning").width;
     expect(reach).toBeGreaterThan(pile.x);
-    expect(reach).toBeLessThan(pile.x + sizeOf("log").width / 2);
+    expect(reach).toBeLessThanOrEqual(PILE_SLOTS[0].x + 1);
     expect(axe.x).toBeLessThan(pile.x);
-    expect(ids(ops).indexOf("axe")).toBeGreaterThan(ids(ops).indexOf("pile0a"));
+    expect(ids(ops).indexOf("axe")).toBeGreaterThan(ids(ops).indexOf("pile"));
   });
 
   it("lays the big log by the pile while no fire burns, clear of the axe and the small logs", () => {
@@ -131,8 +148,8 @@ describe("sceneOf", () => {
     const big = box(find(ops, "bigLog")!);
     expect(gridOf(ops, "bigLog")).toBe("sittingLogLeft");
     expect(big.left).toBeGreaterThanOrEqual(0);
-    const others = ops.filter((op) => op.id === "axe" || op.id.startsWith("pile"));
-    expect(others.length).toBeGreaterThan(2);
+    const others = ops.filter((op) => op.id === "axe" || op.id === "pile");
+    expect(others).toHaveLength(2);
     for (const other of others.map(box)) {
       const apart =
         big.right <= other.left ||
@@ -143,8 +160,9 @@ describe("sceneOf", () => {
     }
   });
 
-  it("stacks an unlit fire once there are logs, and lights it with the matches", () => {
-    expect(gridOf(sceneOf(after(2), 0).ops, "fire")).toBe("campfireUnlit");
+  it("has no fire of any kind until the matches light one", () => {
+    expect(find(sceneOf(after(2), 0).ops, "fire")).toBeUndefined();
+    expect(find(sceneOf(play(["guitar", "tent", "axe"]), 0).ops, "fire")).toBeUndefined();
     expect(gridOf(sceneOf(after(3), 0).ops, "fire")).toBe("campfireSmallA");
     expect(gridOf(sceneOf(after(8), 0).ops, "fire")).toBe("campfireLargeA");
   });
@@ -226,7 +244,8 @@ describe("sceneOf", () => {
   });
 
   it("keeps the crowd's feet off the wood pile and the axe", () => {
-    const pile = { right: SPOTS.pile.x + 30, bottom: SPOTS.pile.y };
+    const reach = sizeOf("woodPile6").width / 2 + 4;
+    const pile = { right: SPOTS.pile.x + reach, bottom: SPOTS.pile.y };
     for (const member of CROWD) {
       const left = member.x - 9;
       const head = member.y - PERSON_CELL.height + 4;
@@ -331,11 +350,9 @@ describe("sceneOf, while a cinematic plays", () => {
     const before = after(1);
     const script = seq(wait(500), swap(), wait(500));
     expect(
-      find(sceneOf(before, 0, staged(before, "axe", script, 400)).ops, "pile0a"),
+      find(sceneOf(before, 0, staged(before, "axe", script, 400)).ops, "pile"),
     ).toBeUndefined();
-    expect(
-      find(sceneOf(before, 0, staged(before, "axe", script, 500)).ops, "pile0a"),
-    ).toBeDefined();
+    expect(find(sceneOf(before, 0, staged(before, "axe", script, 500)).ops, "pile")).toBeDefined();
   });
 
   it("is exactly the settled camp once the cinematic is over", () => {
@@ -367,7 +384,7 @@ describe("sceneOf, while a cinematic plays", () => {
     const script = seq(show("axe"), wait(100), hide("axe"), hide("tent"), wait(100));
     const first = sceneOf(before, 0, staged(before, "axe", script, 50)).ops;
     expect(ids(first)).toEqual(expect.arrayContaining(["axe", "tent"]));
-    expect(find(first, "pile0a")).toBeUndefined();
+    expect(find(first, "pile")).toBeUndefined();
     const second = sceneOf(before, 0, staged(before, "axe", script, 150)).ops;
     expect(ids(second)).not.toEqual(expect.arrayContaining(["axe"]));
     expect(find(second, "tent")).toBeUndefined();
@@ -475,77 +492,18 @@ describe("sceneOf, while a cinematic plays", () => {
   });
 });
 
-describe("sceneOfBeats", () => {
-  const camp = after(6);
-  const one = (script: Step, time: number): Playing => ({
-    cinematic: compile(script, camp, camp),
-    time,
-  });
-  const at = (ops: readonly DrawOp[], id: string) => {
-    const op = find(ops, id)!;
-    return { x: op.x, y: op.y };
-  };
-
-  it("is the single-cinematic scene when only one is playing", () => {
-    const playing = one(seq(walk("jordan", "fire", { ms: 1000 }), wait(200)), 400);
-    expect(sceneOfBeats(camp, 0, [playing])).toEqual(sceneOf(camp, 0, playing));
-  });
-
-  it("moves each cinematic's own actors at once", () => {
-    const his = one(walk("jordan", "byPile", { ms: 1000 }), 500);
-    const hers = one(walk("friend", "berries", { ms: 1000 }), 500);
-    const both = sceneOfBeats(camp, 0, [his, hers]).ops;
-    expect(at(both, "jordan")).toEqual(at(sceneOf(camp, 0, his).ops, "jordan"));
-    expect(at(both, "friend")).toEqual(at(sceneOf(camp, 0, hers).ops, "friend"));
-    expect(ids(both).filter((id) => id === "jordan" || id === "friend")).toHaveLength(2);
-  });
-
-  it("lays a reaction over an actor another cinematic is moving, where that one has him", () => {
-    const walking = one(walk("jordan", "byPile", { ms: 1000 }), 500);
-    const reacting = one(seq(emote("jordan", "emoteHeart", 800), wait(100)), 300);
-    const { ops } = sceneOfBeats(camp, 0, [walking, reacting]);
-    expect(at(ops, "jordan")).toEqual(at(sceneOf(camp, 0, walking).ops, "jordan"));
-    expect(find(ops, "emote-jordan")).toMatchObject({ grid: "emoteHeart" });
-    expect(find(ops, "jordan")).toMatchObject({ sheet: "people", frame: expect.any(Number) });
-  });
-
-  it("gives a reacting actor's body to its animation only while nobody is walking it", () => {
-    const waving = one(animate("jordan", "wave", 800), 100);
-    const alone = find(sceneOfBeats(camp, 0, [waving]).ops, "jordan");
-    expect(alone).toMatchObject({ sheet: "actions", frame: JORDAN_ACTIONS.wave[0].column });
-    const walking = one(walk("jordan", "byPile", { ms: 1000 }), 500);
-    const busy = find(sceneOfBeats(camp, 0, [walking, waving]).ops, "jordan");
-    expect(busy).toMatchObject({ sheet: "people" });
-  });
-
-  it("swaps each item's picture on its own cinematic's swap", () => {
-    const before = after(1);
-    const axe = apply(before, { item: "axe", from: "unplaced", to: "log1" });
-    const berries = apply(axe, { item: "berries", from: "unplaced", to: "out" });
-    const first = { cinematic: compile(seq(wait(500), swap(), wait(500)), before, axe), time: 600 };
-    const second = (time: number) => ({
-      cinematic: compile(seq(wait(500), swap(), wait(500)), axe, berries),
-      time,
-    });
-    const early = ids(sceneOfBeats(before, 0, [first, second(100)]).ops);
-    expect(early).toContain("pile0a");
-    expect(early).not.toContain("berries");
-    expect(ids(sceneOfBeats(before, 0, [first, second(600)]).ops)).toContain("berries");
-  });
-
-  it("keeps a finished cinematic's change in the picture while another plays on", () => {
+describe("a cinematic over the camp", () => {
+  it("is the camp after it once its time is up", () => {
     const before = after(1);
     const axe = apply(before, { item: "axe", from: "unplaced", to: "log1" });
     const done = { cinematic: compile(seq(swap(), wait(200)), before, axe), time: 900 };
-    const still = { cinematic: compile(wait(2000), axe, axe), time: 900 };
-    expect(ids(sceneOfBeats(before, 0, [done, still]).ops)).toContain("pile0a");
+    expect(sceneOf(before, 0, done)).toEqual(sceneOf(axe, 0));
   });
 
-  it("lets night fall by each cinematic's own share of it", () => {
+  it("lets night fall by the share of it that has played", () => {
     const before = after(3);
     const night = press(before, "shovel").lastTurn.slice(0, 3).reduce(apply, before);
     const dusk = { cinematic: compile(wait(1000), before, night), time: 250 };
-    const other = { cinematic: compile(wait(4000), before, before), time: 3000 };
-    expect(sceneOfBeats(before, 0, [dusk, other]).night).toBeCloseTo(0.25);
+    expect(sceneOf(before, 0, dusk).night).toBeCloseTo(0.25);
   });
 });

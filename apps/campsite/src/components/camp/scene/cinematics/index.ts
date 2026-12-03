@@ -4,6 +4,7 @@ import { berries } from "./berries";
 import { defaultScript } from "./defaults";
 import { compile, type Compiled } from "./evaluate";
 import { guitar } from "./guitar";
+import { leavesTheGuitar, withTheGuitarSetAside } from "./guitarAside";
 import { lights } from "./lights";
 import { matches } from "./matches";
 import { moka } from "./moka";
@@ -33,7 +34,17 @@ export function written(transition: Transition, moment: Moment): Cinematic | und
   );
 }
 
-export function cinematicFor(transition: Transition, moment: Moment): Compiled {
-  const script = written(transition, moment)?.script ?? defaultScript(moment.before, moment.after);
-  return compile(script, moment.before, moment.after);
+/**
+ * The cinematic that plays for a transition. Any but the guitar's own that takes the player from
+ * where he rests with the guitar has him stand it by him first and take it up again at the end.
+ */
+export function cinematicFor(
+  transition: Transition,
+  { before, after, turnStart }: Moment,
+): Compiled {
+  const moment = { before, after, turnStart };
+  const script = written(transition, moment)?.script ?? defaultScript(before, after);
+  const compiled = compile(script, before, after);
+  if (transition.item === "guitar" || !leavesTheGuitar(compiled)) return compiled;
+  return compile(withTheGuitarSetAside(script, before), before, after);
 }

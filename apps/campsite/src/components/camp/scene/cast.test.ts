@@ -8,10 +8,13 @@ import {
   JORDAN_ACTIONS,
   MUG_ROWS,
 } from "../art/people";
-import { type Item, play } from "../engine/rules";
+import { apply, guards, type Item, play } from "../engine/rules";
 import { castOf, CROWD_IDS, type Look, looksOf, type Member } from "./cast";
+import { cinematicFor } from "./cinematics";
+import { looseEnds, stagingAt } from "./cinematics/evaluate";
 import { idleFace, idleLook } from "./idle";
 import { HOMES, SEATS, SPOTS } from "./layout";
+import { sceneOf } from "./scene";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
 const gathered = castOf(play(BEST));
@@ -147,5 +150,51 @@ describe("before anyone comes", () => {
     expect(member("cat", cast)).toMatchObject({ at: HOMES.cat, rest: { grid: "catAsleep" } });
     expect(cast.every((one) => one.mood === undefined)).toBe(true);
     expect(idleFace(member("jordan", cast), 0)).toBeUndefined();
+  });
+});
+
+describe("the goose holding the bridge", () => {
+  const order: Item[] = ["tent", "axe", "matches", "shovel", "berries", "moka", "guitar"];
+  const camp = play(order);
+  const goose = member("goose", castOf(camp));
+
+  it("rests at the camp end of the bridge, facing the camp, though it is no guest", () => {
+    expect(camp.items.berries).toBe("guarding");
+    expect(guards.gooseHere.test(camp)).toBe(false);
+    expect(goose).toMatchObject({
+      at: HOMES.gooseOnGuard,
+      facing: "left",
+      rest: { grid: "goose" },
+    });
+    expect(HOMES.gooseOnGuard.x).toBe(SPOTS.forest.x);
+    expect(HOMES.gooseOnGuard.y).toBeGreaterThan(SPOTS.forest.y);
+    expect(HOMES.gooseOnGuard.y).toBeLessThan(SPOTS.forestPath.y);
+  });
+
+  it("honks now and then, and stands wary in between", () => {
+    const looks = new Set(every(50, 20_000).map((clock) => frameOf(idleLook(goose, clock))));
+    expect(looks).toEqual(new Set(["goose", "gooseIdleB", "gooseHonkA", "gooseHonkB"]));
+  });
+
+  it("keeps the bridge it holds in the picture", () => {
+    const ids = sceneOf(camp, 0).ops.map((op) => op.id);
+    expect(ids).toEqual(expect.arrayContaining(["bridge", "goose"]));
+  });
+
+  it("gets there with nothing left out of place", () => {
+    const turnStart = play(order.slice(0, -1));
+    let before = turnStart;
+    for (const transition of camp.lastTurn) {
+      const after = apply(before, transition);
+      if (transition.item === "berries") {
+        const compiled = cinematicFor(transition, { before, after, turnStart });
+        expect(looseEnds(compiled)).toEqual([]);
+        const pose = stagingAt(compiled, compiled.duration).actors.find(
+          (actor) => actor.id === "goose",
+        );
+        expect(pose?.at).toEqual(HOMES.gooseOnGuard);
+      }
+      before = after;
+    }
   });
 });

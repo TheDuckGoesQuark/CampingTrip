@@ -167,6 +167,7 @@ function withMug(member: Member): Member {
 const STROKING: Rhythm = { every: 6400, for: 4600, frameMs: 420 };
 const SIPPING: Rhythm = { every: 5600, for: 800 };
 const DANCING: Rhythm = { every: 7000, for: 2600, frameMs: 200 };
+const HONKING: Rhythm = { every: 5200, for: 700, frameMs: 350 };
 const SMILING = { face: "smile", share: 1 };
 const SMILING_ON_AND_OFF = { face: "smile", share: 0.6 };
 
@@ -233,17 +234,19 @@ export function castOf(camp: Camp): Member[] {
       },
     });
   }
-  if (guards.gooseHere.test(camp)) {
-    const fed = items.berries !== "goose";
+  const onGuard = items.berries === "guarding";
+  if (guards.gooseHere.test(camp) || onGuard) {
+    const fed = items.berries !== "goose" && !onGuard;
+    const byFire = gathered || items.berries === "gooseByFire";
     cast.push({
       id: "goose",
       // The music brings it to the fire, fish or no fish.
-      at: gathered || items.berries === "gooseByFire" ? HOMES.gooseByFire : HOMES.goose,
+      at: onGuard ? HOMES.gooseOnGuard : byFire ? HOMES.gooseByFire : HOMES.goose,
       facing: "left",
       seated: false,
       rest: { grid: fed ? "gooseBerries" : "goose" },
-      idle: gathered ? "dance" : undefined,
-      rhythm: gathered ? DANCING : undefined,
+      idle: gathered ? "dance" : onGuard ? "honk" : undefined,
+      rhythm: gathered ? DANCING : onGuard ? HONKING : undefined,
       animations: {
         walk: fed ? ["gooseBerriesWalkA", "gooseBerriesWalkB"] : ["gooseWalkA", "gooseWalkB"],
         carry: ["gooseFishWalkA", "gooseFishWalkB"],

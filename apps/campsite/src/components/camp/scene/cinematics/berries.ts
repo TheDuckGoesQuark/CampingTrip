@@ -1,9 +1,11 @@
 import { guards } from "../../engine/rules";
-import { type Point, SPOTS } from "../layout";
+import { sizeOf } from "../grids";
+import { FOREST_TILE, HOMES, PATH_X, type Point, SPOTS } from "../layout";
 import { dash, flicker, ripple, tossedIn } from "./moves";
 import {
   animate,
   arc,
+  bob,
   carry,
   type Cinematic,
   emote,
@@ -11,11 +13,13 @@ import {
   exit,
   express,
   face,
+  hide,
   hop,
   lean,
   par,
   remove,
   seq,
+  shake,
   spawn,
   type Pace,
   type Step,
@@ -36,6 +40,97 @@ const ROUND_THE_SEAT = { x: 160, y: 161 };
 const THROUGH_THE_CROWD = { x: 152, y: 150 };
 /** Off his seat and towards the goose, which is what makes its arrival wait for him to be home. */
 const A_STEP_CLOSER = { rest: "jordan", dx: 8, dy: 4 } as const;
+
+const NEAR_BANK = { x: PATH_X, y: 70 };
+/** Far enough up the path that the trees draw over whoever stands there. */
+const IN_THE_TREES = { x: PATH_X, y: 34 };
+const DEEPER_IN = { x: PATH_X, y: 30 };
+/** Left of the path, so that the goose at the bridge is not behind his head. */
+const BACK_IN_CAMP = { x: 72, y: 126 };
+const PATH_TILE = Math.floor(PATH_X / FOREST_TILE);
+const TREES = sizeOf("forestEdgePath");
+const TREES_FOOT = { x: PATH_TILE * FOREST_TILE + TREES.width / 2, y: TREES.height };
+/** A row in front of the forest, which would draw over a bubble placed among its trees. */
+const OVER_THE_TREES = TREES.height + 16;
+
+const squawk = (sprite: "emoteExclaim" | "emoteAnger", at: Point, ms: number): Step =>
+  seq(
+    spawn("squawk", sprite, at, { lit: true, depth: OVER_THE_TREES }),
+    shake("squawk", ms, 1),
+    remove("squawk"),
+  );
+
+/** The trees on the path thrash while bubbles burst out of the canopy: nobody is in sight. */
+const commotionInTheTrees: Step = par(
+  seq(
+    // Over the still tile rather than in place of it, so the shake never opens a gap at its edges.
+    spawn("thrashing", "forestEdgePath", TREES_FOOT, { depth: TREES.height + 0.5 }),
+    shake("thrashing", 1680, 1),
+    remove("thrashing"),
+  ),
+  seq(
+    wait(150),
+    squawk("emoteExclaim", { x: 104, y: 26 }, 330),
+    squawk("emoteAnger", { x: 86, y: 20 }, 330),
+    squawk("emoteExclaim", { x: 112, y: 18 }, 280),
+    squawk("emoteAnger", { x: 94, y: 28 }, 280),
+    squawk("emoteExclaim", { x: 100, y: 14 }, 280),
+  ),
+);
+
+/** The goose gulps the bush down in one go, which is why the picture after has none. */
+const gulpTheBerries: Step = seq(
+  par(lean("goose", 300, -3), animate("goose", "gooseCatchA", 300)),
+  hide("berries"),
+  animate("goose", "gooseCatchC", 150),
+);
+
+/** He sets off for a log, the goose follows him into the forest, and only one of them is pleased. */
+const chasedOutOfTheForest = (berriesLeft: boolean): Step =>
+  seq(
+    par(
+      seq(
+        walk("jordan", "forestPath", { pace: "hurry" }),
+        walk("jordan", NEAR_BANK, { pace: "hurry" }),
+        walk("jordan", DEEPER_IN, { pace: "hurry" }),
+      ),
+      seq(
+        ...(berriesLeft ? [gulpTheBerries] : [wait(450)]),
+        face("goose", "left"),
+        animate("goose", "look", 450),
+        walk("goose", { x: 108, y: 96 }, { pace: "hurry" }),
+        walk("goose", NEAR_BANK, { pace: "hurry" }),
+        animate("goose", "look", 350),
+        walk("goose", IN_THE_TREES, { pace: "hurry" }),
+      ),
+    ),
+    wait(600),
+    commotionInTheTrees,
+    express("jordan", "surprised"),
+    par(
+      seq(
+        par(
+          dash("jordan", "forestPath", 830, "startled"),
+          seq(hop("jordan", 270, 4), hop("jordan", 270, 4), hop("jordan", 270, 3)),
+          seq(wait(250), emote("jordan", "emoteSweat", 580)),
+        ),
+        walk("jordan", BACK_IN_CAMP, { pace: "run" }),
+        face("jordan", HOMES.gooseOnGuard),
+        par(bob("jordan", 1040, 1), emote("jordan", "emoteSweat", 1040)),
+      ),
+      seq(
+        wait(620),
+        dash("goose", "home", 420, "flee", 90),
+        swap(),
+        par(animate("goose", "honk", 640, { frameMs: 160 }), emote("goose", "emoteAnger", 640)),
+        animate("goose", "look", 500),
+      ),
+    ),
+    express("jordan", null),
+    emote("jordan", "emoteEllipsisC", 750),
+    walk("jordan", "home"),
+    wait(150),
+  );
 
 const laugh = (actor: string, ms: number): Step =>
   seq(
@@ -213,6 +308,13 @@ export const berries: readonly Cinematic<"berries">[] = [
       fish: { from: { x: 114, y: 163 }, to: { x: 110, y: 163 } },
     }),
   },
+  {
+    item: "berries",
+    to: "guarding",
+    when: ({ before }) => before.items.berries === "goose",
+    script: chasedOutOfTheForest(true),
+  },
+  { item: "berries", to: "guarding", script: chasedOutOfTheForest(false) },
   {
     item: "berries",
     to: "chased",
