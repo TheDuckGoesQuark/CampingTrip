@@ -59,6 +59,7 @@ export const LEVELS = {
     goose: 2,
     gooseBerries: 3,
     chased: 3,
+    guarding: 2,
     gooseByFire: 4,
   },
   lights: {
@@ -116,7 +117,7 @@ const MISHAPS: { readonly [I in Item]: readonly StateOf<I>[] } = {
   axe: ["idle"],
   shovel: ["strandedStream", "strandedWide"],
   matches: ["spent"],
-  berries: ["shrivelled", "chased"],
+  berries: ["shrivelled", "chased", "guarding"],
   lights: ["dormant", "alone", "burnt"],
   moka: ["scorched", "stale"],
   guitar: ["sad", "burnt"],
@@ -147,6 +148,10 @@ const fireBurning = is("matches", "lit", "litWithGuitar", "night", "large", "coo
 const pondOrMore = is("shovel", "pond", "stream", "wide", "strandedStream", "strandedWide");
 const friendHere = is("lights", "held", "strung", "everywhere");
 const gooseHere = is("berries", "goose", "gooseBerries", "gooseByFire");
+const gooseGuarding = is("berries", "guarding");
+const night = is("matches", "night", "large", "cooking", "feast");
+const bridgeUp = is("shovel", "stream", "wide");
+const gooseAbout = (camp: Camp) => gooseHere(camp) || gooseGuarding(camp);
 const coffeeFresh = is("moka", "fresh");
 const foodReady = is("matches", "feast");
 
@@ -157,7 +162,7 @@ export const guards = {
     label: "the fire was lit with the guitar",
     test: is("matches", "litWithGuitar"),
   },
-  night: { label: "it is night", test: is("matches", "night", "large", "cooking", "feast") },
+  night: { label: "it is night", test: night },
   fireLarge: { label: "the fire is large", test: is("matches", "large", "cooking", "feast") },
   foodReady: { label: "the food is ready", test: foodReady },
   pondOrMore: { label: "there is a pond", test: pondOrMore },
@@ -168,10 +173,23 @@ export const guards = {
     label: "the forest can be reached",
     test: (camp) => !is("shovel", "strandedStream", "strandedWide")(camp),
   },
+  bridgeUp: { label: "the bridge is up", test: bridgeUp },
+  // False from the turn the goose gives chase, so that trip brings back no log.
+  bridgeFree: {
+    label: "no goose bars the bridge",
+    test: (camp) =>
+      !gooseGuarding(camp) &&
+      !(gooseHere(camp) && night(camp) && bridgeUp(camp) && !friendHere(camp)),
+  },
+  logsToFetch: {
+    label: "there are logs still to fetch",
+    test: is("axe", "log1", "log2", "log3", "log4", "log5", "log6"),
+  },
   someLogs: { label: "there are logs", test: (camp) => logsOf(camp) >= 1 },
   threeLogs: { label: "there are three logs", test: (camp) => logsOf(camp) >= 3 },
   bigLog: { label: "there is a big log", test: (camp) => logsOf(camp) >= 4 },
   friendHere: { label: "the friend is here", test: friendHere },
+  friendAway: { label: "the friend has not come", test: (camp) => !friendHere(camp) },
   lightsLit: { label: "the lights are lit", test: is("lights", "strung", "everywhere") },
   gooseHere: { label: "the goose is here", test: gooseHere },
   coffeeFresh: { label: "the coffee is fresh", test: coffeeFresh },
@@ -193,6 +211,8 @@ export const guards = {
 
 const g = guards;
 const waitsForTent = { to: "waiting", when: [g.noTent] } as const;
+// A goose in camp follows a lone camper over the bridge after dark and holds it against him.
+const gooseGivesChase = [g.night, g.bridgeUp, g.friendAway, g.logsToFetch] as const;
 
 export const MACHINES: { readonly [I in Item]: Machine<I> } = {
   tent: {
@@ -206,12 +226,12 @@ export const MACHINES: { readonly [I in Item]: Machine<I> } = {
   axe: {
     start: [waitsForTent, { to: "log1", when: [g.forestReachable] }, { to: "idle" }],
     grow: [
-      { from: "log1", to: "log2", when: [g.forestReachable] },
-      { from: "log2", to: "log3", when: [g.forestReachable] },
-      { from: "log3", to: "log4", when: [g.forestReachable] },
-      { from: "log4", to: "log5", when: [g.forestReachable] },
-      { from: "log5", to: "log6", when: [g.forestReachable] },
-      { from: "log6", to: "log7", when: [g.forestReachable] },
+      { from: "log1", to: "log2", when: [g.forestReachable, g.bridgeFree] },
+      { from: "log2", to: "log3", when: [g.forestReachable, g.bridgeFree] },
+      { from: "log3", to: "log4", when: [g.forestReachable, g.bridgeFree] },
+      { from: "log4", to: "log5", when: [g.forestReachable, g.bridgeFree] },
+      { from: "log5", to: "log6", when: [g.forestReachable, g.bridgeFree] },
+      { from: "log6", to: "log7", when: [g.forestReachable, g.bridgeFree] },
     ],
   },
   shovel: {
@@ -245,7 +265,9 @@ export const MACHINES: { readonly [I in Item]: Machine<I> } = {
     grow: [
       { from: "out", to: "goose", when: [g.pondOrMore] },
       { from: "out", to: "shrivelled" },
+      { from: "goose", to: "guarding", when: gooseGivesChase },
       { from: "goose", to: "gooseBerries" },
+      { from: "gooseBerries", to: "guarding", when: gooseGivesChase },
       // The cat comes with the fire, and only a fish from the river keeps it off the goose.
       { from: "gooseBerries", to: "gooseByFire", when: [g.fireBurning, g.riverWide] },
       { from: "gooseBerries", to: "chased", when: [g.fireBurning] },
@@ -387,6 +409,6 @@ export function endingOf(camp: Camp): Ending {
   if (camp.items.guitar === "burnt") return "burntGuitar";
   if (!guards.forestReachable.test(camp)) return "stranded";
   if (!guards.fireBurning.test(camp)) return "coldNight";
-  if (guards.gooseHere.test(camp) && !guards.friendHere.test(camp)) return "goose";
+  if (gooseAbout(camp) && !friendHere(camp)) return "goose";
   return "quiet";
 }

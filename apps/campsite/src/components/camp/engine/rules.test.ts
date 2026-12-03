@@ -53,11 +53,17 @@ function everyOrder() {
   const edgesTaken = new Set<string>();
   const turnsChangingAnItemTwice: Item[][] = [];
   const turnsNotStartingThePressedItem: Item[][] = [];
+  const gooseChases: { order: Item[]; logsThen: number; end: Camp }[] = [];
 
   for (const order of orders(ITEMS)) {
     let camp = emptyCamp;
+    let logsAtTheChase: number | undefined;
     for (const item of order) {
+      const logsBefore = logsOf(camp);
       camp = press(camp, item);
+      if (camp.lastTurn.some((transition) => transition.to === "guarding")) {
+        logsAtTheChase = logsBefore;
+      }
       const changed = camp.lastTurn.map((transition) => transition.item);
       if (new Set(changed).size !== changed.length) turnsChangingAnItemTwice.push(order);
       if (changed.filter((other) => other === item).length !== 1) {
@@ -69,6 +75,9 @@ function everyOrder() {
       }
     }
     if (isBest(camp)) best.push(order);
+    if (logsAtTheChase !== undefined) {
+      gooseChases.push({ order, logsThen: logsAtTheChase, end: camp });
+    }
     const ending = endingOf(camp);
     endings.set(ending, (endings.get(ending) ?? 0) + 1);
   }
@@ -79,6 +88,7 @@ function everyOrder() {
     edgesTaken,
     turnsChangingAnItemTwice,
     turnsNotStartingThePressedItem,
+    gooseChases,
   };
 }
 
@@ -263,6 +273,46 @@ describe("mishaps", () => {
     expect(guards.gooseHere.test(camp)).toBe(true);
   });
 
+  it("has the goose chase the camper out of the forest when he goes for a log alone after dark", () => {
+    const order: Item[] = ["tent", "axe", "matches", "shovel", "berries", "moka", "guitar"];
+    const before = play(order.slice(0, -1));
+    expect(before.items).toMatchObject({ berries: "goose", shovel: "stream", axe: "log5" });
+    expect(guards.night.test(before)).toBe(true);
+    const camp = mishapAfter(order, "berries");
+    expect(camp.items).toMatchObject({ berries: "guarding", axe: "log5" });
+    expect(guards.gooseHere.test(camp)).toBe(false);
+    expect(endingOf(press(camp, "lights"))).toBe("quiet");
+  });
+
+  it("keeps the bridge standing while the goose guards it", () => {
+    const camp = play(["tent", "axe", "matches", "shovel", "berries", "moka", "guitar"]);
+    expect(guards.bridgeUp.test(camp)).toBe(true);
+    expect(guards.forestReachable.test(camp)).toBe(true);
+    expect(guards.bridgeFree.test(camp)).toBe(false);
+  });
+
+  it("chases a goose that has eaten the berries just the same", () => {
+    const order: Item[] = ["tent", "axe", "lights", "shovel", "berries", "matches", "moka"];
+    expect(play(order).items.berries).toBe("gooseBerries");
+    const camp = mishapAfter([...order, "guitar"], "berries");
+    expect(camp.items.berries).toBe("guarding");
+    expect(endingOf(camp)).toBe("goose");
+  });
+
+  it("leaves the goose in camp when the friend arrives the turn it would give chase", () => {
+    const camp = play(["tent", "axe", "matches", "shovel", "berries", "moka", "lights"]);
+    expect(camp.items).toMatchObject({ berries: "gooseBerries", axe: "log6" });
+    expect(guards.bridgeFree.test(camp)).toBe(true);
+  });
+
+  it("fetches no log from the turn the goose gives chase", () => {
+    expect(all.gooseChases).not.toEqual([]);
+    for (const { order, logsThen, end } of all.gooseChases) {
+      expect(logsOf(end), order.join(" ")).toBe(logsThen);
+      expect(end.items.berries, order.join(" ")).toBe("guarding");
+    }
+  });
+
   it("leaves the lights on the ground by day, and nobody comes to help string them", () => {
     expect(mishapAfter(["tent", "lights"], "lights").items.lights).toBe("dormant");
     const order: Item[] = ["tent", "lights", "axe", "matches", "shovel", "berries"];
@@ -347,5 +397,24 @@ describe("endings", () => {
 
   it("give the gathering to one order alone", () => {
     expect(all.endings.get("gathering")).toBe(1);
+  });
+
+  it("count a goose on the bridge as company, so a chase ends with just the goose unless the friend comes", () => {
+    for (const { order, end } of all.gooseChases) {
+      const expected: Ending = guards.friendHere.test(end) ? "quiet" : "goose";
+      expect(endingOf(end), order.join(" ")).toBe(expected);
+    }
+  });
+
+  it("split every order between them in fixed numbers", () => {
+    expect(Object.fromEntries(all.endings)).toEqual({
+      gathering: 1,
+      burntGuitar: 4758,
+      stranded: 13266,
+      coldNight: 15024,
+      goose: 276,
+      quiet: 6995,
+    });
+    expect(all.gooseChases).toHaveLength(20);
   });
 });
