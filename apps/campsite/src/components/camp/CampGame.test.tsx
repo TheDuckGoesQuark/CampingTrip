@@ -167,10 +167,9 @@ describe("CampGame", () => {
       for (const card of cards()) expect(card).toHaveTextContent(NOT_FOUND);
     });
 
-    it("shows no tally or ending before the last press", () => {
+    it("shows no ending before the last press", () => {
       render(<CampGame />);
       playThrough(BEST.slice(0, 7));
-      expect(screen.queryByRole("heading", { name: "Tally" })).not.toBeInTheDocument();
       expect(pictures()).toEqual(Array(6).fill("cardBack"));
     });
 
@@ -200,22 +199,6 @@ describe("CampGame", () => {
     });
   });
 
-  it("tallies every item at MAX after the best order", () => {
-    render(<CampGame />);
-    playThrough(BEST);
-    const tally = within(screen.getByRole("heading", { name: "Tally" }).parentElement!);
-    const rows = tally.getAllByRole("listitem").map((row) => row.textContent);
-    expect(rows).toEqual(ITEMS.map((item) => `${BUTTONS[item]}MAX`));
-  });
-
-  it("tallies a lesser run by level", () => {
-    render(<CampGame />);
-    playThrough(BURNT);
-    const tally = within(screen.getByRole("heading", { name: "Tally" }).parentElement!);
-    expect(tally.getByText("Guitar").parentElement).toHaveTextContent("GuitarLv.1");
-    expect(tally.getByText("Tent").parentElement).toHaveTextContent("TentLv.3");
-  });
-
   it("starts again with every button back and the found ending kept", () => {
     render(<CampGame />);
     playThrough(BEST);
@@ -225,7 +208,6 @@ describe("CampGame", () => {
       expect(fill(item)).toHaveAttribute("data-fill", "0");
     }
     expect(outcome()).toHaveTextContent(START_PROMPT);
-    expect(screen.queryByRole("heading", { name: "Tally" })).not.toBeInTheDocument();
     expect(cards()[0]).toHaveTextContent(ENDINGS.gathering.name);
     expect(cards()[0]).not.toHaveAttribute("data-latest");
   });
@@ -307,11 +289,9 @@ describe("CampGame", () => {
         if (item !== "guitar") settle();
       }
       expect(outcome()).toHaveTextContent(SENTENCES.guitar.gathering);
-      expect(screen.queryByRole("heading", { name: "Tally" })).not.toBeInTheDocument();
       expect(pictures()[0]).toBe("cardBack");
 
       settle();
-      expect(screen.getByRole("heading", { name: "Tally" })).toBeInTheDocument();
       expect(outcome()).toHaveTextContent(ENDINGS.gathering.name);
       expect(pictures()[0]).toBe("cardGathering");
     });

@@ -35,7 +35,6 @@
 }
 
 .game .items,
-.game .tally,
 .game .cards {
   margin: 0;
   padding: 0;
@@ -46,7 +45,6 @@
 }
 
 .game .items li,
-.game .tally li,
 .game .cards li {
   margin: 0;
 }
@@ -129,8 +127,7 @@
   gap: var(--space-xs);
 }
 
-.face .sprite,
-.tally .sprite {
+.face .sprite {
   width: 32px;
   height: 32px;
 }
@@ -150,19 +147,6 @@
 .actions [aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.game .tally {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: var(--space-s);
-  margin-top: var(--space-s);
-}
-
-.game .tally li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-s);
 }
 
 .endings {

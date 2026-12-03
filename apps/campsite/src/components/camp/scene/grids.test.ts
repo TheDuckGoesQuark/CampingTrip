@@ -46,6 +46,8 @@ describe("the sprite registry", () => {
       "fireRingFront",
       "sittingLogLeft",
       "sittingLogRight",
+      "axeLeaning",
+      "axeLying",
       "mokaPotOnGrill",
     ];
     for (const name of wanted) expect(isKnown(name), name).toBe(true);

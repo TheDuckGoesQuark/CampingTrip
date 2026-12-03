@@ -1,6 +1,7 @@
 import type { Camp } from "../../engine/rules";
-import { SPOTS } from "../layout";
-import { flicker, tossedIn, twinkle } from "./moves";
+import { SEATS, SPOTS } from "../layout";
+import { bigLogsOf } from "../logs";
+import { atTheEndOf, flicker, heaveBigLog, lowerBigLog, tossedIn, twinkle } from "./moves";
 import {
   animate,
   arc,
@@ -14,6 +15,7 @@ import {
   hop,
   lean,
   par,
+  type Place,
   remove,
   seq,
   shake,
@@ -33,6 +35,8 @@ const CAT_COMES_IN = { x: 116, y: 206 };
 const CAT_SAYS_HELLO = { x: 101, y: 154 };
 const FRIEND_TENT_DOOR = { x: 146, y: 116 };
 const BY_THE_POT = { x: 118, y: 139 };
+/** Behind whoever sits on the log, as the scenery has it. */
+const SEAT_DEPTH = SEATS.left[0].y - 1;
 
 const shovelInUse = ({ items }: Camp) => items.shovel !== "unplaced" && items.shovel !== "waiting";
 
@@ -56,25 +60,6 @@ const startled: Step = par(
   animate("jordan", "startled", 650),
   hop("jordan", 300, 4),
   seq(express("jordan", "surprised"), emote("jordan", "emoteExclaim", 650)),
-);
-
-/** The sitting logs come in from either side while he looks one way and the other. */
-const seatsRollIn: Step = seq(
-  spawn("leftSeat", "sittingLogLeft", { x: -22, y: SPOTS.logLeft.y }),
-  spawn("rightSeat", "sittingLogRight", { x: 214, y: SPOTS.logRight.y }),
-  par(
-    arc("leftSeat", "logLeft", { ms: 1000, height: 0 }),
-    arc("rightSeat", "logRight", { ms: 1000, height: 0 }),
-    seq(face("jordan", "left"), wait(500), face("jordan", "right")),
-  ),
-  par(
-    arc("leftSeat", "logLeft", { ms: 200, height: 2 }),
-    arc("rightSeat", "logRight", { ms: 200, height: 2 }),
-  ),
-  show("seat0"),
-  show("seat1"),
-  remove("leftSeat"),
-  remove("rightSeat"),
 );
 
 const talk = (actor: string, ms: number): Step =>
@@ -124,30 +109,45 @@ const digThePit: Step = seq(
   twinkle({ x: 96, y: 122 }),
 );
 
-const lighting = (camp: "pit" | "bare"): Step =>
+/** Bends to the wood and shifts it, stack and all. */
+const shiftsTheWood = (to: Place): Step =>
+  par(animate("jordan", "pickUpA", 380), arc("stack", to, { ms: 380, height: 7 }));
+
+/**
+ * The big log by the pile goes to the fire's left for a seat before he strikes the match. The
+ * picture has it there only once the fire burns, so a prop lies in its place until the swap.
+ */
+const bringsHisSeat: Step = seq(
+  walk("jordan", atTheEndOf(SPOTS.bigLog, "right")),
+  hide("bigLog"),
+  heaveBigLog("jordan", "seat", SPOTS.bigLog, "right"),
+  par(walk("jordan", atTheEndOf(SPOTS.logLeft, "left")), emote("jordan", "emoteSweat", 600)),
+  lowerBigLog("jordan", "seat", SPOTS.logLeft, "left", SEAT_DEPTH),
+);
+
+const lighting = (camp: "pit" | "bare", seat: "a big log" | "none"): Step =>
   seq(
+    ...(seat === "none" ? [] : [bringsHisSeat]),
     walk("jordan", BESIDE_THE_FIRE),
     face("jordan", "right"),
     ...(camp === "pit"
       ? [
           hide("fire"),
           spawn("stack", "campfireUnlit", "fire"),
-          par(lean("jordan", 380, 2), arc("stack", WOOD_SET_ASIDE, { ms: 380, height: 7 })),
+          shiftsTheWood(WOOD_SET_ASIDE),
           digThePit,
-          par(lean("jordan", 380, 2), arc("stack", "fire", { ms: 380, height: 7 })),
+          shiftsTheWood("fire"),
           remove("stack"),
           show("fire"),
         ]
       : []),
     hide("matches"),
     strike(1650),
-    hide("seat0"),
-    hide("seat1"),
     swap(),
+    ...(seat === "none" ? [] : [remove("seat")]),
     par(flareUp(650), startled),
     express("jordan", "smile"),
     wait(350),
-    seatsRollIn,
     catArrives(true),
     par(walk("jordan", "home"), walk("cat", "home")),
     express("jordan", null),
@@ -168,10 +168,8 @@ const lightingWithTheGuitar = (camp: "pit" | "bare"): Step =>
     par(shake("jordan", 500), emote("jordan", "emoteSweat", 800)),
     remove("guitarInHand"),
     spawn("kindling", "guitar", { x: 96, y: 133 }),
-    lean("jordan", 350, 2),
+    animate("jordan", "pickUpA", 350),
     strike(1500),
-    hide("seat0"),
-    hide("seat1"),
     swap(),
     par(flareUp(650), startled),
     par(hop("jordan", 280, 3), arc("kindling", { x: 83, y: 134 }, { ms: 280, height: 8 })),
@@ -179,7 +177,6 @@ const lightingWithTheGuitar = (camp: "pit" | "bare"): Step =>
     carry("jordan", "guitarInHand", "guitar"),
     emote("jordan", "emoteSweat", 800),
     express("jordan", "smile"),
-    seatsRollIn,
     catArrives(false),
     par(walk("jordan", "home"), walk("cat", "home")),
     remove("guitarInHand"),
@@ -234,10 +231,22 @@ export const matches: readonly Cinematic<"matches">[] = [
   {
     item: "matches",
     to: "lit",
-    when: ({ before }) => shovelInUse(before),
-    script: lighting("pit"),
+    when: ({ before }) => shovelInUse(before) && bigLogsOf(before).byPile,
+    script: lighting("pit", "a big log"),
   },
-  { item: "matches", to: "lit", script: lighting("bare") },
+  {
+    item: "matches",
+    to: "lit",
+    when: ({ before }) => shovelInUse(before),
+    script: lighting("pit", "none"),
+  },
+  {
+    item: "matches",
+    to: "lit",
+    when: ({ before }) => bigLogsOf(before).byPile,
+    script: lighting("bare", "a big log"),
+  },
+  { item: "matches", to: "lit", script: lighting("bare", "none") },
   {
     item: "matches",
     to: "litWithGuitar",
@@ -269,7 +278,7 @@ export const matches: readonly Cinematic<"matches">[] = [
     script: seq(
       walk("jordan", "byPile"),
       face("jordan", "left"),
-      lean("jordan", 400, -2),
+      animate("jordan", "pickUp", 400, { frameMs: 240, loop: false }),
       carry("jordan", "fuel", "log", { inFrame: true }),
       walk("jordan", BESIDE_THE_FIRE),
       face("jordan", "right"),

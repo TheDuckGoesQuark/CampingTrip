@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { CROWD_ROWS, MUG_ROWS } from "../art/people";
+import {
+  type ActionFrame,
+  CAT_FRIEND_ACTIONS,
+  CROWD_ROWS,
+  FRIEND_ACTIONS,
+  JORDAN_ACTIONS,
+  MUG_ROWS,
+} from "../art/people";
 import { type Item, play } from "../engine/rules";
-import { castOf, CROWD_IDS, type Look, type Member } from "./cast";
+import { castOf, CROWD_IDS, type Look, looksOf, type Member } from "./cast";
 import { idleFace, idleLook } from "./idle";
 import { HOMES, SEATS, SPOTS } from "./layout";
 
@@ -107,6 +114,28 @@ describe("the gathering going on", () => {
       const faces = new Set(every(10, 40_000).map((clock) => idleFace(member(one.id), clock)));
       expect(faces, one.id).toEqual(new Set(["smile", "blink", undefined]));
     }
+  });
+});
+
+describe("a person's animations", () => {
+  const listed: Record<string, Record<string, readonly ActionFrame[]>> = {
+    jordan: JORDAN_ACTIONS,
+    friend: FRIEND_ACTIONS,
+    catFriend: CAT_FRIEND_ACTIONS,
+  };
+
+  it.each(Object.entries(listed))(
+    "has every action the art lists for %s under its name, one frame per letter",
+    (id, actions) => {
+      for (const [name, frames] of Object.entries(actions)) {
+        const looks = looksOf(member(id), name).map(frameOf);
+        expect(looks, name).toEqual(frames.map((_, index) => `${name}${"ABCDEFGH"[index]}`));
+      }
+    },
+  );
+
+  it("has no frames for an action the art does not list", () => {
+    expect(looksOf(member("jordan"), "noSuchAction")).toEqual([]);
   });
 });
 

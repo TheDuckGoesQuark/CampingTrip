@@ -1,4 +1,4 @@
-import { Button, Card, Text } from "@jordanscamp/ds";
+import { Button, Text } from "@jordanscamp/ds";
 import { lazy, Suspense, useId, useState } from "react";
 
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -24,7 +24,6 @@ import {
   ENDINGS,
   ENDINGS_TITLE,
   foundCount,
-  level,
   levelOutOf,
   MAX,
   NOT_FOUND,
@@ -32,7 +31,6 @@ import {
   SENTENCES,
   SKIP,
   START_PROMPT,
-  TALLY_TITLE,
   TITLE,
 } from "./strings";
 
@@ -63,11 +61,6 @@ const CARDS: Record<Ending, string> = {
 function sentenceOf(transition: Transition): string {
   const sentences: Record<string, string> = SENTENCES[transition.item];
   return sentences[transition.to] ?? "";
-}
-
-function tallyOf(camp: Camp, item: Item): string {
-  const reached = levelOf(camp, item);
-  return reached === MAX_LEVEL[item] ? MAX : level(reached);
 }
 
 type Standing = "unused" | "growing" | "mishap" | "max";
@@ -179,41 +172,6 @@ function Game() {
         ))}
       </ul>
 
-      <div className={styles.actions}>
-        <Button type="button" variant="subtle" size="sm" onClick={() => setCamp(emptyCamp)}>
-          {RESTART}
-        </Button>
-        {canSkip && (
-          <Button
-            type="button"
-            variant="subtle"
-            size="sm"
-            disabled={!playing}
-            focusableWhenDisabled
-            onClick={() => setSkipped(camp)}
-          >
-            {SKIP}
-          </Button>
-        )}
-      </div>
-
-      {over && (
-        <Card tone="sunken" padding="sm">
-          <Text variant="title-4" as="h3">
-            {TALLY_TITLE}
-          </Text>
-          <ul className={styles.tally}>
-            {ITEMS.map((item) => (
-              <li key={item}>
-                <Sprite name={ICONS[item]} />
-                <span>{BUTTONS[item]}</span>
-                <strong>{tallyOf(camp, item)}</strong>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
       <div className={styles.endings}>
         <Text variant="title-4" as="h3">
           {ENDINGS_TITLE}: {foundCount(found.length, ALL_ENDINGS.length)}
@@ -236,6 +194,24 @@ function Game() {
             );
           })}
         </ul>
+      </div>
+
+      <div className={styles.actions}>
+        <Button type="button" variant="subtle" size="md" onClick={() => setCamp(emptyCamp)}>
+          {RESTART}
+        </Button>
+        {canSkip && (
+          <Button
+            type="button"
+            variant="subtle"
+            size="md"
+            disabled={!playing}
+            focusableWhenDisabled
+            onClick={() => setSkipped(camp)}
+          >
+            {SKIP}
+          </Button>
+        )}
       </div>
     </section>
   );

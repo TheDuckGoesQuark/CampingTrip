@@ -55,8 +55,11 @@ describe("a turn", () => {
 
   it("runs beats that move different actors side by side", () => {
     expect(together(named(sixth, "axe"), named(sixth, "matches"))).toBe(true);
-    expect(together(named(sixth, "axe"), named(sixth, "berries"))).toBe(true);
     expect(named(sixth, "matches").startsAt).toBe(named(sixth, "axe").startsAt);
+  });
+
+  it("holds the goose's arrival until the player is back from the forest", () => {
+    expect(together(named(sixth, "axe"), named(sixth, "berries"))).toBe(false);
   });
 
   it("keeps beats that move the same actor one after another, in order", () => {

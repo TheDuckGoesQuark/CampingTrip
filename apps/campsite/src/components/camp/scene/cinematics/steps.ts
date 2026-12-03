@@ -4,7 +4,7 @@ import type { GridName } from "../grids";
 import { type Point, SPOTS } from "../layout";
 
 /** Art pixels a second. */
-export const PACES = { stroll: 24, walk: 34, hurry: 52, run: 84 } as const;
+export const PACES = { stroll: 32, walk: 46, hurry: 62, run: 84 } as const;
 export type Pace = keyof typeof PACES;
 
 export type SpotName = keyof typeof SPOTS;
@@ -50,6 +50,7 @@ export type Step =
   | { readonly do: "emote"; readonly actor: ActorId; readonly emote: string; readonly ms: number }
   | {
       readonly do: "hop" | "shake" | "lean" | "bob";
+      /** An actor, or a prop the script has brought into the scene. */
       readonly actor: ActorId;
       readonly ms: number;
       readonly by: number;
@@ -60,6 +61,7 @@ export type Step =
       readonly prop: string;
       readonly sprite?: GridName;
       readonly inFrame: boolean;
+      readonly frames: string;
     }
   | { readonly do: "drop"; readonly prop: string; readonly at?: Place }
   | {
@@ -147,13 +149,16 @@ export const shake = (actor: ActorId, ms = 400, by = 1): Step => ({ do: "shake",
 export const lean = (actor: ActorId, ms = 500, by = 2): Step => ({ do: "lean", actor, ms, by });
 export const bob = (actor: ActorId, ms = 800, by = 1): Step => ({ do: "bob", actor, ms, by });
 
-/** `inFrame` is for a prop the actor's carry frames already draw: it is held but not drawn again. */
+/**
+ * `inFrame` is for a prop the actor's carry frames already draw: it is held but not drawn again.
+ * `frames` names which of the actor's animations those are.
+ */
 export const carry = (
   actor: ActorId,
   prop: string,
   sprite?: GridName,
-  { inFrame = false }: { inFrame?: boolean } = {},
-): Step => ({ do: "carry", actor, prop, sprite, inFrame });
+  { inFrame = false, frames = "carry" }: { inFrame?: boolean; frames?: string } = {},
+): Step => ({ do: "carry", actor, prop, sprite, inFrame, frames });
 export const drop = (prop: string, at?: Place): Step => ({ do: "drop", prop, at });
 export const spawn = (
   prop: string,

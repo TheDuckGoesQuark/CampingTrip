@@ -34,6 +34,8 @@ const AT_THE_RIVER = { x: 174, y: 67 };
 const WHERE_THE_FISH_JUMPS = { x: 148, y: 60 };
 const ROUND_THE_SEAT = { x: 160, y: 161 };
 const THROUGH_THE_CROWD = { x: 152, y: 150 };
+/** Off his seat and towards the goose, which is what makes its arrival wait for him to be home. */
+const A_STEP_CLOSER = { rest: "jordan", dx: 8, dy: 4 } as const;
 
 const laugh = (actor: string, ms: number): Step =>
   seq(
@@ -50,10 +52,10 @@ const setOut = (carrying: boolean): Step =>
     walk("jordan", ROUND_THE_BACK),
     walk("jordan", BY_THE_BERRIES),
     face("jordan", "right"),
-    animate("jordan", "crouchA", 450),
+    par(animate("jordan", "pickUpA", 450), arc("punnet", "berries", { ms: 300, height: 3 })),
     remove("punnet"),
     swap(),
-    animate("jordan", "crouchA", 500),
+    animate("jordan", "pickUpA", 350),
     express("jordan", "smile"),
     par(hop("jordan", 320, 4), emote("jordan", "emoteHeart", 900)),
     express("jordan", null),
@@ -150,22 +152,25 @@ export const berries: readonly Cinematic<"berries">[] = [
       swap(),
       enter("goose", "offstage"),
       par(
-        walk("goose", "home", { pace: "stroll" }),
+        walk("goose", "home"),
         seq(
-          wait(900),
+          wait(450),
           par(
-            animate("jordan", "startled", 800),
+            animate("jordan", "startled", 650),
             hop("jordan", 300, 4),
-            seq(express("jordan", "surprised"), emote("jordan", "emoteExclaim", 900)),
+            seq(express("jordan", "surprised"), emote("jordan", "emoteExclaim", 650)),
           ),
         ),
       ),
-      wait(200),
-      animate("goose", "look", 700),
-      par(emote("goose", "emoteEllipsisC", 900), seq(wait(450), animate("goose", "look", 450))),
-      emote("jordan", "emoteQuestion", 800),
+      par(walk("jordan", A_STEP_CLOSER), animate("goose", "look", 500)),
+      par(
+        emote("goose", "emoteEllipsisC", 800),
+        seq(wait(400), animate("goose", "look", 400)),
+        seq(wait(250), emote("jordan", "emoteQuestion", 750)),
+      ),
       express("jordan", null),
-      wait(250),
+      walk("jordan", "home"),
+      wait(150),
     ),
   },
   {
