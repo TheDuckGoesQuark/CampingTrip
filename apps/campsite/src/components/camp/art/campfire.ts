@@ -1,6 +1,7 @@
 import type { PixelGrid } from "./types";
 
 // Frames differ in height and share a baseline: align them by their bottom row.
+// The rain frames are the small fire's size. steamA and steamB share a size, B the higher.
 // cspell:disable (rows are palette keys, not words)
 
 export const campfireUnlit: PixelGrid = [
@@ -138,4 +139,106 @@ export const campfireFlare: PixelGrid = [
   "kAeeSkAeeSkAeSkeSk",
   "keeSskeeSskeSskSsk",
   ".kkkkkkkkkkkkkkkk.",
+];
+
+export const campfireSputterA: PixelGrid = [
+  "..................",
+  "..................",
+  "..................",
+  "...........xx.....",
+  "..........xxhx....",
+  "...........hh.....",
+  "..........x.......",
+  "..........h.......",
+  "..........r.......",
+  "........r.or......",
+  "..kk...rooOr..kk..",
+  ".kAek.roOyOrr.eSk.",
+  ".keSkkrOyyOokkSsk.",
+  ".kAAk.kAAk.kAkkAk.",
+  "kAeeSkAeeSkAeSkeSk",
+  "keeSskeeSskeSskSsk",
+  ".kkkkkkkkkkkkkkkk.",
+];
+
+export const campfireSputterB: PixelGrid = [
+  "..................",
+  "..................",
+  "..................",
+  "............x.....",
+  "...........xxx....",
+  "............hh....",
+  "...........x......",
+  "...........h......",
+  "..........h.......",
+  ".........r........",
+  "..kk...r.oor..kk..",
+  ".kAek.rooOOorkeSk.",
+  ".keSkkroOyOokkSsk.",
+  ".kAAk.kAAk.kAkkAk.",
+  "kAeeSkAeeSkAeSkeSk",
+  "keeSskeeSskeSskSsk",
+  ".kkkkkkkkkkkkkkkk.",
+];
+
+export const campfireEmbers: PixelGrid = [
+  "..................",
+  "..................",
+  "..................",
+  "..................",
+  "..................",
+  "..........H.......",
+  ".........H........",
+  ".........H........",
+  "..........H.......",
+  ".......kk.k.......",
+  "..kk.kkKokkrk.kk..",
+  ".kAekKoOrkoyOkeSk.",
+  ".keSkrOyorKOrkSsk.",
+  ".kAAk.kAAk.kAkkAk.",
+  "kAeeSkAeeSkAeSkeSk",
+  "keeSskeeSskeSskSsk",
+  ".kkkkkkkkkkkkkkkk.",
+];
+
+export const campfireOut: PixelGrid = [
+  "..................",
+  "..................",
+  "...........hh.....",
+  "..........h..h....",
+  "..........h.......",
+  "...........h......",
+  "...........H......",
+  "......kk...H......",
+  ".....kHpk.H.......",
+  "......kKpk........",
+  "..kk...kKpkkkkkk..",
+  ".kAekKpKhKKhKkeSk.",
+  ".keSkHpKpKpKHkSsk.",
+  ".kAAk.kAAk.kAkkAk.",
+  "kAeeSkAeeSkAeSkeSk",
+  "keeSskeeSskeSskSsk",
+  ".kkkkkkkkkkkkkkkk.",
+];
+
+export const steamA: PixelGrid = [
+  "........",
+  "........",
+  "........",
+  "...xx...",
+  "..xxxxh.",
+  ".xxxxxh.",
+  ".hxxxhh.",
+  "..hhhh..",
+];
+
+export const steamB: PixelGrid = [
+  "..xx.x..",
+  ".xxxhxx.",
+  ".hxxxhh.",
+  "..hhh.h.",
+  ".h..h...",
+  "........",
+  "........",
+  "........",
 ];
