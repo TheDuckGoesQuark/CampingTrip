@@ -102,8 +102,8 @@ describe("fire and water", () => {
   });
 
   it("shimmers the water", () => {
-    expect(gridOf(sceneOf(after(5), 0).ops, "water")).toBe("riverPondA");
-    expect(gridOf(sceneOf(after(5), FRAME_MS).ops, "water")).toBe("riverPondB");
+    expect(gridOf(sceneOf(after(5), 0).ops, "water")).toBe("pondToChannel");
+    expect(gridOf(sceneOf(after(5), FRAME_MS).ops, "water")).toBe("pondToChannelB");
   });
 });
 

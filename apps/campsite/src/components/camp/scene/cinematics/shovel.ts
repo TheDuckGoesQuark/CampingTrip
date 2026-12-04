@@ -1,14 +1,18 @@
 import type { Camp } from "../../engine/rules";
 import { guards } from "../../engine/rules";
+import { fireInSight } from "../cast";
 import { sizeOf } from "../grids";
-import { type Point, POND, SEATS, SKY, SPOTS } from "../layout";
+import { COURSE_TILES, type Point, POND, POND_TILE, SEATS, SKY, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
+import { flareUp } from "./matches";
 import {
   arrivesWithThePack,
   AT_THE_PILE,
   atTheEndOf,
   AXE_IN_HAND,
+  dash,
   fetchesTheShovel,
+  fireGoesOut,
   firstPress,
   flicker,
   heaveBigLog,
@@ -19,6 +23,8 @@ import {
   ripple,
   SHOVEL_IN_HAND,
   shouldersTheShovel,
+  sputters,
+  steamOffTheFire,
   takesTheAxe,
   tossedIn,
   twinkle,
@@ -28,7 +34,10 @@ import {
   arc,
   carry,
   type Cinematic,
+  type Moment,
   emote,
+  enter,
+  exit,
   express,
   face,
   hide,
@@ -36,6 +45,7 @@ import {
   lean,
   par,
   rain,
+  redraw,
   remove,
   seq,
   shake,
@@ -136,7 +146,10 @@ const looksOver = (reaction: Step): Step =>
 
 /** Where the cloud stands once it has blown over, high in the sky band and clear of the trees. */
 const CLOUD_OVER = SKY - 6;
-const UNDER_THE_TENT = { x: 52, y: SKY + 116 };
+const FRIEND_TENT_DOOR = { x: 146, y: SKY + 116 };
+/** A step out of the tent, where he can see the pond and the fire both. */
+const OUT_OF_THE_TENT = { x: 70, y: SKY + 124 };
+const CAT_LOOKS_AT_THE_ASHES = { x: 110, y: SKY + 152 };
 
 const cloudBlowsOver = (prop: string, from: number, to: number): Step =>
   seq(
@@ -151,51 +164,253 @@ const firstDrop: Step = seq(
   remove("drop"),
 );
 
-/**
- * Clouds blow over, he holds a hand out to the first drop, and as it pours he runs for the tent
- * and watches the hole fill from under its edge, a stage at a time, until it is the picture's pond.
- */
-const rainFillsTheHole: Step = seq(
-  par(
-    cloudBlowsOver("cloud0", -30, 52),
-    cloudBlowsOver("cloud1", 222, 140),
-    seq(wait(500), express("jordan", "surprised"), emote("jordan", "emoteQuestion", 500)),
-  ),
-  par(animate("jordan", "waveA", 800), seq(wait(150), firstDrop, wait(250), firstDrop)),
-  remove("cloud0"),
-  remove("cloud1"),
-  par(
-    rain(3300),
-    seq(
-      par(walk("jordan", UNDER_THE_TENT, { pace: "run" }), emote("jordan", "emoteSweat", 600)),
-      face("jordan", "right"),
-      express("jordan", null),
-    ),
-    seq(
-      wait(800),
-      spawn("filling", "holeFillA", IN_THE_HOLE, { depth: 0 }),
-      wait(800),
-      spawn("filling", "holeFillB", IN_THE_HOLE, { depth: 0 }),
-      wait(800),
-      swap(),
-      remove("filling"),
-    ),
-  ),
+const cue = (at: number, step: Step): Step => seq(wait(at), step);
+
+/** How the downpour goes, in milliseconds from its first drop. */
+const RAIN_MS = 6600;
+const HE_IS_IN = 450;
+const CAT_SETS_OFF = 300;
+const CAT_IS_IN = 1100;
+const FIRST_FILL = 1000;
+const SECOND_FILL = 3200;
+const FILLED = 4600;
+const CAT_COMES_OUT = 6000;
+const HE_COMES_OUT = 6300;
+const FRIEND_COMES_OUT = 6200;
+
+/** The course's tiles either side of the pond, nearest it first. */
+const LEFT_OF_THE_POND = Array.from({ length: POND_TILE }, (_, n) => POND_TILE - 1 - n);
+const RIGHT_OF_THE_POND = Array.from(
+  { length: COURSE_TILES - POND_TILE - 2 },
+  (_, n) => POND_TILE + 2 + n,
+);
+const COURSE = [...LEFT_OF_THE_POND, ...RIGHT_OF_THE_POND].map((tile) => `water${tile}`);
+
+/** A blink of the eyes in the door, and back to `open`. */
+const blinksAt = (at: number, open: "tentPeek" | "tentPeekCat", shut = "tentPeekBlink") =>
+  cue(at, seq(redraw("tent", shut), wait(160), redraw("tent", open)));
+
+/** His eyes, and the cat's once it is in, in the tent's door while it pours. */
+const peeksOut = (cat: boolean): Step => {
+  const open = cat ? "tentPeekCat" : "tentPeek";
+  return par(
+    cue(HE_IS_IN, redraw("tent", "tentPeek")),
+    ...(cat ? [cue(CAT_IS_IN, redraw("tent", "tentPeekCat"))] : []),
+    blinksAt(2300, open),
+    // With the cat in, his eyes alone are the cat's blink.
+    blinksAt(3700, open, cat ? "tentPeek" : "tentPeekBlink"),
+    blinksAt(5000, open),
+    ...(cat ? [cue(CAT_COMES_OUT, redraw("tent", "tentPeek"))] : []),
+    cue(HE_COMES_OUT, redraw("tent", null)),
+  );
+};
+
+/** Rain scores a course out from the hole, wet while it falls and drying once it stops. */
+const courseCarved: Step = par(
+  ...[
+    ...LEFT_OF_THE_POND.map((tile, n) => [tile, 1600 + n * 500] as const),
+    ...RIGHT_OF_THE_POND.map((tile, n) => [tile, 1600 + n * 500] as const),
+  ].map(([tile, at]) => cue(at, seq(show(`water${tile}`), redraw(`water${tile}`, "channelWet")))),
+  cue(RAIN_MS, seq(...COURSE.map((id) => redraw(id, null)))),
 );
 
-/** Water breaking out of the pond along the line the stream takes, right to left. */
-const waterBreaksOut: Step = seq(
+/** The hole fills a stage at a time, and drops ring the pond once it is the picture's. */
+const holeFills: Step = seq(
+  wait(FIRST_FILL),
+  spawn("filling", "holeFillA", IN_THE_HOLE, { depth: 0 }),
+  wait(SECOND_FILL - FIRST_FILL),
+  spawn("filling", "holeFillB", IN_THE_HOLE, { depth: 0 }),
+  wait(FILLED - SECOND_FILL),
+  swap(),
+  remove("filling"),
   stagger(
-    90,
-    ...[150, 118, 86, 54, 22].map((x, ring) => ripple({ x, y: SKY + 56 }, `ripple${ring}`)),
+    420,
+    ripple({ x: POND.x - 8, y: POND.y + 1 }, "drop0"),
+    ripple({ x: POND.x + 7, y: POND.y + 3 }, "drop1"),
+    ripple({ x: POND.x - 1, y: POND.y - 1 }, "drop2"),
   ),
 );
 
-const widens: Step = par(
-  ripple({ x: 40, y: SKY + 60 }, "ripple0"),
-  ripple({ x: 150, y: SKY + 60 }, "ripple1"),
-  seq(wait(170), swap()),
+type Fire = "none" | "survives" | "drowns";
+
+const fireOf = (before: Camp, after: Camp): Fire =>
+  !fireInSight(before) ? "none" : after.items.matches === "drowned" ? "drowns" : "survives";
+
+/** A big fire spits and steams through the downpour and roars back as it stops; a small one dies. */
+const fireInTheRain = (fire: Fire): Step => {
+  if (fire === "none") return wait(0);
+  if (fire === "drowns") return seq(wait(800), fireGoesOut(2200, 2200), redraw("fire", null));
+  return seq(
+    wait(800),
+    par(sputters(4800), steamOffTheFire(4800)),
+    redraw("fire", null),
+    flareUp(500),
+  );
+};
+
+/** He runs into the tent, and comes out of it as the rain eases. */
+const hisShelter: Step = seq(
+  par(walk("jordan", "tentDoor", { ms: HE_IS_IN }), emote("jordan", "emoteSweat", HE_IS_IN)),
+  express("jordan", null),
+  exit("jordan"),
+  wait(HE_COMES_OUT - HE_IS_IN),
+  enter("jordan", "tentDoor"),
 );
+
+const catsShelter: Step = seq(
+  wait(CAT_SETS_OFF),
+  dash("cat", "tentDoor", CAT_IS_IN - CAT_SETS_OFF, "run"),
+  exit("cat"),
+  wait(CAT_COMES_OUT - CAT_IS_IN),
+  enter("cat", "tentDoor"),
+);
+
+const FRIEND_IS_IN = 600;
+
+const friendsShelter: Step = seq(
+  walk("friend", FRIEND_TENT_DOOR, { ms: FRIEND_IS_IN }),
+  exit("friend"),
+  wait(FRIEND_COMES_OUT - FRIEND_IS_IN),
+  enter("friend", FRIEND_TENT_DOOR),
+);
+
+/** Out in the wet, he looks to the pond, and then to whatever the rain has left of the fire. */
+const looksAtTheResult = (fire: Fire): Step =>
+  seq(
+    walk("jordan", OUT_OF_THE_TENT),
+    face("jordan", "right"),
+    express("jordan", "smile"),
+    par(
+      emote("jordan", "emoteHeart", 900),
+      ripple({ x: POND.x - 7, y: POND.y + 2 }, "ripple0"),
+      seq(wait(200), twinkle({ x: POND.x, y: POND.y - 6 })),
+    ),
+    ...(fire === "drowns"
+      ? [
+          express("jordan", "surprised"),
+          wait(300),
+          par(shake("jordan", 500), emote("jordan", "emoteEllipsisC", 900)),
+          emote("jordan", "emoteSweat", 700),
+        ]
+      : []),
+    express("jordan", null),
+    walk("jordan", "home"),
+  );
+
+const catAfterTheRain = (fire: Fire): Step =>
+  fire === "drowns"
+    ? seq(
+        walk("cat", CAT_LOOKS_AT_THE_ASHES),
+        face("cat", "fire"),
+        animate("cat", "alarmed", 700),
+        walk("cat", "offstage", { pace: "hurry" }),
+        exit("cat"),
+      )
+    : seq(wait(300), walk("cat", "home"));
+
+/**
+ * Clouds blow over, he holds a hand out to the first drop and runs into his tent, the cat after him
+ * if it is here. Their eyes peek out of the door while the hole fills a stage at a time and the rain
+ * carves the course out from it; a big fire rides the rain out, a small one dies in it.
+ */
+const rainFillsTheHole = (fire: Fire, friend: boolean): Step =>
+  seq(
+    par(
+      cloudBlowsOver("cloud0", -30, 52),
+      cloudBlowsOver("cloud1", 222, 140),
+      seq(wait(500), express("jordan", "surprised"), emote("jordan", "emoteQuestion", 500)),
+    ),
+    par(animate("jordan", "waveA", 800), seq(wait(150), firstDrop, wait(250), firstDrop)),
+    remove("cloud0"),
+    remove("cloud1"),
+    par(
+      rain(RAIN_MS),
+      hisShelter,
+      ...(fire === "none" ? [] : [catsShelter]),
+      ...(friend ? [friendsShelter] : []),
+      peeksOut(fire !== "none"),
+      holeFills,
+      courseCarved,
+      fireInTheRain(fire),
+    ),
+    par(
+      looksAtTheResult(fire),
+      ...(fire === "none" ? [] : [catAfterTheRain(fire)]),
+      ...(friend ? [seq(wait(400), walk("friend", "home"))] : []),
+    ),
+    wait(200),
+  );
+
+const FIRES: readonly Fire[] = ["none", "survives", "drowns"];
+
+const rainScenes: Cinematic<"shovel">[] = FIRES.flatMap((fire) =>
+  [true, false].map((friend) => ({
+    item: "shovel" as const,
+    to: "pond" as const,
+    when: ({ before, after }: Moment) =>
+      fireOf(before, after) === fire && guards.friendHere.test(before) === friend,
+    script: rainFillsTheHole(fire, friend),
+  })),
+);
+
+/** How long each stage of a course tile filling lasts, and how far behind its neighbour it starts. */
+const FILL_STAGE_MS = 320;
+const NEXT_TILE_MS = 380;
+
+/** One tile of the course filling: a trickle, a run, and then the stream itself. */
+const tileFills = (tile: number): Step =>
+  seq(
+    redraw(`water${tile}`, "streamFillA"),
+    wait(FILL_STAGE_MS),
+    redraw(`water${tile}`, "streamFillB"),
+    wait(FILL_STAGE_MS),
+    redraw(`water${tile}`, "riverStreamA"),
+  );
+
+/**
+ * The pond spills into the dry course and the water creeps out along it both ways, a tile at a
+ * time, before the picture is the stream.
+ */
+const waterCreeps: Step = seq(
+  redraw("water", "pondSpill"),
+  ripple({ x: POND.x - 6, y: POND.y + 2 }, "ripple0"),
+  par(
+    stagger(NEXT_TILE_MS, ...LEFT_OF_THE_POND.map(tileFills)),
+    stagger(NEXT_TILE_MS, ...RIGHT_OF_THE_POND.map(tileFills)),
+  ),
+  wait(200),
+);
+
+/** The picture takes over from the course drawn tile by tile. */
+const courseRuns = (...also: Step[]): Step =>
+  seq(swap(), ...also, ...["water", ...COURSE].map((id) => redraw(id, null)));
+
+/** The order the stream's banks give way in, spread along it. */
+const CRUMBLING = [3, 1, 5, 0, 6, 2, 4].filter((tile) => tile < COURSE_TILES);
+const ALL_TILES = Array.from({ length: COURSE_TILES }, (_, tile) => `water${tile}`);
+
+/** The banks crumble along the stream, with a splash or two, and then it is the wide river. */
+const widens = (...also: Step[]): Step =>
+  seq(
+    par(
+      stagger(
+        160,
+        ...CRUMBLING.map((tile) =>
+          seq(
+            redraw(`water${tile}`, "banksCrumbleA"),
+            wait(300),
+            redraw(`water${tile}`, "banksCrumbleB"),
+          ),
+        ),
+      ),
+      seq(wait(250), ripple({ x: 40, y: SKY + 60 }, "ripple0")),
+      seq(wait(700), ripple({ x: 150, y: SKY + 60 }, "ripple1")),
+    ),
+    wait(100),
+    swap(),
+    ...also,
+    ...ALL_TILES.map((id) => redraw(id, null)),
+  );
 
 const fishJumps: Step = seq(
   flicker("fish", ["fishJumpA", "fishJumpB", "fishJumpC", "fishJumpD"], WHERE_THE_FISH_JUMPS, 880, {
@@ -228,10 +443,9 @@ const bridgesTheStream = (spare: "logLeft" | "bigLog"): Step => {
   const end = spare === "logLeft" ? "left" : "right";
   return seq(
     hide("bridge"),
-    waterBreaksOut,
+    par(waterCreeps, seq(wait(300), looksOver(emote("jordan", "emoteExclaim", 600)))),
     spawn("spare", "sittingLogLeft", spare, spare === "logLeft" ? { depth: SEAT_DEPTH } : {}),
-    swap(),
-    looksOver(emote("jordan", "emoteExclaim", 600)),
+    courseRuns(),
     walk("jordan", atTheEndOf(SPOTS[spare], end)),
     remove("spare"),
     heaveBigLog("jordan", "carriedBigLog", SPOTS[spare], end),
@@ -295,7 +509,7 @@ const riverWidens = (spare: "logLeft" | "bigLog"): Step =>
     fetchesAnother(spare),
     par(
       seq(walk("jordan", AT_THE_PILE, { pace: "hurry" }), leansTheAxeBack),
-      seq(wait(400), par(widens, seq(wait(170), remove("replacement")))),
+      widens(remove("replacement")),
     ),
     face("jordan", "right"),
     par(fishJumps, seq(wait(450), looksOver(emote("jordan", "emoteExclaim", 700)))),
@@ -368,22 +582,7 @@ export const shovel: readonly Cinematic<"shovel">[] = [
       digTheBowl,
     ),
   },
-  {
-    item: "shovel",
-    to: "pond",
-    script: seq(
-      rainFillsTheHole,
-      express("jordan", "smile"),
-      par(
-        walk("jordan", "home"),
-        ripple({ x: POND.x - 7, y: POND.y + 2 }, "ripple0"),
-        seq(wait(200), twinkle({ x: POND.x, y: POND.y - 6 })),
-        seq(wait(300), emote("jordan", "emoteHeart", 800)),
-      ),
-      express("jordan", null),
-      wait(200),
-    ),
-  },
+  ...rainScenes,
   {
     item: "shovel",
     to: "stream",
@@ -395,8 +594,8 @@ export const shovel: readonly Cinematic<"shovel">[] = [
     item: "shovel",
     to: "strandedStream",
     script: seq(
-      waterBreaksOut,
-      swap(),
+      waterCreeps,
+      courseRuns(),
       looksOver(emote("jordan", "emoteExclaim", 800)),
       walk("jordan", PAST_THE_FIRE),
       walk("jordan", FACING_THE_WATER),
@@ -422,7 +621,7 @@ export const shovel: readonly Cinematic<"shovel">[] = [
     item: "shovel",
     to: "strandedWide",
     script: seq(
-      widens,
+      widens(),
       wait(300),
       emote("jordan", "emoteEllipsisC", 900),
       par(shake("jordan", 500), emote("jordan", "emoteSweat", 900)),

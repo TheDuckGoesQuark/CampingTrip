@@ -65,6 +65,7 @@ export const SENTENCES: Sentences = {
   matches: {
     waiting: "The matches wait for a camp.",
     spent: "The match flares and dies. There was nothing to light.",
+    drowned: "The rain puts the small fire out.",
     lit: "The logs catch. A cat turns up to sit by the fire.",
     litWithGuitar: "With no logs, you light the guitar. A cat turns up to sit by the fire.",
     night: "Night falls.",
@@ -124,7 +125,7 @@ export const ENDINGS: Record<Ending, { readonly name: string; readonly descripti
   },
   coldNight: {
     name: "The cold night",
-    description: "The fire never caught.",
+    description: "The fire went out, or never caught.",
   },
   goose: {
     name: "Just the goose",

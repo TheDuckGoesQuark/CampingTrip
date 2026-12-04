@@ -60,6 +60,8 @@ export interface Staging {
   readonly shown: ReadonlySet<string>;
   /** The share of each rising thing drawn so far, from the ground up. */
   readonly raised: ReadonlyMap<string, number>;
+  /** Scenery drawn with another sprite, centred where its own would be. */
+  readonly redrawn: ReadonlyMap<string, { readonly sprite: GridName; readonly lit?: boolean }>;
   /** How far a `dusk` has brought the night, or null where the script has none. */
   readonly dusk: number | null;
   /** How hard it is raining, from 0 to 1. */
@@ -180,6 +182,7 @@ export function compile(script: Step, before: Camp, after: Camp): Compiled {
       case "swap":
       case "hide":
       case "show":
+      case "redraw":
       case "express":
       case "aside":
         return push(0);
@@ -292,6 +295,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
   const hidden = new Set<string>();
   const shown = new Set<string>();
   const raised = new Map<string, number>();
+  const redrawn = new Map<string, { sprite: GridName; lit?: boolean }>();
   const propNudges = new Map<string, Point>();
   const emptyHanded = new Set<ActorId>();
   let swappedAt: number | null = null;
@@ -467,6 +471,10 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
         hidden.delete(step.id);
         raised.set(step.id, share);
         break;
+      case "redraw":
+        if (step.sprite === null) redrawn.delete(step.id);
+        else redrawn.set(step.id, { sprite: step.sprite, lit: step.lit });
+        break;
       case "dusk":
         dusk = share;
         break;
@@ -551,7 +559,7 @@ export function stagingAt(compiled: Compiled, time: number): Staging {
     };
   });
 
-  return { swapped, blinkedOut, actors, props, hidden, shown, raised, dusk, rain };
+  return { swapped, blinkedOut, actors, props, hidden, shown, raised, redrawn, dusk, rain };
 }
 
 export function restingPose(member: Member): ActorPose {
@@ -574,7 +582,7 @@ export function restingPose(member: Member): ActorPose {
  * still in the scene. Each is a jump on screen when the cinematic hands back to the idle camp.
  */
 export function looseEnds(compiled: Compiled): string[] {
-  const { actors, props, swapped } = stagingAt(compiled, compiled.duration);
+  const { actors, props, swapped, redrawn } = stagingAt(compiled, compiled.duration);
   const home = new Map(castOf(compiled.after).map((member) => [member.id, member]));
   const strays = actors
     .filter((pose) => !home.has(pose.id) || !sameSpot(pose.at, home.get(pose.id)?.at ?? pose.at))
@@ -586,11 +594,13 @@ export function looseEnds(compiled: Compiled): string[] {
     .filter((id) => !actors.some((pose) => pose.id === id))
     .map((id) => `${id} is not on stage at the end`);
   const left = props.map((prop) => `${prop.id} is never removed`);
+  const restyled = [...redrawn.keys()].map((id) => `${id} is still redrawn`);
   return [
     ...strays,
     ...turned,
     ...missing,
     ...left,
+    ...restyled,
     ...(swapped ? [] : ["the picture never swaps"]),
   ];
 }

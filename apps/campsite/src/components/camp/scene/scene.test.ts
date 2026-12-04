@@ -27,6 +27,7 @@ import {
   hop,
   raise,
   rain,
+  redraw,
   seq,
   show,
   spawn,
@@ -36,7 +37,7 @@ import {
   walk,
 } from "./cinematics/steps";
 import { isKnown, sizeOf } from "./grids";
-import { CROWD, PILE_SLOTS, SCENE, SEATS, SKY, SPOTS } from "./layout";
+import { COURSE_TILES, CROWD, PILE_SLOTS, POND_TILE, SCENE, SEATS, SKY, SPOTS } from "./layout";
 import { type DrawOp, type Playing, sceneOf } from "./scene";
 
 const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "moka", "guitar"];
@@ -119,7 +120,41 @@ describe("sceneOf", () => {
     const bowl = play(["tent", "shovel"]);
     expect(bowl.items.shovel).toBe("bowl");
     expect(gridOf(sceneOf(bowl, 0).ops, "water")).toBe("holeDry");
-    expect(gridOf(sceneOf(after(5), 0).ops, "water")).toBe("riverPondA");
+    expect(gridOf(sceneOf(after(5), 0).ops, "water")).toBe("pondToChannel");
+  });
+
+  it("lays the pond into a dry course the stream will take, and only while it is a pond", () => {
+    const course = (camp: Camp) =>
+      Array.from({ length: COURSE_TILES }, (_, tile) =>
+        gridOf(sceneOf(camp, 0).ops, `water${tile}`),
+      );
+    const dry = course(after(5));
+    expect(dry.filter((grid) => grid === "channelDry")).toHaveLength(COURSE_TILES - 2);
+    expect(dry[POND_TILE]).toBeUndefined();
+    expect(dry[POND_TILE + 1]).toBeUndefined();
+    expect(course(play(["tent", "shovel"]))).toEqual(Array(COURSE_TILES).fill(undefined));
+    expect(course(after(6))).toEqual(Array(COURSE_TILES).fill("riverStreamA"));
+  });
+
+  it("draws a drowned fire out and unlit, with no glow and no cat by it", () => {
+    const drowned = play(["tent", "axe", "shovel", "matches"]);
+    expect(drowned.items.matches).toBe("drowned");
+    const { ops, glow } = sceneOf(drowned, 0);
+    expect(find(ops, "fire")).toMatchObject({ grid: "campfireOut" });
+    expect(find(ops, "fire")).not.toHaveProperty("lit", true);
+    expect(glow).toBeNull();
+    expect(find(ops, "cat")).toBeUndefined();
+  });
+
+  it("keeps a drowned fire burning in the picture until the rain that fills the hole", () => {
+    const turnStart = play(["tent", "axe", "shovel"]);
+    const [struck] = press(turnStart, "matches").lastTurn;
+    const lit = apply(turnStart, struck);
+    expect([lit.items.matches, lit.items.shovel]).toEqual(["drowned", "bowl"]);
+    const { ops, glow } = sceneOf(lit, 0);
+    expect(gridOf(ops, "fire")).toBe("campfireSmallA");
+    expect(glow).not.toBeNull();
+    expect(find(ops, "cat")).toBeDefined();
   });
 
   it("lights the ground under strung lights at night and lets the bulbs flicker", () => {
@@ -348,13 +383,13 @@ describe("sceneOf", () => {
 
   it("bridges the stream when there is a big log", () => {
     const { ops } = sceneOf(after(6), 0);
-    expect(gridOf(ops, "water")).toBe("riverStreamA");
+    expect(gridOf(ops, "water0")).toBe("riverStreamA");
     expect(gridOf(ops, "bridge")).toBe("bridgeStream");
   });
 
   it("leaves the stream without a bridge when the forest is cut off", () => {
     const { ops } = sceneOf(play(["tent", "shovel", "berries", "lights", "moka"]), 0);
-    expect(gridOf(ops, "water")).toBe("riverWideA");
+    expect(gridOf(ops, "water0")).toBe("riverWideA");
     expect(find(ops, "bridge")).toBeUndefined();
   });
 
@@ -528,6 +563,24 @@ describe("sceneOf, while a cinematic plays", () => {
       y: SPOTS.fire.y - sizeOf("matchFlareA").height,
       lit: true,
     });
+  });
+
+  it("redraws a piece of scenery as another sprite, centred on its own, until it is given back", () => {
+    const before = after(6);
+    const script = seq(
+      redraw("water2", "banksCrumbleA"),
+      redraw("fire", "campfireOut", { lit: false }),
+      wait(200),
+      redraw("water2", null),
+      redraw("fire", null),
+      wait(200),
+    );
+    const at = (time: number) => sceneOf(before, 0, staged(before, "moka", script, time)).ops;
+    const tile = find(at(0), "water1")!;
+    expect(find(at(100), "water2")).toMatchObject({ grid: "banksCrumbleA", y: tile.y - 4 });
+    expect(find(at(100), "fire")).toMatchObject({ grid: "campfireOut", lit: false });
+    expect(gridOf(at(300), "water2")).toBe("riverStreamA");
+    expect(find(at(300), "fire")).toMatchObject({ lit: true });
   });
 
   it("darkens gradually as night falls", () => {

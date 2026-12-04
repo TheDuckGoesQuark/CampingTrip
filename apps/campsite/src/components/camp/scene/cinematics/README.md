@@ -52,7 +52,7 @@ or anything random: the same script, camps and time always give the same picture
 | --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `jordan`        | the player                                                   | from the first press, by his tent (or where it will stand), or on the left sitting log when it is there           |
 | `friend`        | the friend                                                   | on the right sitting log when she has fetched it, or by her tent                                                  |
-| `cat`           | the cat                                                      | in front of the fire, asleep at night                                                                             |
+| `cat`           | the cat                                                      | in front of a burning fire, asleep at night, and gone once it is out                                              |
 | `goose`         | the goose                                                    | by the berries, then in front of the fire; at the camp end of the bridge (`HOMES.gooseOnGuard`) while it holds it |
 | `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                                                                                    |
 | `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                                                                                    |
@@ -253,20 +253,31 @@ spawned again.
 
 The picture of the camp:
 
-| step              | does                                                                      | takes   |
-| ----------------- | ------------------------------------------------------------------------- | ------- |
-| `swap({ blink })` | changes the scenery from `before` to `after`; `blink` flashes what is new | nothing |
-| `show(id)`        | draws one thing from the `after` picture ahead of the swap                | nothing |
-| `hide(id)`        | stops drawing one thing                                                   | nothing |
-| `raise(id, ms)`   | shows one thing from the `after` picture, growing from the ground up      | `ms`    |
+| step                          | does                                                                      | takes   |
+| ----------------------------- | ------------------------------------------------------------------------- | ------- |
+| `swap({ blink })`             | changes the scenery from `before` to `after`; `blink` flashes what is new | nothing |
+| `show(id)`                    | draws one thing from the `after` picture ahead of the swap                | nothing |
+| `hide(id)`                    | stops drawing one thing                                                   | nothing |
+| `raise(id, ms)`               | shows one thing from the `after` picture, growing from the ground up      | `ms`    |
+| `redraw(id, sprite, { lit })` | draws one thing as another sprite, centred on its own; `null` undoes it   | nothing |
+
+`redraw` holds across the swap, in whichever picture has that id, until the script gives the
+thing its own sprite back with `redraw(id, null)`; one still redrawn at the end is a loose end.
+`lit` says whether the new sprite shines through the night, and leaving it out keeps the
+thing's own say. It is how a script changes how a piece of scenery looks a moment at a time:
+the tent with eyes in its door, a fire sputtering, a tile of the course filling.
 
 Scenery ids are the `id`s `things` and `ground` give in `../scene.ts`: `tent`,
 `tentFriend`, `axe`, `fire`, `pot`, `moka`, `water`, `bridge`, the sitting logs `seat0` and
 `seat1`, the big log by the pile `bigLog`, his pack `backpack`, the bowl of berries `berries` (`berryBowl`, low
 once the goose has had some, empty once it has gone), the brambles `bushForest0` and
 `bushForest1` at the forest's edge and `bushNear` by the camp (picked bare once the berries
-are out), and so on. `water` is the dug hole (`holeDry`)
-while the shovel is `bowl`, the pond from `pond`, and the river after that. The wood pile is the one id `pile`, drawn as
+are out), and so on. `water` is the dug hole (`holeDry`) while the shovel is `bowl` and the
+pond while it is `pond`. The course the water takes runs across the scene a tile at a time,
+`water0` from the left edge and up (`COURSE_TILES` in `../layout.ts`): while the shovel is
+`pond` those tiles are the dry course (`channelDry`) with the pond lying across two of them,
+from `POND_TILE`, and from `stream` on they are the stream's or the river's tiles, one id each.
+The wood pile is the one id `pile`, drawn as
 `woodPile1` to `woodPile6` by its count of small logs, and there is no `fire` in the picture
 until the matches light one. Every
 script needs exactly one `swap`, at the moment the camp visibly becomes the new one. Remove
@@ -286,9 +297,25 @@ script has a `dusk`, which then says when and how fast (night falling has one). 
 in and out over its first and last half second, and hides the sun, moon and stars while it
 falls. Neither is scenery: `hide` and `show` do not touch the sky.
 
-The pond fills in sight: in the shovel's `pond` the clouds blow over as props before the
-`rain`, and while it pours he watches from the tent's edge as `holeFillA` and then `holeFillB`
-are laid over the dry hole as props, the picture swapping to the pond as the last of them goes.
+The pond fills in sight. In the shovel's `pond` the clouds blow over as props before the
+`rain`, and as it pours he runs into his tent, the cat after him if a fire has it here, and
+the tent is redrawn with their eyes in its door (`tentPeek`, `tentPeekCat`, blinking with
+`tentPeekBlink`). `holeFillA` and then `holeFillB` are laid over the dry hole as props while the
+rain carves the course out from it (the course tiles shown early and redrawn `channelWet`), and
+the picture swaps to the pond as the last of them goes. A fire sputters in the rain
+(`campfireSputterA` and `B`, with `steamA` and `B` rising): a large one roars back as the rain
+stops, and one the rules drown sinks to `campfireEmbers` and ends `campfireOut`.
+
+The matches are `drowned` from the moment the turn's rules say so, which can be before the
+shovel's rain has played, so a drowned fire burns on in the picture (and the cat stays by it)
+while the shovel is still `bowl` (`fireInSight` in `../cast.ts`). Once the pond is there it is
+drawn out and unlit, with no glow. A fire the rain soaks but leaves burning, because the
+matches play after the shovel that turn, dies in the matches' own cinematic.
+
+The stream fills its course the same way: the pond is redrawn `pondSpill`, and each tile of
+the course either side of it goes `streamFillA`, `streamFillB`, then the stream's own, one
+after the other outwards, before the swap. When the river widens, the tiles crumble
+(`banksCrumbleA`, `banksCrumbleB`) before the swap makes it wide.
 
 The forest's trees are drawn over anyone whose feet are further up the scene than theirs,
 so walking a few pixels above `"forest"` takes an actor out of sight without an `exit`.

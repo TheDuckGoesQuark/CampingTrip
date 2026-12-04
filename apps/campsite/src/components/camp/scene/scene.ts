@@ -9,7 +9,7 @@ import {
   PERSON_ROWS,
 } from "../art/people";
 import { type Camp, guards, type StateOf } from "../engine/rules";
-import { campStarted, castOf, cellOf, holdsGuitar, type Look } from "./cast";
+import { campStarted, castOf, cellOf, fireInSight, holdsGuitar, type Look } from "./cast";
 import {
   type ActorPose,
   type Compiled,
@@ -23,6 +23,7 @@ import { blinks, FRAME_MS, idleFace, idleLook, leapOf } from "./idle";
 import {
   BRIDGE_LIFT,
   BUSHES,
+  COURSE_TILES,
   CUPS,
   FOREST_TILE,
   FRIEND_TENT_LEFT,
@@ -31,6 +32,8 @@ import {
   PATH_X,
   type Point,
   POND,
+  POND_IN_THE_COURSE,
+  POND_TILE,
   SCENE,
   SEATS,
   SKY,
@@ -168,18 +171,29 @@ function ground(camp: Camp, frame: number): DrawOp[] {
     });
   }
 
-  if (items.shovel === "bowl" || items.shovel === "pond") {
-    const grid = items.shovel === "bowl" ? "holeDry" : (`riverPond${shimmer}` as const);
-    const { width, height } = sizeOf(grid);
+  if (items.shovel === "bowl") {
+    const { width, height } = sizeOf("holeDry");
     const x = Math.round(POND.x - width / 2);
-    ops.push({ kind: "grid", id: "water", grid, x, y: Math.round(POND.y - height / 2) });
+    ops.push({ kind: "grid", id: "water", grid: "holeDry", x, y: Math.round(POND.y - height / 2) });
+  }
+  // The pond lies in a dry course the stream will take, each tile `water0` and up.
+  if (items.shovel === "pond") {
+    const pond = frame === 0 ? "pondToChannel" : "pondToChannelB";
+    ops.push({ kind: "grid", id: "water", grid: pond, ...POND_IN_THE_COURSE });
+    for (let tile = 0; tile < COURSE_TILES; tile++) {
+      if (tile === POND_TILE || tile === POND_TILE + 1) continue;
+      const x = WATER_LEFT + tile * WATER_TILE;
+      ops.push({ kind: "grid", id: `water${tile}`, grid: "channelDry", x, y: STREAM_TOP });
+    }
   }
   const wide = is(items.shovel, "wide", "strandedWide");
   if (wide || is(items.shovel, "stream", "strandedStream")) {
     const top = wide ? WIDE_TOP : STREAM_TOP;
-    const columns = Math.ceil((SCENE.width - WATER_LEFT) / WATER_TILE);
     const grid = `river${wide ? "Wide" : "Stream"}${shimmer}` as const;
-    ops.push({ kind: "tiles", id: "water", grid, x: WATER_LEFT, y: top, columns, rows: 1 });
+    for (let tile = 0; tile < COURSE_TILES; tile++) {
+      const x = WATER_LEFT + tile * WATER_TILE;
+      ops.push({ kind: "grid", id: `water${tile}`, grid, x, y: top });
+    }
     if (guards.forestReachable.test(camp)) {
       const bridge = wide ? "bridgeWide" : "bridgeStream";
       const x = PATH_X - WATER_TILE / 2;
@@ -251,7 +265,8 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
   // Higher up the scene than the fire's base, and still in front of its flames.
   const onFire = { lit: true, depth: SPOTS.fire.y + 1 };
   const out: Standing[] = [];
-  const burning = guards.fireBurning.test(camp);
+  const burning = fireInSight(camp);
+  const putOut = items.matches === "drowned" && !burning;
 
   // The trees stand in front of anyone further up the scene than their feet: that is the forest's inside.
   const pathAt = Math.floor(PATH_X / FOREST_TILE);
@@ -296,7 +311,7 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
 
   if (items.matches === "waiting") out.push(stand("matches", "matchbox", SPOTS.fire));
   if (items.matches === "spent") out.push(stand("matches", "matchSpent", SPOTS.match));
-  if (burning) {
+  if (burning || putOut) {
     // Behind whoever sits on them: the seated frames bring their own legs forward.
     const behind = { depth: SEATS.left[0].y - 1 };
     if (bigLogs.leftSeat) out.push(stand("seat0", "sittingLogLeft", SPOTS.logLeft, behind));
@@ -305,13 +320,17 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
       out.push(
         stand("firePit", "fireRing", SPOTS.firePit, { depth: SPOTS.fire.y - 1 }),
         stand("firePitFront", "fireRingFront", SPOTS.firePit, {
-          lit: true,
+          lit: burning,
           depth: SPOTS.fire.y + 0.5,
         }),
       );
     }
     const size = guards.fireLarge.test(camp) ? "Large" : "Small";
-    out.push(stand("fire", `campfire${size}${flicker}`, SPOTS.fire, lit));
+    out.push(
+      putOut
+        ? stand("fire", "campfireOut", SPOTS.fire)
+        : stand("fire", `campfire${size}${flicker}`, SPOTS.fire, lit),
+    );
   }
   if (items.matches === "cooking") out.push(stand("pot", "cookingPot", SPOTS.pot, onFire));
   if (items.matches === "feast")
@@ -441,7 +460,7 @@ function propStanding(prop: PropPose): Standing {
 }
 
 function glowOf(camp: Camp): Scene["glow"] {
-  if (!guards.fireBurning.test(camp)) return null;
+  if (!fireInSight(camp)) return null;
   return { ...SPOTS.glow, radius: guards.fireLarge.test(camp) ? 60 : 46 };
 }
 
@@ -464,7 +483,22 @@ function castStanding(
   ];
 }
 
-/** One beat's say over a layer of the picture: what it hides, blinks, shows early and raises. */
+/** Scenery drawn as another sprite, centred on where its own sprite sits. */
+function redrawn(op: DrawOp, as: Staging["redrawn"]): DrawOp {
+  const look = as.get(op.id);
+  if (!look || op.kind !== "grid") return op;
+  const was = sizeOf(op.grid);
+  const now = sizeOf(look.sprite);
+  return {
+    ...op,
+    grid: look.sprite,
+    x: op.x + Math.floor((was.width - now.width) / 2),
+    y: op.y + Math.floor((was.height - now.height) / 2),
+    lit: look.lit ?? op.lit,
+  };
+}
+
+/** One beat's say over a layer of the picture: what it hides, blinks, shows early, raises and redraws. */
 function staged<T extends { op: DrawOp }>(
   staging: Staging,
   shown: readonly T[],
@@ -478,9 +512,11 @@ function staged<T extends { op: DrawOp }>(
   const drawn = new Set(kept.map((entry) => entry.op.id));
   const early = after.filter(({ op }) => staging.shown.has(op.id) && !drawn.has(op.id));
   return [...kept, ...early].map((entry) => {
-    const reveal = staging.raised.get(entry.op.id);
-    if (reveal === undefined || entry.op.kind !== "grid") return entry;
-    return { ...entry, op: { ...entry.op, reveal } };
+    const op = redrawn(entry.op, staging.redrawn);
+    const reveal = staging.raised.get(op.id);
+    if (reveal === undefined || op.kind !== "grid")
+      return op === entry.op ? entry : { ...entry, op };
+    return { ...entry, op: { ...op, reveal } };
   });
 }
 

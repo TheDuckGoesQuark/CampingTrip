@@ -46,7 +46,7 @@ describe("lighting the fire", () => {
   });
 
   it("rings the fire with stones first when the shovel is in use", () => {
-    const ringed = beat(["tent", "axe", "shovel", "matches"], "matches");
+    const ringed = beat(["tent", "shovel", "axe", "matches"], "matches");
     const before = stagingAt(ringed, swapOf(ringed) - 1);
     expect(before.shown.has("firePit")).toBe(true);
     expect(ringed.duration).toBeGreaterThan(lit.duration);

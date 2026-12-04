@@ -43,7 +43,7 @@ const everBigLog = (compiled: Compiled) =>
 
 describe.each([
   ["on bare ground", ["tent", "axe", "berries", "lights", "moka", "matches"] as Item[]],
-  ["in a dug pit", ["tent", "axe", "berries", "lights", "moka", "shovel", "matches"] as Item[]],
+  ["in a dug pit", ["tent", "axe", "berries", "lights", "shovel", "moka", "matches"] as Item[]],
 ])("lighting the fire %s with a big log by the pile", (_, order) => {
   const compiled = matchesOf(order, "lit");
   const lit = swapOf(compiled);
@@ -78,7 +78,7 @@ describe.each([
   ["lit", ["tent", "axe", "matches"] as Item[]],
   ["lit", ["tent", "shovel", "axe", "matches"] as Item[]],
   ["litWithGuitar", ["tent", "guitar", "matches"] as Item[]],
-  ["litWithGuitar", ["tent", "guitar", "shovel", "matches"] as Item[]],
+  ["litWithGuitar", ["tent", "guitar", "shovel", "berries", "matches"] as Item[]],
   ["spent", ["tent", "matches"] as Item[]],
 ])("striking the match with no big log (%s)", (to, order) => {
   const compiled = matchesOf(order, to);
@@ -99,7 +99,7 @@ describe.each([
 const PLAIN: Item[] = ["tent", "axe", "matches"];
 const PIT: Item[] = ["tent", "shovel", "axe", "matches"];
 const WITH_SEAT: Item[] = ["tent", "axe", "berries", "lights", "moka", "matches"];
-const PIT_WITH_SEAT: Item[] = ["tent", "axe", "berries", "lights", "moka", "shovel", "matches"];
+const PIT_WITH_SEAT: Item[] = ["tent", "axe", "berries", "lights", "shovel", "moka", "matches"];
 const HOLDING_THE_GUITAR: Item[] = ["tent", "axe", "guitar", "matches"];
 
 describe.each([
@@ -137,7 +137,7 @@ describe.each([
 describe.each([
   ["lit", PIT],
   ["lit", PIT_WITH_SEAT],
-  ["litWithGuitar", ["tent", "guitar", "shovel", "matches"] as Item[]],
+  ["litWithGuitar", ["tent", "guitar", "shovel", "berries", "matches"] as Item[]],
 ])("digging the fire pit (%s)", (to, order) => {
   const compiled = matchesOf(order, to);
   const pulled = carriedAt(compiled, "spade");
@@ -167,7 +167,7 @@ describe.each([
 
 describe.each([
   ["on bare ground", ["tent", "guitar", "matches"] as Item[]],
-  ["in a pit", ["tent", "guitar", "shovel", "matches"] as Item[]],
+  ["in a pit", ["tent", "guitar", "shovel", "berries", "matches"] as Item[]],
 ])("lighting the fire with the guitar %s", (_, order) => {
   const compiled = matchesOf(order, "litWithGuitar");
   const lit = swapOf(compiled);
