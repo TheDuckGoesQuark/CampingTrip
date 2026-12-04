@@ -3,6 +3,9 @@ import type { PixelGrid } from "./types";
 // The stream and wide grids tile left to right. A and B are the two shimmer frames.
 // A bridge overlays one stream tile of its width, starting two rows above the tile.
 // The laying frames share the laid bridge's bottom row: C is the splash as it lands.
+// The channel and stream-fill tiles are the stream's size and outline, and banksCrumble the
+// wide river's. pondToChannel stands in for the two stream tiles under the pond (x 112 to 176)
+// from the pond's top row, one row above STREAM_TOP; pondSpill is it with the trickle running out.
 // cspell:disable (rows are palette keys, not words)
 
 export const riverBowlA: PixelGrid = [
@@ -421,4 +424,156 @@ export const holeFillB: PixelGrid = [
   ".....BbBBBBBBBBBdddBBBBbbbbB......",
   "......BbbbbbbbbbbbbbbbbB..........",
   "..................................",
+];
+
+export const channelDry: PixelGrid = [
+  ".......bw...bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbbbbBBb",
+  "BBBSsBbbbwwBBBBBBbBBBBBBBBwwBBBB",
+  "BwwwBbBBBBeSBbBBBBBwwwwBeSBBBBBb",
+  "BBBBBBwBBBSsBBwwBBBBBBBbSsBBwwwB",
+  "BBBBBBBBBBBbbbBBBBBBBSsBBBbbbbBB",
+  "bbbBBBBbbbb...bbbbBBBBBbbb.w..bb",
+  "...bbbb.wb..w.....bbbbb.....b...",
+];
+
+export const channelWet: PixelGrid = [
+  ".......bw...bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbbbbBBb",
+  "BBBSsBbbbBBBBBBBBbnnnnBBBBBBBBBB",
+  "BBnnnbBBBBeSBbBBBnvvvVvneSnnBBBb",
+  "BnvVvnBBBBSsBBBBbbbbbbbbSnvVnBBB",
+  "bbbbbbbBBBBbbbBBBBBBBSsBbbbbbbBB",
+  "bbbBBBBbbbb...bbbbBBBBBbbb.B..bb",
+  "...bbbb.wb..w.....bbbbb.....b...",
+];
+
+export const streamFillA: PixelGrid = [
+  ".......bw...bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbbbbBBb",
+  "BBBSsbbbbBBBBBbbbbbbBBBBBBBbbbBB",
+  "bbbnnnnnnbeSbnnnnvnnbbbbeSnnnnbb",
+  "nnvvbbbbnnnvVnbbbbbnnnnnVvvbbnnn",
+  "bbbbbbbBBbbbbbBBBBBBbSsbbbbbbbbb",
+  "bbbBBBBbbbb...bbbbBBBBBbbb.B..bb",
+  "...bbbb.wb..w.....bbbbb.....b...",
+];
+
+export const streamFillB: PixelGrid = [
+  ".......bw...bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbdddddbbbbbbbbbbbbddb",
+  "ddddddbbbdddvvvnnddddddddddddvnd",
+  "nnvvvndddvnnVVVvvvvvnnvvvnnvvvvn",
+  "vvvvvvnVVvvnnnvvvvvvvvvvvvnVVVvv",
+  "nnnvvvvnnnnbbbnnVVVvvvvnnnbbbbnn",
+  "bbbnnnnbbbb...bbbbnnnnnbbb.B..bb",
+  "...bbbb.wb..w.....bbbbb.....b...",
+];
+
+export const banksCrumbleA: PixelGrid = [
+  "................................",
+  "................b...............",
+  "..b............b.b.b.....bb.....",
+  "...bbb......bbbbb.b.....b..b.bb.",
+  "bbbb..b....bbbbbbbbb....bbbbbbw.",
+  "bbbbbbbbbwwbBBBBBbbww.bbbbbbbBBw",
+  "BBBBbbbbwBBewddddBBBBwbbBBBBBddB",
+  "ddewBBBBBddbbnnnndddewwBdddddnnd",
+  "nbwBbddddnnnvvvvvnnbwwBbnnnnnvvn",
+  "vvbbVVnnnvvvvvvvvvvvbBbVvvvvvvvv",
+  "vvvvvvvvvvvvVVVvvvvvvbvvvvvvvvvv",
+  "vvvvvvvVVvvvvnvvvvvvvvvvvvvvvnvv",
+  "nnvvvvvnnnvnnnnnVnVvvvvnnnnVnnnn",
+  "bnnvvnnbbnnnnbbbbnvvvnnbbnnnnbbb",
+  ".bnVnnb..bnbb....bnVnnb..bbbb...",
+  "..bnnbw...b.......nnnbw.........",
+  "...bb.b...........bbb.b.........",
+  "................................",
+];
+
+export const banksCrumbleB: PixelGrid = [
+  "bb........bbbbbbb....b.......bb.",
+  "bbbb.....bbbBBBBBbbbb...bbbbbBBb",
+  "BBBBbbbbbBBBdddddBBBBbbbBBBBBddB",
+  "ddddBBBBBdddnnnnnwwddBBBdwdddnnd",
+  "nnnndwwddnnnnnnnnnnnndddnnnnnnnn",
+  "nnnnnnnnnnnnvvvvvnnnnnnnnnnnnvvn",
+  "vvVVxVVnnvvvvvvvvvvvvnVxVVvvvvvv",
+  "vvVewvvvvvvvvVVVVvvvvvvvvvvvvvvv",
+  "vvbwBbvvvvvvvvvvvvvvvvvvvvVwvvvv",
+  "vvxbbvVvvvvvvvvvvvvvvvvvvvbbVVVv",
+  "vvvvvvVVVvvvvvvvvvvvvvvvvvxvvVvv",
+  "vvvvvvvvvvvvvvvvVewwVvvvvvvvvvvv",
+  "vvvvvvvvvVwnvnvvbwwBbvvvvvnvnnvv",
+  "vVVvvvvnnbbnvnnvxbBbvVvnvVVVVnvn",
+  "vnnvnnvnnxVVVnnvnnbnnvnnvnnnnnvn",
+  "nnnvnnvnnnnbbbnnnnvVVVnnnnbbbbnn",
+  "bbbnnnnbbbb...bbbbnnnnnbbb....bb",
+  "...bbbb...........bbbbb.........",
+];
+
+export const pondToChannel: PixelGrid = [
+  "..................................bbbbbb........................",
+  ".......bw...bbbbb.....w......bbbbbBBBBBBbbb.bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbbBBBBddddddBBBbbewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwBbBBddddnnnnnndddBBBbbBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBddnnnnvvvvvvnnndddBBBbBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbddnnvvvvvvvvvvVVVnnndddBBbbbbbbbbbbBBb",
+  "BBBSsBbbbwwBBBBBBbBBBBBBBdnnvvvVxVVvvvvvvvvvvvnnnddBBBBBBBwwBBBB",
+  "BwwwBbBBBBeSBbBBBBBwwwwBeSnvvvvvvvvvvvvvvvvvvvvvvnndBwwBeSBBBBBb",
+  "BBBBBBwBBBSsBBwwBBBBBBBbSsnvvvvvvvvvvvvvvvvVxVvvvvvnBBBbSsBBwwwB",
+  "BBBBBBBBBBBbbbBBBBBBBSsBBBnvvVVvvvvVVVVVvvvvvvvvvnnBBSsBBBbbbbBB",
+  "bbbBBBBbbbb...bbbbBBBBBbbbbnvvvvvvvvvvvvvvvvvvvvnbBBBBBbbb.w..bb",
+  "...bbbb.wb..w.....bbbbb...bnvvvvvvvvvvvvvvvvVVVVb.bbbbb.....b...",
+  "...........................bnnnnnnnnVVVnnnnnbbbb................",
+  "............................bbbbbbbbbbbbbbbb....................",
+  "................................................................",
+];
+
+export const pondToChannelB: PixelGrid = [
+  "..................................bbbbbb........................",
+  ".......bw...bbbbb.....w......bbbbbBBBBBBbbb.bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbbBBBBddddddBBBbbewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwBbBBddddnnnnnndddBBBbbBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBddnnnnvvvvvvnnndddBBBbBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbddnnvvvvvvvvvvvxVVVndddBBbbbbbbbbbbBBb",
+  "BBBSsBbbbwwBBBBBBbBBBBBBBdnnvvvvvVVVVvvvvvvvvvnnnddBBBBBBBwwBBBB",
+  "BwwwBbBBBBeSBbBBBBBwwwwBeSnvvvvvvvvvvvvvvvvvvvvvvnndBwwBeSBBBBBb",
+  "BBBBBBwBBBSsBBwwBBBBBBBbSsnvvvvvvvvvvvvvvvvvvVVVvvvnBBBbSsBBwwwB",
+  "BBBBBBBBBBBbbbBBBBBBBSsBBBnvvvvVVvvvxVVVVVvvvvvvvnnBBSsBBBbbbbBB",
+  "bbbBBBBbbbb...bbbbBBBBBbbbbnvvvvvvvvvvvvvvvvvvvvnbBBBBBbbb.w..bb",
+  "...bbbb.wb..w.....bbbbb...bnvvvvvvvvvvvvvvvvnnVVb.bbbbb.....b...",
+  "...........................bnnnnnnnnnnVVVnnnbbbb................",
+  "............................bbbbbbbbbbbbbbbb....................",
+  "................................................................",
+];
+
+export const pondSpill: PixelGrid = [
+  "..................................bbbbbb........................",
+  ".......bw...bbbbb.....w......bbbbbBBBBBBbbb.bbbbb.....w......bb.",
+  "bbbb.....bbbwewwwbbbb..bbbbbbbBBBBddddddBBBbbewwwbbbb..bbbbbbwwb",
+  "wwwwbbbbbwwwBBBBBwwwwbbbwwwbBBddddnnnnnndddBBBbbBwwwwbbbwwwwwBBw",
+  "BBBBwwwwwBBBbbbbbBBBBwwwBBBBddnnnnvvvvvvnnndddBBBbBBBwwwBBBBBbbB",
+  "bbbbbbBBBbbbBBBBBbbbbbbbbbddnnvvvvvvvvvvVVVnnndddBBbbbbbbbbbbBBb",
+  "BBBSsbbbbBBBBBbbbbbbBBBBBdnnvvvVxVVvvvvvvvvvvvnnnddBBBBBBBBbbbBB",
+  "bbbnnnnnnbeSbnnnnvnnbbbbennvvvvvvvvvvvvvvvvvvvvvvnndbbbbeSnnnnbb",
+  "nnvvbbbbnnnvVnbbbbbnnnnnVnnvvvvvvvvvvvvvvvvVxVvvvvvnnnnnVvvbbnnn",
+  "bbbbbbbBBbbbbbBBBBBBbSsbbnnvvVVvvvvVVVVVvvvvvvvvvnnnbSsbbbbbbbbb",
+  "bbbBBBBbbbb...bbbbBBBBBbbbbnvvvvvvvvvvvvvvvvvvvvnbBBBBBbbb.B..bb",
+  "...bbbb.wb..w.....bbbbb...bnvvvvvvvvvvvvvvvvVVVVb.bbbbb.....b...",
+  "...........................bnnnnnnnnVVVnnnnnbbbb................",
+  "............................bbbbbbbbbbbbbbbb....................",
+  "................................................................",
 ];
