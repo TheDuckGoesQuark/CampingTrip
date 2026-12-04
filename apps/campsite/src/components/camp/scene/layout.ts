@@ -87,15 +87,18 @@ export const PILE_SLOTS: readonly Point[] = [
   { x: PILE.x, y: PILE.y - 11 },
 ];
 
-/** Where people sit, outermost first. A seated frame sits back of its middle, legs towards the fire. */
+/**
+ * Where people sit, outermost first. A seated frame sits back of its middle, legs towards the fire.
+ * The seat beside the player is a row behind his, so his guitar is drawn over her knees.
+ */
 export const SEATS = {
   left: [
     { x: 60, y: SKY + 146 },
-    { x: 78, y: SKY + 146 },
+    { x: 78, y: SKY + 145 },
   ],
   right: [
     { x: 132, y: SKY + 146 },
-    { x: 114, y: SKY + 146 },
+    { x: 110, y: SKY + 146 },
   ],
 } as const;
 
@@ -114,8 +117,8 @@ export const HOMES = {
   gooseByFire: { x: 122, y: SKY + 164 },
   /** The camp end of the bridge, on the path. */
   gooseOnGuard: { x: PATH_X, y: SKY + 74 },
-  friendStanding: { x: 156, y: SKY + 147 },
-  catStroked: { x: 117, y: SKY + 147 },
+  /** Between the two on the right log, a row in front so neither's legs cover it. */
+  catStroked: { x: 121, y: SKY + 149 },
 } as const satisfies Record<string, Point>;
 
 /**
@@ -155,8 +158,7 @@ export const BULBS: readonly Point[] = [
 const CROWD_SLOTS: readonly (Point & { seated?: boolean; mug?: boolean })[] = [
   { x: 8, y: SKY + 170 },
   { x: 190, y: SKY + 164 },
-  // A row behind the player, whose guitar is then drawn over this one's knees and not under them.
-  { x: 80, y: SKY + 145, seated: true },
+  { ...SEATS.right[1], seated: true },
   { x: 176, y: SKY + 118 },
   { ...SEATS.right[0], seated: true },
   { x: 24, y: SKY + 170 },

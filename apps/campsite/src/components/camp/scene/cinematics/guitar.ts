@@ -138,12 +138,29 @@ const arrivals: Step[] = ARRIVALS.map(([id, at, ms, mug]) => {
   return score([at, walkIn], [at + ms + 150, hop(id, 280, 3)]);
 });
 
-const BEHIND_THE_LEFT_LOG = { x: 80, y: SKY + 128 };
 const BEHIND_THE_RIGHT_LOG = { x: 136, y: SKY + 131 };
 const IN_FRONT_OF_HER_SEAT = { x: 134, y: SKY + 153 };
-const AT_THE_POT = { x: 114, y: SKY + 153 };
-const PAST_THE_LOG = { x: 153, y: SKY + 154 };
+const ROUND_THE_FRONT_OF_THE_FIRE = [
+  { x: 112, y: SKY + 157 },
+  { x: 82, y: SKY + 155 },
+];
 const ROUND_THE_LOG = { x: 160, y: SKY + 166 };
+
+/** Seated, so only the bubbles clap: the clap frames would stand her up. */
+const claps = (ms: number): Step =>
+  seq(
+    ...Array.from({ length: Math.floor(ms / 520) }, (_, beat) =>
+      seq(wait(120), emote("friend", beat % 2 ? "emoteClapB" : "emoteClapA", 400)),
+    ),
+  );
+
+/** She turns to him on the log and leans in. */
+const leansIn = (ms: number): Step =>
+  seq(
+    face("friend", "left"),
+    par(lean("friend", ms, -2), emote("friend", "emoteHeart", ms)),
+    face("friend", "right"),
+  );
 
 const CAT_COMES_OVER = 15_200;
 const STROKED_FROM = 16_200;
@@ -157,6 +174,7 @@ const gatheringRound: Step = par(
 
   score(
     [0, express("jordan", "smile")],
+    [4700, lean("jordan", 800, 2)],
     [8700, talking("jordan", 900)],
     [13_000, express("jordan", "laughA")],
     [14_200, express("jordan", "smile")],
@@ -164,30 +182,26 @@ const gatheringRound: Step = par(
   ),
 
   score(
-    [0, par(express("friend", "smile"), animate("friend", "sit", 2600))],
-    [2600, seq(walk("friend", IN_FRONT_OF_HER_SEAT, { ms: 300 }), face("friend", "left"))],
-    [2900, clapping(2600)],
-    [5500, express("friend", "laughA")],
-    [5500, par(animate("friend", "laugh", 1300), emote("friend", "emoteLaughA", 1200))],
-    [6800, express("friend", "smile")],
-    [6800, clapping(1040)],
-    [8000, walk("friend", AT_THE_POT, { ms: 600 })],
-    [8600, seq(face("friend", "left"), lean("friend", 700, -2))],
-    [9300, carry("friend", "friendMug", "coffeeCupHeld")],
-    [9300, walk("friend", PAST_THE_LOG, { ms: 1100 })],
-    [10_400, walk("friend", "home", { ms: 300 })],
-    [10_700, remove("friendMug")],
+    [0, par(express("friend", "smile"), animate("friend", "sit", 1800))],
+    [1800, walk("friend", IN_FRONT_OF_HER_SEAT, { ms: 300 })],
+    [2100, walk("friend", ROUND_THE_FRONT_OF_THE_FIRE[0], { ms: 700 })],
+    [2800, walk("friend", ROUND_THE_FRONT_OF_THE_FIRE[1], { ms: 1000 })],
+    [3800, walk("friend", "home", { ms: 500 })],
+    [4500, leansIn(1100)],
+    [5800, express("friend", "laughA")],
+    [5800, emote("friend", "emoteLaughA", 1200)],
+    [7000, express("friend", "smile")],
+    [7000, claps(1560)],
     [11_100, par(talking("friend", 900), emote("friend", "emoteSpeechA", 1000))],
-    [14_800, hold("friend", "mugB", 900)],
     [19_600, express("friend", "laughA")],
     [20_400, express("friend", "smile")],
-    [22_600, hold("friend", "mugB", 900)],
+    [25_600, leansIn(1300)],
   ),
 
   score(
-    [5000, walk("crowd2", BEHIND_THE_LEFT_LOG, { ms: 2950 })],
-    [7950, walk("crowd2", "home", { ms: 600 })],
-    [8700, hop("crowd2", 280, 3)],
+    [5000, walk("crowd2", BEHIND_THE_RIGHT_LOG, { ms: 2000 })],
+    [7000, walk("crowd2", "home", { ms: 700 })],
+    [7900, hop("crowd2", 280, 3)],
   ),
   ...arrivals,
 

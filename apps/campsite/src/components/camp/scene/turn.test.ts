@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { apply, type Item, ITEMS, play } from "../engine/rules";
-import { CROWD_IDS } from "./cast";
+import { apply, guards, type Item, ITEMS, play } from "../engine/rules";
+import { castOf, CROWD_IDS, holdsGuitar, IN_THE_COLD } from "./cast";
 import { looseEnds } from "./cinematics/evaluate";
 import { sceneOf } from "./scene";
 import { sceneAt, type Turn, turnOf } from "./turn";
@@ -18,6 +18,14 @@ const LATE_TENT: Item[] = [
   "guitar",
   "tent",
 ];
+const ENDINGS: Record<string, Item[]> = {
+  moon: ["tent", "matches", "axe", "berries", "shovel", "lights", "moka", "guitar"],
+  fool: ["tent", "axe", "matches", "lights", "shovel", "berries", "moka", "guitar"],
+  devil: ["tent", "guitar", "matches", "shovel", "berries", "lights", "moka", "axe"],
+  hermit: ["axe", "tent", "matches", "shovel", "berries", "lights", "moka", "guitar"],
+  lovers: ["tent", "axe", "matches", "berries", "shovel", "lights", "moka", "guitar"],
+  best: BEST,
+};
 const CAST = new Set(["jordan", "friend", "cat", "goose", ...CROWD_IDS]);
 
 const turn = (turns: number, order: Item[] = BEST) => turnOf(play(order.slice(0, turns)));
@@ -78,7 +86,7 @@ describe("a turn", () => {
 });
 
 describe("every turn of a game", () => {
-  const games = [BEST, BURNT, LATE_TENT, [...ITEMS], [...ITEMS].reverse()];
+  const games = [BEST, BURNT, LATE_TENT, [...ITEMS], [...ITEMS].reverse(), ENDINGS.moon];
   const turns = games.flatMap((order) => order.map((_, index) => turn(index + 1, order)));
 
   it("never has two beats under way at once", () => {
@@ -186,5 +194,76 @@ describe("the turn the gathering is played on", () => {
     const sad = turn(2, BURNT);
     expect(sad.beats[0].transition.item).toBe("guitar");
     expect(sad.beats[0].startsAt).toBe(0);
+  });
+});
+
+describe("the press that ends a game", () => {
+  const last = (order: Item[]) => turn(order.length, order);
+
+  it("closes with night falling only when it leaves the camp by day", () => {
+    for (const [ending, order] of Object.entries(ENDINGS)) {
+      const { camp, closing } = last(order);
+      expect(closing !== null, ending).toBe(!guards.night.test(camp));
+    }
+    expect(last(ENDINGS.moon).closing).not.toBeNull();
+    expect(last(BEST).closing).toBeNull();
+  });
+
+  it("never closes an earlier turn with night", () => {
+    for (const index of ENDINGS.moon.keys()) {
+      if (index < ENDINGS.moon.length - 1) expect(turn(index + 1, ENDINGS.moon).closing).toBeNull();
+    }
+  });
+
+  it("plays the nightfall after every other beat, in a few seconds", () => {
+    const { beats, closing, duration } = last(ENDINGS.moon);
+    expect(closing!.startsAt).toBe(beats.at(-1)!.endsAt);
+    expect(closing!.endsAt).toBe(duration);
+    expect(closing!.cinematic.duration).toBeGreaterThanOrEqual(3000);
+    expect(closing!.cinematic.duration).toBeLessThanOrEqual(4000);
+    expect(looseEnds(closing!.cinematic)).toEqual([]);
+  });
+
+  it("turns the sky from day to night as it plays", () => {
+    const { closing } = last(ENDINGS.moon);
+    expect(sceneAt(last(ENDINGS.moon), closing!.startsAt, 0).night).toBe(0);
+    expect(sceneAt(last(ENDINGS.moon), closing!.endsAt - 1, 0).night).toBeGreaterThan(0.99);
+  });
+
+  it("draws every finished camp at night", () => {
+    for (const order of Object.values(ENDINGS)) expect(sceneOf(play(order), 0).night).toBe(1);
+    expect(sceneOf(play(ENDINGS.moon.slice(0, 7)), 0).night).toBe(0);
+  });
+
+  it("ends the cold night with him by the empty fire spot in the dark, the guitar put down", () => {
+    const camp = play(ENDINGS.moon);
+    const player = castOf(camp).find((member) => member.id === "jordan")!;
+    expect(player.at).toEqual(IN_THE_COLD.player);
+    expect(holdsGuitar(player.rest)).toBe(false);
+    expect(castOf(camp).map((member) => member.id)).not.toContain("cat");
+
+    const scene = sceneOf(camp, 0);
+    expect(scene.glow).toBeNull();
+    expect(scene.ops.find((op) => op.id === "guitar")).toMatchObject({ grid: "guitar" });
+  });
+
+  it("leaves everyone where the settled camp has them, in every ending", () => {
+    for (const [ending, order] of Object.entries(ENDINGS)) {
+      const played = last(order);
+      const final = played.closing ?? played.beats.at(-1)!;
+      const at = (camp: typeof played.camp) =>
+        castOf(camp).map(({ id, at: where, facing }) => ({ id, where, facing }));
+      expect(at(final.cinematic.after), ending).toEqual(at(played.camp));
+    }
+  });
+
+  it("settles on the picture the nightfall ends on", () => {
+    for (const order of [ENDINGS.moon, ENDINGS.hermit]) {
+      const played = last(order);
+      const ending = sceneAt(played, played.duration - 1, 0);
+      const settled = sceneOf(played.camp, 0);
+      expect(ending.night).toBeCloseTo(settled.night, 2);
+      expect(ending.glow).toEqual(settled.glow);
+    }
   });
 });

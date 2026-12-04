@@ -192,7 +192,7 @@ const looksAtTheColdPot: Step = seq(
 
 const POT_SPOUT = { x: SPOTS.grill.x, y: SPOTS.grill.y - 12 };
 
-/** A mug to each seat, lobbed out from the pot one after another. */
+/** A mug lobbed out from the pot to each cup's place, hers at her feet, one after another. */
 const mugsGoRound: Step = seq(
   par(hop("friend", 300, 3), emote("friend", "emoteSpeechA", 700)),
   stagger(
@@ -206,7 +206,7 @@ const mugsGoRound: Step = seq(
   ),
   swap(),
   ...CUPS.map((_, cup) => remove(`mug${cup}`)),
-  par(animate("friend", "mugB", 800), seq(wait(200), emote("friend", "emoteHeart", 900))),
+  par(lean("friend", 800, -2), seq(wait(200), emote("friend", "emoteHeart", 900))),
   wait(200),
 );
 

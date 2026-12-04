@@ -112,27 +112,27 @@ export const SENTENCES: Sentences = {
 
 export const ENDINGS: Record<Ending, { readonly name: string; readonly description: string }> = {
   gathering: {
-    name: "The gathering",
+    name: "The Sun",
     description: "Everyone came, and everything was at its best.",
   },
   burntGuitar: {
-    name: "The burnt guitar",
+    name: "The Devil",
     description: "The guitar went on the fire.",
   },
   stranded: {
-    name: "Stranded",
+    name: "The Hermit",
     description: "The stream cut the camp off from the forest.",
   },
   coldNight: {
-    name: "The cold night",
+    name: "The Moon",
     description: "The fire went out, or never caught.",
   },
   goose: {
-    name: "Just the goose",
+    name: "The Fool",
     description: "A goose kept you company, and nobody else did.",
   },
   quiet: {
-    name: "A quiet camp",
+    name: "The Lovers",
     description: "A fine night. It could have been more.",
   },
 };
