@@ -54,13 +54,21 @@ function everyOrder() {
   const turnsChangingAnItemTwice: Item[][] = [];
   const turnsNotStartingThePressedItem: Item[][] = [];
   const gooseChases: { order: Item[]; logsThen: number; end: Camp }[] = [];
+  const rainsOnAFire: { order: Item[]; after: Camp }[] = [];
+  const drowningsWithoutRain: Item[][] = [];
 
   for (const order of orders(ITEMS)) {
     let camp = emptyCamp;
     let logsAtTheChase: number | undefined;
     for (const item of order) {
       const logsBefore = logsOf(camp);
+      const fireBefore = guards.fireBurning.test(camp);
       camp = press(camp, item);
+      const rained = camp.lastTurn.some((transition) => transition.to === "pond");
+      if (rained && fireBefore) rainsOnAFire.push({ order, after: camp });
+      if (!rained && camp.lastTurn.some((transition) => transition.to === "drowned")) {
+        drowningsWithoutRain.push(order);
+      }
       if (camp.lastTurn.some((transition) => transition.to === "guarding")) {
         logsAtTheChase = logsBefore;
       }
@@ -89,6 +97,8 @@ function everyOrder() {
     turnsChangingAnItemTwice,
     turnsNotStartingThePressedItem,
     gooseChases,
+    rainsOnAFire,
+    drowningsWithoutRain,
   };
 }
 
@@ -211,6 +221,73 @@ describe("mishaps", () => {
     expect(guards.night.test(camp)).toBe(false);
   });
 
+  it("lets the rain put out a small fire", () => {
+    const order: Item[] = ["tent", "guitar", "matches", "shovel", "axe"];
+    expect(play(order.slice(0, -1)).items).toMatchObject({ matches: "night", shovel: "bowl" });
+    const camp = mishapAfter(order, "matches");
+    expect(camp.items).toMatchObject({ matches: "drowned", shovel: "pond" });
+    expect(guards.fireBurning.test(camp)).toBe(false);
+    expect(guards.night.test(camp)).toBe(true);
+    expect(endingOf(play([...order, "berries", "lights", "moka"]))).toBe("burntGuitar");
+  });
+
+  it("drowns a fire that was lit only a turn before the rain", () => {
+    const camp = mishapAfter(["shovel", "matches", "tent", "axe", "berries"], "matches");
+    expect(camp.lastTurn).toContainEqual({ item: "matches", from: "lit", to: "drowned" });
+    expect(guards.fireBurning.test(camp)).toBe(false);
+  });
+
+  it("brings no friend to a fire the rain has put out, so the lights go up alone", () => {
+    const drowned = play(["tent", "guitar", "matches", "shovel", "axe", "lights"]);
+    expect(drowned.items).toMatchObject({ matches: "drowned", lights: "dormant" });
+    expect(press(drowned, "berries").items.lights).toBe("alone");
+  });
+
+  it("leaves a large fire burning through the rain", () => {
+    const order: Item[] = ["tent", "axe", "matches", "berries", "shovel", "moka"];
+    expect(play(order.slice(0, -1)).items.matches).toBe("large");
+    const camp = play(order);
+    expect(camp.items).toMatchObject({ matches: "large", shovel: "pond" });
+    expect(guards.fireBurning.test(camp)).toBe(true);
+  });
+
+  it("leaves a fire burning that grows large on the turn the rain comes", () => {
+    const camp = play(BEST.slice(0, 5));
+    expect(camp.lastTurn).toContainEqual({ item: "matches", from: "night", to: "large" });
+    expect(camp.lastTurn).toContainEqual({ item: "shovel", from: "bowl", to: "pond" });
+  });
+
+  it("puts out every fire the rain finds burning unless it is large by the end of that turn", () => {
+    expect(all.rainsOnAFire).not.toEqual([]);
+    for (const { order, after } of all.rainsOnAFire) {
+      const outcome = guards.fireLarge.test(after) ? "large" : after.items.matches;
+      expect(["large", "drowned"], order.join(" ")).toContain(outcome);
+    }
+    expect(all.drowningsWithoutRain).toEqual([]);
+  });
+
+  it("lights a fire after the rain that burns as any other", () => {
+    const order: Item[] = ["tent", "axe", "shovel", "berries", "matches"];
+    expect(play(order.slice(0, -1)).items.shovel).toBe("pond");
+    expect(play(order).items.matches).toBe("lit");
+    expect(play([...order, "lights", "moka"]).items.matches).toBe("large");
+  });
+
+  it("drowns a log fire lit on the turn the rain comes", () => {
+    const camp = mishapAfter(["tent", "axe", "shovel", "matches"], "matches");
+    expect(camp.lastTurn).toContainEqual({ item: "matches", from: "unplaced", to: "drowned" });
+    expect(camp.lastTurn).toContainEqual({ item: "shovel", from: "bowl", to: "pond" });
+  });
+
+  it("drowns a guitar fire lit on the turn the rain comes, and the guitar still burns", () => {
+    const camp = mishapAfter(["tent", "guitar", "shovel", "matches"], "matches");
+    expect(camp.items).toMatchObject({ matches: "drowned", guitar: "burnt", shovel: "pond" });
+  });
+
+  it("spends the matches in the rain when there is nothing to burn", () => {
+    expect(play(["tent", "shovel", "matches"]).items.matches).toBe("spent");
+  });
+
   it("burns the guitar when it is the only fuel", () => {
     const camp = mishapAfter(["tent", "guitar", "matches"], "guitar");
     expect(camp.items).toMatchObject({ guitar: "burnt", matches: "litWithGuitar" });
@@ -331,9 +408,9 @@ describe("mishaps", () => {
   });
 
   it("brews an unlit moka pot once there is fire and a pond", () => {
-    const camp = play(["tent", "moka", "axe", "shovel", "matches"]);
-    expect(camp.items.moka).toBe("unlit");
-    expect(press(camp, "berries").items.moka).toBe("fresh");
+    const camp = play(["tent", "moka", "axe", "matches", "shovel", "berries"]);
+    expect(camp.items).toMatchObject({ moka: "unlit", shovel: "pond" });
+    expect(press(camp, "lights").items.moka).toBe("fresh");
   });
 
   it("lets the coffee go stale when the guitar comes a turn late", () => {
@@ -399,9 +476,10 @@ describe("endings", () => {
     expect(all.endings.get("gathering")).toBe(1);
   });
 
-  it("count a goose on the bridge as company, so a chase ends with just the goose unless the friend comes", () => {
+  it("count a goose on the bridge as company, so a chase by a burning fire ends with just the goose unless the friend comes", () => {
     for (const { order, end } of all.gooseChases) {
-      const expected: Ending = guards.friendHere.test(end) ? "quiet" : "goose";
+      const company: Ending = guards.friendHere.test(end) ? "quiet" : "goose";
+      const expected: Ending = guards.fireBurning.test(end) ? company : "coldNight";
       expect(endingOf(end), order.join(" ")).toBe(expected);
     }
   });
@@ -411,10 +489,10 @@ describe("endings", () => {
       gathering: 1,
       burntGuitar: 4758,
       stranded: 13266,
-      coldNight: 15024,
-      goose: 276,
-      quiet: 6995,
+      coldNight: 17256,
+      goose: 254,
+      quiet: 4785,
     });
-    expect(all.gooseChases).toHaveLength(20);
+    expect(all.gooseChases).toHaveLength(24);
   });
 });

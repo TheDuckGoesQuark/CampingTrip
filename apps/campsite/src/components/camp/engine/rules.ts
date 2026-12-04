@@ -44,6 +44,7 @@ export const LEVELS = {
     unplaced: 0,
     waiting: 0,
     spent: 1,
+    drowned: 1,
     lit: 1,
     litWithGuitar: 1,
     night: 2,
@@ -116,7 +117,7 @@ const MISHAPS: { readonly [I in Item]: readonly StateOf<I>[] } = {
   tent: [],
   axe: ["idle"],
   shovel: ["strandedStream", "strandedWide"],
-  matches: ["spent"],
+  matches: ["spent", "drowned"],
   berries: ["shrivelled", "chased", "guarding"],
   lights: ["dormant", "alone", "burnt"],
   moka: ["scorched", "stale"],
@@ -149,23 +150,33 @@ const pondOrMore = is("shovel", "pond", "stream", "wide", "strandedStream", "str
 const friendHere = is("lights", "held", "strung", "everywhere");
 const gooseHere = is("berries", "goose", "gooseBerries", "gooseByFire");
 const gooseGuarding = is("berries", "guarding");
-const night = is("matches", "night", "large", "cooking", "feast");
+// The rain puts a fire out no earlier than the turn night would fall, so night falls on it too.
+const night = is("matches", "night", "drowned", "large", "cooking", "feast");
 const bridgeUp = is("shovel", "stream", "wide");
 const gooseAbout = (camp: Camp) => gooseHere(camp) || gooseGuarding(camp);
 const coffeeFresh = is("moka", "fresh");
 const foodReady = is("matches", "feast");
+const guitarPlayed = is("guitar", "sad", "heard", "shared", "gathering");
 
 export const guards = {
   noTent: { label: "no tent yet", test: is("tent", "unplaced") },
   fireBurning: { label: "the fire is burning", test: fireBurning },
   fireLitWithGuitar: {
     label: "the fire was lit with the guitar",
-    test: is("matches", "litWithGuitar"),
+    // A fire drowned with no logs to burn can only have been lit with the guitar.
+    test: (camp) =>
+      is("matches", "litWithGuitar")(camp) ||
+      (is("matches", "drowned")(camp) && logsOf(camp) === 0),
   },
   night: { label: "it is night", test: night },
   fireLarge: { label: "the fire is large", test: is("matches", "large", "cooking", "feast") },
   foodReady: { label: "the food is ready", test: foodReady },
   pondOrMore: { label: "there is a pond", test: pondOrMore },
+  // A hole dug on an earlier turn always fills this turn, and the rain is what fills it.
+  raining: {
+    label: "it is raining",
+    test: (camp) => camp.items.shovel === "bowl" && camp.placed.includes("shovel"),
+  },
   noPond: { label: "there is no pond", test: (camp) => !pondOrMore(camp) },
   // A river that cut the forest off has no fish, which is the only way the goose can miss them.
   riverWide: { label: "fish are running in the wide river", test: is("shovel", "wide") },
@@ -186,6 +197,10 @@ export const guards = {
     test: is("axe", "log1", "log2", "log3", "log4", "log5", "log6"),
   },
   someLogs: { label: "there are logs", test: (camp) => logsOf(camp) >= 1 },
+  somethingToBurn: {
+    label: "there is something to burn",
+    test: (camp) => logsOf(camp) >= 1 || guitarPlayed(camp),
+  },
   threeLogs: { label: "there are three logs", test: (camp) => logsOf(camp) >= 3 },
   bigLog: { label: "there is a big log", test: (camp) => logsOf(camp) >= 4 },
   friendHere: { label: "the friend is here", test: friendHere },
@@ -198,10 +213,7 @@ export const guards = {
     test: (camp) => coffeeFresh(camp) || foodReady(camp),
   },
   crowdHere: { label: "the crowd is here", test: is("guitar", "gathering") },
-  guitarPlayed: {
-    label: "the guitar has been played",
-    test: is("guitar", "sad", "heard", "shared", "gathering"),
-  },
+  guitarPlayed: { label: "the guitar has been played", test: guitarPlayed },
   // The cat sits by any burning fire, so a fire is always an audience of one.
   someoneListening: {
     label: "someone is listening",
@@ -248,14 +260,19 @@ export const MACHINES: { readonly [I in Item]: Machine<I> } = {
   matches: {
     start: [
       waitsForTent,
+      { to: "drowned", when: [g.raining, g.somethingToBurn] },
       { to: "lit", when: [g.someLogs] },
       { to: "litWithGuitar", when: [g.guitarPlayed] },
       { to: "spent" },
     ],
     grow: [
+      { from: "lit", to: "drowned", when: [g.raining] },
       { from: "lit", to: "night" },
+      { from: "litWithGuitar", to: "drowned", when: [g.raining] },
       { from: "litWithGuitar", to: "night" },
+      // A fire that grows large on the rain's own turn is big enough to ride it out.
       { from: "night", to: "large", when: [g.threeLogs] },
+      { from: "night", to: "drowned", when: [g.raining] },
       { from: "large", to: "cooking", when: [g.friendHere] },
       { from: "cooking", to: "feast" },
     ],
@@ -278,7 +295,7 @@ export const MACHINES: { readonly [I in Item]: Machine<I> } = {
       waitsForTent,
       // A large fire throws sparks, and only water close by keeps them off the string.
       { to: "burnt", when: [g.fireLarge, g.noPond] },
-      { to: "held", when: [g.night] },
+      { to: "held", when: [g.night, g.fireBurning] },
       { to: "dormant" },
     ],
     grow: [

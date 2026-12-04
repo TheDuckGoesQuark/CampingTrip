@@ -40,6 +40,13 @@ describe("a machine's diagram", () => {
     );
   });
 
+  it("draws a fire that grows large before the rain can put it out", () => {
+    expect(diagramOf("matches")).toContain(
+      ["  night --> large: there are three logs", "  night --> drowned: it is raining"].join("\n"),
+    );
+    expect(diagramOf("matches")).toContain("  lit --> night: otherwise");
+  });
+
   it("marks a fallback edge as otherwise", () => {
     expect(diagramOf("moka")).toContain("  fresh --> stale: otherwise");
     expect(diagramOf("shovel")).toContain("  bowl --> pond\n");
