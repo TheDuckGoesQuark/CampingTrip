@@ -186,6 +186,12 @@ export function holdsGuitar(look: Look): boolean {
   return "frame" in look && look.frame.startsWith("guitar");
 }
 
+/** The fire the picture shows: one the rules have drowned burns on until the rain that fills the hole. */
+export function fireInSight(camp: Camp): boolean {
+  const { matches, shovel } = camp.items;
+  return guards.fireBurning.test(camp) || (matches === "drowned" && shovel === "bowl");
+}
+
 /** Whether anything has been pressed: from then on he is here, and so is his pack. */
 export function campStarted({ items }: Camp): boolean {
   return ITEMS.some((item) => items[item] !== "unplaced");
@@ -195,7 +201,7 @@ export function campStarted({ items }: Camp): boolean {
 export function castOf(camp: Camp): Member[] {
   const { items } = camp;
   const cast: Member[] = [];
-  const burning = guards.fireBurning.test(camp);
+  const burning = fireInSight(camp);
   const gathered = guards.crowdHere.test(camp);
   const seats = bigLogsOf(camp);
 

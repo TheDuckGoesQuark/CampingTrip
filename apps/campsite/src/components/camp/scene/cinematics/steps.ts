@@ -84,6 +84,12 @@ export type Step =
   | { readonly do: "swap"; readonly blink: boolean }
   | { readonly do: "hide" | "show"; readonly id: string }
   | { readonly do: "raise"; readonly id: string; readonly ms: number }
+  | {
+      readonly do: "redraw";
+      readonly id: string;
+      readonly sprite: GridName | null;
+      readonly lit?: boolean;
+    }
   | { readonly do: "dusk" | "rain"; readonly ms: number };
 
 export type Leaf = Exclude<Step, { do: "seq" | "par" | "stagger" }>;
@@ -182,6 +188,12 @@ export const swap = ({ blink = false }: { blink?: boolean } = {}): Step => ({ do
 export const hide = (id: string): Step => ({ do: "hide", id });
 export const show = (id: string): Step => ({ do: "show", id });
 export const raise = (id: string, ms = 900): Step => ({ do: "raise", id, ms });
+/** Draws scenery `id` as `sprite` where it stands until told otherwise; `null` gives it its own again. */
+export const redraw = (
+  id: string,
+  sprite: GridName | null,
+  { lit }: { lit?: boolean } = {},
+): Step => ({ do: "redraw", id, sprite, lit });
 
 /** Night falls over `ms` from here, where the transition brings it; without one it falls over the whole cinematic. */
 export const dusk = (ms = 2400): Step => ({ do: "dusk", ms });

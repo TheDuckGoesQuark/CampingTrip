@@ -64,6 +64,8 @@ const BEST: Item[] = ["tent", "axe", "matches", "shovel", "berries", "lights", "
 
 const STRANDED = ["strandedStream", "strandedWide"];
 const SPARE_SHOVELS = ["unplaced", "bowl", "pond", ...STRANDED];
+// She comes only to a burning fire, so a cold camp with her is one the rain has put out.
+const RAINED_ON = ["pond", ...STRANDED];
 
 /** What the picture has of `bridge`, `bigLog`, `seat0` and `seat1`, for each camp a game can show. */
 const TABLE: Record<string, string> = {
@@ -73,18 +75,25 @@ const TABLE: Record<string, string> = {
     SPARE_SHOVELS.flatMap((shovel) => [
       [`small ${shovel} cold alone`, ""],
       [`small ${shovel} fire alone`, ""],
-      [`small ${shovel} fire friend fetched`, "seat1"],
     ]),
   ),
-  ...Object.fromEntries(STRANDED.map((shovel) => [`small ${shovel} fire friend stranded`, ""])),
+  "small unplaced fire friend fetched": "seat1",
+  "small bowl fire friend fetched": "seat1",
+  ...Object.fromEntries(
+    ["bowl", ...RAINED_ON].map((shovel) => [`small ${shovel} cold friend fetched`, ""]),
+  ),
+  "small strandedWide fire friend stranded": "",
   ...Object.fromEntries(
     SPARE_SHOVELS.flatMap((shovel) => [
       [`big ${shovel} cold alone`, "bigLog"],
       [`big ${shovel} fire alone`, "seat0"],
-      [`big ${shovel} fire friend fetched`, "seat0 seat1"],
     ]),
   ),
-  ...Object.fromEntries(STRANDED.map((shovel) => [`big ${shovel} fire friend stranded`, "seat0"])),
+  "big unplaced fire friend fetched": "seat0 seat1",
+  "big bowl fire friend fetched": "seat0 seat1",
+  "big pond fire friend fetched": "seat0 seat1",
+  ...Object.fromEntries(RAINED_ON.map((shovel) => [`big ${shovel} cold friend fetched`, "bigLog"])),
+  "big strandedWide fire friend stranded": "seat0",
   "big stream cold alone": "bridge",
   "big stream fire alone": "bridge",
   "big stream fire friend fetched": "bridge seat1",
@@ -143,20 +152,13 @@ describe("the big logs", () => {
 
 describe("the friend's log", () => {
   const seat = (order: Item[]) => bigLogsOf(play(order)).rightSeat;
-  const STRANDS_AFTER_SHE_COMES: Item[] = [
-    "tent",
-    "guitar",
-    "matches",
-    "shovel",
-    "lights",
-    "berries",
-  ];
+  const CUT_OFF_AFTER_SHE_COMES: Item[] = ["matches", "tent", "axe", "shovel", "lights", "berries"];
   const STRANDED_BEFORE_SHE_COMES: Item[] = [
     "tent",
-    "guitar",
-    "matches",
+    "axe",
     "shovel",
     "berries",
+    "matches",
     "moka",
     "lights",
   ];
@@ -165,15 +167,23 @@ describe("the friend's log", () => {
     expect(seat(BEST.slice(0, 6))).toBe(true);
   });
 
-  it("stays hers once the river has cut the forest off", () => {
-    const stranded = play(STRANDS_AFTER_SHE_COMES);
+  it("is never by a burning fire once the river cuts her off, since the rain puts it out first", () => {
+    const arrived = play(CUT_OFF_AFTER_SHE_COMES.slice(0, 5));
+    expect(arrived.lastTurn).toContainEqual({ item: "lights", from: "unplaced", to: "held" });
+    expect(arrived.lastTurn).toContainEqual({ item: "matches", from: "night", to: "drowned" });
+    const stranded = play(CUT_OFF_AFTER_SHE_COMES);
+    expect(guards.friendHere.test(stranded)).toBe(true);
     expect(guards.forestReachable.test(stranded)).toBe(false);
-    expect(seat(STRANDS_AFTER_SHE_COMES.slice(0, 5))).toBe(true);
-    expect(seat(STRANDS_AFTER_SHE_COMES)).toBe(true);
+    expect(seat(CUT_OFF_AFTER_SHE_COMES)).toBe(false);
+    const burningAndCutOff = [...camps.keys()].filter(
+      (key) => key.includes("stranded") && key.includes("fire friend fetched"),
+    );
+    expect(burningAndCutOff).toEqual([]);
   });
 
   it("never comes when she arrives with the forest already cut off", () => {
     const camp = play(STRANDED_BEFORE_SHE_COMES);
+    expect(camp.items.matches).toBe("large");
     expect(guards.friendHere.test(camp)).toBe(true);
     expect(guards.forestReachable.test(camp)).toBe(false);
     expect(seat(STRANDED_BEFORE_SHE_COMES)).toBe(false);
@@ -183,9 +193,11 @@ describe("the friend's log", () => {
     });
   });
 
-  it("is fetched in the camp she arrives in, since she only comes once a fire burns", () => {
+  it("comes only to a burning fire, so a camp with her and no fire is one the rain put out", () => {
     for (const camp of camps.values()) {
-      if (guards.friendHere.test(camp)) expect(guards.fireBurning.test(camp)).toBe(true);
+      if (guards.friendHere.test(camp) && !guards.fireBurning.test(camp)) {
+        expect(camp.items.matches).toBe("drowned");
+      }
     }
   });
 });

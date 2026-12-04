@@ -14,12 +14,14 @@ import {
   type Pace,
   par,
   type Place,
+  redraw,
   remove,
   seq,
   shake,
   show,
   spawn,
   type Step,
+  stagger,
   swap,
   wait,
   walk,
@@ -266,3 +268,53 @@ export function setsTheAxeDown(sprite: GridName, at: Point): Step {
 
 /** From `AT_THE_PILE`, stands the axe against the pile again. */
 export const leansTheAxeBack: Step = setsTheAxeDown("axeLeaning", SPOTS.axeLeaning);
+
+/** Over the flames, where steam rises off a fire in the wet. */
+const STEAM_FROM: readonly Point[] = [
+  { x: SPOTS.fire.x - 3, y: SPOTS.fire.y - 9 },
+  { x: SPOTS.fire.x + 3, y: SPOTS.fire.y - 11 },
+];
+const STEAM_PUFF_MS = 760;
+
+/** A puff of steam that rises off `at`, thinning as it goes. */
+export function steamRises(prop: string, at: Point): Step {
+  const depth = SPOTS.fire.y + 1;
+  return seq(
+    spawn(prop, "steamA", at, { depth }),
+    arc(prop, above(at, 5), { ms: STEAM_PUFF_MS / 2, height: 0 }),
+    spawn(prop, "steamB", { by: prop }, { depth }),
+    arc(prop, above(at, 11), { ms: STEAM_PUFF_MS / 2, height: 0 }),
+    remove(prop),
+  );
+}
+
+/** Steam off the fire for about `ms`, a puff from alternate sides of it. */
+export function steamOffTheFire(ms: number): Step {
+  const gap = STEAM_PUFF_MS / 2;
+  const puffs = Array.from({ length: Math.max(1, Math.round((ms - STEAM_PUFF_MS) / gap) + 1) });
+  return stagger(
+    gap,
+    ...puffs.map((_, puff) => steamRises(`steam${puff % 3}`, STEAM_FROM[puff % 2])),
+  );
+}
+
+/** The fire spits and hisses in the wet for `ms`, and is left drawn sputtering. */
+export function sputters(ms: number, frameMs = 180): Step {
+  const frames = Array.from({ length: Math.ceil(ms / frameMs) }, (_, frame) =>
+    seq(redraw("fire", frame % 2 ? "campfireSputterB" : "campfireSputterA"), wait(frameMs)),
+  );
+  return seq(...frames);
+}
+
+/** The fire sputters, sinks to embers and goes out, steaming, and is left drawn out. */
+export function fireGoesOut(sputterMs: number, embersMs: number): Step {
+  return par(
+    seq(
+      sputters(sputterMs),
+      redraw("fire", "campfireEmbers", { lit: false }),
+      wait(embersMs),
+      redraw("fire", "campfireOut", { lit: false }),
+    ),
+    steamOffTheFire(sputterMs + embersMs + STEAM_PUFF_MS),
+  );
+}

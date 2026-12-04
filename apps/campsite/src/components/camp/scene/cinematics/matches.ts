@@ -1,4 +1,4 @@
-import type { Camp } from "../../engine/rules";
+import { type Camp, logsOf } from "../../engine/rules";
 import { SEATS, SKY, SPOTS } from "../layout";
 import { bigLogsOf } from "../logs";
 import { GUITAR_SET_ASIDE } from "./guitarAside";
@@ -6,6 +6,7 @@ import {
   arrivesWithThePack,
   atTheEndOf,
   fetchesTheShovel,
+  fireGoesOut,
   firstPress,
   flicker,
   fromThePack,
@@ -22,12 +23,15 @@ import {
   dusk,
   emote,
   enter,
+  exit,
   express,
   face,
   hide,
   hop,
   lean,
+  type Moment,
   par,
+  redraw,
   remove,
   seq,
   shake,
@@ -272,6 +276,39 @@ const setsOutTheMatches = (first: boolean): Step =>
     wait(150),
   );
 
+/** The rain that fills the hole is still to come this turn, and it is what puts the fire out. */
+const rainToCome = ({ before }: Moment) => before.items.shovel === "bowl";
+const struckNow = ({ before }: Moment) =>
+  before.items.matches === "unplaced" || before.items.matches === "waiting";
+const CAT_LOOKS_AT_THE_ASHES = { x: 110, y: SKY + 152 };
+
+/** A fire the rain has soaked dies after it: the cat gives up on it, and he looks on. */
+const soakedFireDies: Step = seq(
+  par(
+    fireGoesOut(1400, 1200),
+    seq(wait(300), express("jordan", "surprised"), emote("jordan", "emoteExclaim", 600)),
+    seq(wait(500), animate("cat", "alarmed", 700)),
+  ),
+  swap(),
+  redraw("fire", null),
+  par(
+    seq(
+      emote("jordan", "emoteEllipsisC", 900),
+      par(shake("jordan", 500), emote("jordan", "emoteSweat", 800)),
+    ),
+    seq(
+      walk("cat", CAT_LOOKS_AT_THE_ASHES),
+      face("cat", "fire"),
+      wait(300),
+      walk("cat", "offstage", { pace: "hurry" }),
+      exit("cat"),
+    ),
+  ),
+  express("jordan", null),
+  walk("jordan", "home"),
+  wait(200),
+);
+
 export const matches: readonly Cinematic<"matches">[] = [
   { item: "matches", to: "waiting", when: firstPress, script: setsOutTheMatches(true) },
   { item: "matches", to: "waiting", script: setsOutTheMatches(false) },
@@ -319,6 +356,32 @@ export const matches: readonly Cinematic<"matches">[] = [
     ),
   },
   { item: "matches", to: "night", script: nightFalls },
+  // Lit, or left to burn, on the turn the rain comes: the shovel's rain is what puts it out.
+  {
+    item: "matches",
+    to: "drowned",
+    when: (moment) => rainToCome(moment) && struckNow(moment) && logsOf(moment.before) > 0,
+    script: lighting("pit", "none"),
+  },
+  {
+    item: "matches",
+    to: "drowned",
+    when: (moment) => rainToCome(moment) && struckNow(moment),
+    script: lightingWithTheGuitar("pit"),
+  },
+  {
+    item: "matches",
+    to: "drowned",
+    when: (moment) => rainToCome(moment) && moment.before.items.matches !== "night",
+    script: nightFalls,
+  },
+  {
+    item: "matches",
+    to: "drowned",
+    when: rainToCome,
+    script: seq(swap(), emote("cat", "emoteZzzA", 650)),
+  },
+  { item: "matches", to: "drowned", script: soakedFireDies },
   {
     item: "matches",
     to: "large",

@@ -23,7 +23,13 @@ export const WIDE_TOP = SKY + 44;
 export const WATER_LEFT = -16;
 export const WATER_TILE = 32;
 export const BRIDGE_LIFT = 2;
+/** The course the water takes across the scene, a row of tiles from `WATER_LEFT`. */
+export const COURSE_TILES = Math.ceil((SCENE.width - WATER_LEFT) / WATER_TILE);
 export const POND: Point = { x: 150, y: SKY + 54 };
+/** The first of the two course tiles the pond lies across once it has filled. */
+export const POND_TILE = 4;
+/** The top left of the pond as it lies in the course, over tiles `POND_TILE` and the next. */
+export const POND_IN_THE_COURSE: Point = { x: WATER_LEFT + POND_TILE * WATER_TILE, y: SKY + 47 };
 
 export const TENT_BASE = SKY + 112;
 export const TENT_LEFT = 12;
