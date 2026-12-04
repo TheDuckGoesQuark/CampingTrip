@@ -18,6 +18,7 @@ import {
   type Transition,
 } from "./engine/rules";
 import { ALL_ENDINGS, readFound, writeFound } from "./found";
+import { playEnding, unlockSound } from "./sound/sound";
 import { Sprite } from "./Sprite";
 import {
   BUTTONS,
@@ -129,6 +130,7 @@ function Game() {
   const handleSettled = (shown: Camp) => {
     setSettled(shown);
     if (!isFinished(shown)) return;
+    playEnding();
     const ending = endingOf(shown);
     if (found.includes(ending)) return;
     const next = [...found, ending];
@@ -167,7 +169,10 @@ function Game() {
             pressed={camp.placed.includes(item)}
             shown={playing ? settled : camp}
             locked={playing}
-            onPress={() => setCamp(press(camp, item))}
+            onPress={() => {
+              unlockSound();
+              setCamp(press(camp, item));
+            }}
           />
         ))}
       </ul>
