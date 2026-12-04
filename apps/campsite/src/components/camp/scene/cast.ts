@@ -12,7 +12,7 @@ import {
   SEATED_FRAME,
   SEATED_ROWS,
 } from "../art/people";
-import { type Camp, guards, ITEMS } from "../engine/rules";
+import { type Camp, guards, isFinished, ITEMS } from "../engine/rules";
 import { type GridName, isKnown } from "./grids";
 import { CROWD, HOMES, type Point, SCENE, SEATS } from "./layout";
 import { bigLogsOf } from "./logs";
@@ -165,17 +165,10 @@ function withMug(member: Member): Member {
 
 // The cat and its friend share a rhythm, so her hand and its purr keep time.
 const STROKING: Rhythm = { every: 6400, for: 4600, frameMs: 420 };
-const SIPPING: Rhythm = { every: 5600, for: 800 };
 const DANCING: Rhythm = { every: 7000, for: 2600, frameMs: 200 };
 const HONKING: Rhythm = { every: 5200, for: 700, frameMs: 350 };
 const SMILING = { face: "smile", share: 1 };
 const SMILING_ON_AND_OFF = { face: "smile", share: 0.6 };
-
-/** The friend on her feet with a mug, as the gathering has her. */
-function sipping(member: Member): Member {
-  const [rest] = looksOf(member, "mugA");
-  return rest ? { ...member, rest, idle: "mugB", rhythm: SIPPING } : member;
-}
 
 function stroking(member: Member): Member {
   const [rest] = looksOf(member, "strokeSeatedA");
@@ -197,6 +190,16 @@ export function campStarted({ items }: Camp): boolean {
   return ITEMS.some((item) => items[item] !== "unplaced");
 }
 
+/** A game over by day with no fire: night falls, and too cold to play he stands by the empty fire spot. */
+export function leftInTheCold(camp: Camp): boolean {
+  return isFinished(camp) && !guards.night.test(camp) && !fireInSight(camp);
+}
+
+export const IN_THE_COLD = {
+  player: { x: HOMES.jordan.x + 20, y: HOMES.jordan.y },
+  guitar: { x: HOMES.jordan.x + 8, y: HOMES.jordan.y + 2 },
+} as const satisfies Record<string, Point>;
+
 /** Everyone in the camp, where they rest when nothing is happening. */
 export function castOf(camp: Camp): Member[] {
   const { items } = camp;
@@ -204,17 +207,23 @@ export function castOf(camp: Camp): Member[] {
   const burning = fireInSight(camp);
   const gathered = guards.crowdHere.test(camp);
   const seats = bigLogsOf(camp);
+  const cold = leftInTheCold(camp);
 
   if (campStarted(camp)) {
-    const jordan = seats.leftSeat
-      ? person("jordan", PERSON_ROWS.jordan, SEATS.left[0], "right", true)
-      : person("jordan", PERSON_ROWS.jordan, HOMES.jordan, "right");
-    const player = guards.guitarPlayed.test(camp) ? playing(jordan) : jordan;
+    const jordan = cold
+      ? person("jordan", PERSON_ROWS.jordan, IN_THE_COLD.player, "right")
+      : seats.leftSeat
+        ? person("jordan", PERSON_ROWS.jordan, SEATS.left[0], "right", true)
+        : person("jordan", PERSON_ROWS.jordan, HOMES.jordan, "right");
+    const player = guards.guitarPlayed.test(camp) && !cold ? playing(jordan) : jordan;
     cast.push(gathered ? { ...player, mood: SMILING } : player);
   }
   if (guards.friendHere.test(camp)) {
-    const standing = person("friend", PERSON_ROWS.friend, HOMES.friendStanding, "left");
-    if (gathered) cast.push({ ...sipping(standing), mood: SMILING });
+    if (gathered)
+      cast.push({
+        ...person("friend", PERSON_ROWS.friend, SEATS.left[1], "right", true),
+        mood: SMILING,
+      });
     else if (seats.rightSeat)
       cast.push(person("friend", PERSON_ROWS.friend, SEATS.right[0], "left", true));
     else cast.push(person("friend", PERSON_ROWS.friend, HOMES.friend, "left"));

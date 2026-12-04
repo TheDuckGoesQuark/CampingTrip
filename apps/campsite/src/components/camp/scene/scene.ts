@@ -8,8 +8,17 @@ import {
   PERSON_CELL,
   PERSON_ROWS,
 } from "../art/people";
-import { type Camp, guards, type StateOf } from "../engine/rules";
-import { campStarted, castOf, cellOf, fireInSight, holdsGuitar, type Look } from "./cast";
+import { type Camp, guards, isFinished, type StateOf } from "../engine/rules";
+import {
+  campStarted,
+  castOf,
+  cellOf,
+  fireInSight,
+  holdsGuitar,
+  IN_THE_COLD,
+  leftInTheCold,
+  type Look,
+} from "./cast";
 import {
   type ActorPose,
   type Compiled,
@@ -376,6 +385,9 @@ function things(camp: Camp, frame: number, clock: number): Standing[] {
 
   if (items.guitar === "waiting") out.push(stand("guitar", "guitar", SPOTS.guitar));
   if (items.guitar === "burnt") out.push(stand("guitar", "guitarBurnt", SPOTS.charredGuitar, lit));
+  if (leftInTheCold(camp) && guards.guitarPlayed.test(camp)) {
+    out.push(stand("guitar", "guitar", IN_THE_COLD.guitar));
+  }
 
   const leap = leapOf(camp, clock);
   if (leap) out.push(stand("fish", leap.grid, leap.at, { flipped: leap.leftward }));
@@ -464,8 +476,9 @@ function glowOf(camp: Camp): Scene["glow"] {
   return { ...SPOTS.glow, radius: guards.fireLarge.test(camp) ? 60 : 46 };
 }
 
+/** Every game ends at night, whether or not a fire ever brought it. */
 function nightOf(camp: Camp): number {
-  return guards.night.test(camp) ? 1 : 0;
+  return guards.night.test(camp) || isFinished(camp) ? 1 : 0;
 }
 
 const isGuitar = (pose: ActorPose) => holdsGuitar(pose.look);

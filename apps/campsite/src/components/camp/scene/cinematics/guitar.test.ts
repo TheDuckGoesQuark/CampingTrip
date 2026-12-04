@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { apply, type Item, play, press } from "../../engine/rules";
 import { CROWD_IDS, type Look } from "../cast";
-import { HOMES, SPOTS } from "../layout";
+import { HOMES, SEATS, SPOTS } from "../layout";
 import { type Compiled, looseEnds, stagingAt } from "./evaluate";
 import { GUITAR_SET_ASIDE } from "./guitarAside";
 import { cinematicFor } from "./index";
@@ -68,8 +68,30 @@ describe("the gathering", () => {
     expect(onStage(0)).toBe(0);
     expect(onStage(4500)).toBe(0);
     expect(frameOf(at("friend", 1000)?.look)).toBe("seated");
-    expect(frameOf(at("friend", 4000)?.look)).toMatch(/^clap/);
     expect(frameOf(at("cat", 4000)?.look)).toMatch(/^catAsleep/);
+  });
+
+  it("has the friend get up early and walk round to sit beside him, leaning in", () => {
+    expect(at("friend", 1000)?.at).toEqual(SEATS.right[0]);
+    expect(frameOf(at("friend", 3000)?.look)).toMatch(/^walk/);
+    const sat = at("friend", 4500);
+    expect(sat).toMatchObject({ at: SEATS.left[1], seated: true });
+    expect(frameOf(sat?.look)).toBe("seated");
+    expect(at("friend", 5000)).toMatchObject({ facing: "left", emote: "emoteHeart" });
+    expect(at("friend", 7000)?.facing).toBe("right");
+  });
+
+  it("ends with two on each log, the friend beside the player", () => {
+    const seated = stagingAt(compiled, compiled.duration).actors.filter((actor) => actor.seated);
+    expect(seated.map(({ id, at: seat }) => [id, seat])).toEqual(
+      expect.arrayContaining([
+        ["jordan", SEATS.left[0]],
+        ["friend", SEATS.left[1]],
+        ["catFriend", SEATS.right[0]],
+        ["crowd2", SEATS.right[1]],
+      ]),
+    );
+    expect(seated).toHaveLength(4);
   });
 
   it("brings the crowd a few at a time, faster as it goes", () => {
@@ -97,10 +119,7 @@ describe("the gathering", () => {
     expect(at("cat", 17_500)?.emote).toBe("emoteHeart");
   });
 
-  it("gives the friend a coffee and the goose a dance", () => {
-    expect(at("friend", 12_000)?.at).toEqual(HOMES.friendStanding);
-    expect(frameOf(at("friend", 12_000)?.look)).toBe("mugA");
-    expect(frameOf(at("friend", 15_000)?.look)).toBe("mugB");
+  it("gives the goose a dance", () => {
     expect(at("goose", 11_000)?.at).toEqual(HOMES.gooseByFire);
     expect(frameOf(at("goose", 23_000)?.look)).toMatch(/^gooseDance/);
   });

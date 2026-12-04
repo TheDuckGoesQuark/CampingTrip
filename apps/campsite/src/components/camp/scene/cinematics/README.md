@@ -51,14 +51,16 @@ or anything random: the same script, camps and time always give the same picture
 | id              | who                                                          | rests                                                                                                             |
 | --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `jordan`        | the player                                                   | from the first press, by his tent (or where it will stand), or on the left sitting log when it is there           |
-| `friend`        | the friend                                                   | on the right sitting log when she has fetched it, or by her tent                                                  |
+| `friend`        | the friend                                                   | on the right sitting log when she has fetched it, or by her tent; beside him at the gathering                     |
 | `cat`           | the cat                                                      | in front of a burning fire, asleep at night, and gone once it is out                                              |
 | `goose`         | the goose                                                    | by the berries, then in front of the fire; at the camp end of the bridge (`HOMES.gooseOnGuard`) while it holds it |
 | `crowd0` and up | the crowd (`CROWD_IDS`)                                      | round the camp                                                                                                    |
 | `catFriend`     | the cat's friend, one of the crowd and listed in `CROWD_IDS` | with the crowd                                                                                                    |
 
-The gathering rearranges them: the friend stands by the right log with a mug, the cat's friend
-has her seat with the cat beside her, and the goose is at the fire whatever the berries came to.
+The gathering rearranges them, two to a log: the friend sits beside the player on the left log
+(`SEATS.left[1]`), the cat's friend has her seat on the right log with the cat at her feet and one
+of the crowd beside her (`SEATS.right[1]`), and the goose is at the fire whatever the berries
+came to. The friend gets up early in the gathering and walks round the front of the fire to him.
 
 `castOf(camp)` in `../cast.ts` is the source of truth. An actor in neither camp of a
 transition cannot be scripted in it.
@@ -370,6 +372,14 @@ grew plays first, then the gathering from the camp that leaves, and last what th
 brings with it (the tent's `full`, then the moka's `shared`), which cannot play before the
 crowd is here.
 
+Every game ends at night: the scene draws a finished camp dark whatever its fire did. When the
+press that ends a game leaves the camp by day, the turn closes after all its beats with one more
+that has no transition, `Turn.closing`, played by `nightfall.ts`: the sky turns to night as a
+`dusk` would bring it. In a camp with no fire he puts the guitar down, walks to the empty fire
+spot (`IN_THE_COLD` in `../cast.ts`, where he rests from then on) and shivers there in the dark.
+A game won already ends at night, so it gets none. `beat=all` in a strip shows it; it has no
+`beat` number of its own.
+
 A turn is as long as its cinematics added up, so a second saved in a script that plays on
 most turns (fetching a log) is saved on every one of them.
 
@@ -405,8 +415,8 @@ twinkle, strung lights flicker and at night throw a little light round each bulb
 ground under them, people blink, the cat flicks its
 tail or breathes in its sleep, the player strums, and fish jump once the river is wide. A
 member of the cast can give its idle animation a `rhythm` (bouts of it, with rests between) and
-a `mood` (a face it wears on and off): the gathering uses both for the stroking, the sipping, the
-goose's dancing and the smiles. A script does not need to keep any of that going, but an actor
+a `mood` (a face it wears on and off): the gathering uses both for the stroking, the goose's
+dancing and the smiles. A script does not need to keep any of that going, but an actor
 it holds in an `animate` is the script's until the animation ends.
 
 ## Previewing one cinematic

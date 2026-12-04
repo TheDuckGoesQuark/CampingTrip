@@ -28,11 +28,24 @@ const looksOver = (id: string, until = 30_000) =>
   new Set(every(50, until).map((clock) => frameOf(idleLook(member(id), clock))));
 
 describe("the gathering at rest", () => {
-  it("has the player on his log with the guitar and the friend on her feet with a mug", () => {
+  it("has the player on his log with the guitar and the friend sitting beside him", () => {
     expect(member("jordan")).toMatchObject({ at: SEATS.left[0], seated: true });
     expect(frameOf(member("jordan").rest)).toBe("guitarSeatedA");
-    expect(member("friend")).toMatchObject({ at: HOMES.friendStanding, seated: false });
-    expect(frameOf(member("friend").rest)).toBe("mugA");
+    expect(member("friend")).toMatchObject({ at: SEATS.left[1], seated: true, facing: "right" });
+    expect(frameOf(member("friend").rest)).toBe("seated");
+  });
+
+  it("seats two on each log, the cat's friend and one of the crowd on the right", () => {
+    const seats = gathered.filter((one) => one.seated).map((one) => [one.id, one.at]);
+    expect(seats).toHaveLength(4);
+    expect(seats).toEqual(
+      expect.arrayContaining([
+        ["jordan", SEATS.left[0]],
+        ["friend", SEATS.left[1]],
+        ["catFriend", SEATS.right[0]],
+        [expect.stringMatching(/^crowd/), SEATS.right[1]],
+      ]),
+    );
   });
 
   it("brings every one of the crowd, two of them sitting on the logs", () => {
@@ -87,12 +100,8 @@ describe("the gathering going on", () => {
     }
   });
 
-  it("has the friend sip now and then, and the goose dance in bursts", () => {
-    expect(looksOver("friend")).toEqual(new Set(["mugA", "mugB"]));
-    const sipping = every(50, 30_000).filter(
-      (clock) => frameOf(idleLook(member("friend"), clock)) === "mugB",
-    );
-    expect(sipping.length / every(50, 30_000).length).toBeLessThan(0.25);
+  it("has the friend sit still beside him, and the goose dance in bursts", () => {
+    expect(looksOver("friend")).toEqual(new Set(["seated"]));
     const goose = looksOver("goose");
     expect(goose).toContain("gooseBerries");
     for (const frame of ["A", "B", "C", "D"]) expect(goose).toContain(`gooseDance${frame}`);
@@ -100,7 +109,7 @@ describe("the gathering going on", () => {
 
   it("shows all of it in the still picture reduced motion gets", () => {
     expect(frameOf(idleLook(member("cat"), 0))).toBe("catStrokedA");
-    expect(frameOf(idleLook(member("friend"), 0))).toBe("mugB");
+    expect(frameOf(idleLook(member("friend"), 0))).toBe("seated");
     expect(frameOf(idleLook(member("goose"), 0))).toBe("gooseDanceA");
     expect(idleFace(member("jordan"), 0)).toBe("smile");
     expect(idleFace(member("friend"), 0)).toBe("smile");
