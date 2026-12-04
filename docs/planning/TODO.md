@@ -13,19 +13,33 @@ An order puzzle on a campsite, played inline in the GROW post. Eight buttons
 pressed once, and one order takes everything to its top level. The rules are in
 `components/camp/engine/rules.ts`; `rules.test.ts` proves the single best order.
 
-Still to build, in order:
+The scene is playable in the post: `components/camp/CampGame.tsx`. Each
+transition plays a scripted cinematic from `components/camp/scene/cinematics`
+(its README has the step vocabulary and the preview command), and a turn's
+beats play one after another. The sentences a screen
+reader hears are in `components/camp/strings.ts`.
 
-- Art, second pass: every level of every item, walk frames for whoever
-  travels, and the friend and crowd cut from the guest sheet. The first pass of
-  pixel grids is in `components/camp/art`.
-- The scene: a canvas at a whole-number scale, real buttons under it, each
-  turn's outcome announced as a sentence, the level tally and named endings,
-  with found endings kept in the browser.
+Still to do, in order:
+
+- Art the cinematics asked for and did not have: Jordan walking with the
+  guitar, a seated mug frame so coffee can be drunk sitting down, a pour frame,
+  a sad face, a settled goose, a grill that reads as a grill, a frame of him
+  holding a big log low (lifting and lowering one is a prop sliding to his
+  shoulder), a frame with a log and the axe together, kneel and set-down frames
+  for the friend (her `stir` frame stands in), and a curl-up frame for the cat.
+  The `pickUp` pair, the fish in the goose's beak and the friend's laugh and
+  clap frames are the weakest pictures in place.
+- Pacing: with beats in sequence the winning order's lights, moka and guitar
+  turns run well over half a minute each, and lighting the fire with a pit dug
+  first takes about twenty seconds.
+- Small seams: the folded tent streaks into a bar for a frame as he throws it, his hair shows above the canopy while he is in the forest, the cat's eating frames draw a second fish over the dropped one, the goose by the fire stands on the bottom string of lights, the pile never loses a log when he takes one for the fire, the
+  goose on guard faces left for want of a front-facing frame, and the commotion
+  in the trees during the goose chase is small at game scale.
+- The wording in `strings.ts` is a first draft for Jordan to rewrite.
+- Not yet checked: a real screen reader, a browser other than Chromium, and
+  the dark colour scheme.
 - Sound, synthesised in the style of `src/audio/soundEffects.ts`, on the
   site's mute switch, with a slot for a recorded guitar part.
-
-Before it ships, Jordan asks each person whose sprite appears. The crowd is a
-list, so anyone who declines is one line removed.
 
 ### Contact — nothing limits how often one sender may post
 
