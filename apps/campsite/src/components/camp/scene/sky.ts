@@ -1,6 +1,6 @@
+import type { DrawOp } from "./drawOp";
 import { type GridName, sizeOf } from "./grids";
 import { type Point, SCENE, SKY } from "./layout";
-import type { DrawOp } from "./scene";
 
 const SUN: Point = { x: 150, y: 3 };
 const MOON: Point = { x: 34, y: 4 };

@@ -176,18 +176,18 @@ function Game() {
         <Text variant="title-4" as="h3">
           {ENDINGS_TITLE}: {foundCount(found.length, ALL_ENDINGS.length)}
         </Text>
-        <ul className={styles.cards}>
+        <ul className={styles.spread}>
           {ALL_ENDINGS.map((id) => {
             const known = found.includes(id);
             return (
               <li
                 key={id}
-                className={styles.card}
+                className={styles.tarot}
                 data-found={known || undefined}
                 data-latest={(over && endingOf(camp) === id) || undefined}
               >
                 <Sprite name={known ? CARDS[id] : "cardBack"} />
-                <span className={known ? styles.cardName : styles.hidden}>
+                <span className={known ? styles.tarotName : styles.hidden}>
                   {known ? ENDINGS[id].name : NOT_FOUND}
                 </span>
               </li>

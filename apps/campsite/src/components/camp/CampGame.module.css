@@ -35,7 +35,7 @@
 }
 
 .game .items,
-.game .cards {
+.game .spread {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -45,7 +45,7 @@
 }
 
 .game .items li,
-.game .cards li {
+.game .spread li {
   margin: 0;
 }
 
@@ -153,7 +153,7 @@
   margin-top: var(--space-m);
 }
 
-.game .cards {
+.game .spread {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-s);
@@ -161,33 +161,33 @@
 }
 
 @container (max-width: 26rem) {
-  .game .cards {
+  .game .spread {
     gap: var(--space-xs);
   }
 }
 
-.card {
+.tarot {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-xxs);
 }
 
-.card .sprite {
+.tarot .sprite {
   width: 100%;
   height: auto;
 }
 
-.card:not([data-found]) .sprite {
+.tarot:not([data-found]) .sprite {
   opacity: 0.75;
 }
 
-.card[data-latest] .sprite {
+.tarot[data-latest] .sprite {
   outline: 2px solid var(--brand-accent);
   outline-offset: 2px;
 }
 
-.cardName {
+.tarotName {
   font-size: clamp(0.5625rem, 2.6cqi, 0.75rem);
   font-weight: var(--weight-bold);
   line-height: 1.15;
@@ -197,7 +197,7 @@
 
 /* The card art leaves a cream plate along its bottom for the name, once that is big enough to read. */
 @container (min-width: 36rem) {
-  .cardName {
+  .tarotName {
     position: absolute;
     inset: 72% 14% 10%;
     display: flex;
