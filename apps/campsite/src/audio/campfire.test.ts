@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let mockCtx: AudioContext & { state: AudioContextState };
-let fire: typeof import("./campfireSynth");
+let fire: typeof import("./campfire");
 
-describe("campfireSynth", () => {
+const offline = () => vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
+async function settled() {
+  for (let tick = 0; tick < 10; tick++) await Promise.resolve();
+}
+
+describe("the campfire", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     vi.resetModules();
@@ -11,7 +16,8 @@ describe("campfireSynth", () => {
     mockCtx = new AudioContext() as AudioContext & { state: AudioContextState };
     vi.doMock("./audioContext", () => ({ getAudioContext: () => mockCtx }));
 
-    fire = await import("./campfireSynth");
+    offline();
+    fire = await import("./campfire");
   });
 
   afterEach(() => {
@@ -24,8 +30,26 @@ describe("campfireSynth", () => {
     expect(fire.isCampfirePlaying()).toBe(false);
   });
 
-  it("builds a looping base layer and crackles when lit", () => {
+  it("loops the recording once it has loaded", async () => {
+    const recording = { duration: 57 } as AudioBuffer;
+    vi.mocked(mockCtx.decodeAudioData).mockResolvedValue(recording);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as Response);
     fire.startCampfire(0.15);
+    await settled();
+
+    expect(fetch).toHaveBeenCalledWith(fire.CAMPFIRE_CLIP);
+    const [source] = (mockCtx.createBufferSource as ReturnType<typeof vi.fn>).mock.results;
+    expect(source.value.buffer).toBe(recording);
+    expect(source.value.loop).toBe(true);
+  });
+
+  it("burns a synthesised fire, base and crackles, when the recording fails to load", async () => {
+    offline();
+    fire.startCampfire(0.15);
+    await settled();
 
     expect(fire.isCampfirePlaying()).toBe(true);
     const sources = (mockCtx.createBufferSource as ReturnType<typeof vi.fn>).mock.results;
@@ -78,8 +102,10 @@ describe("campfireSynth", () => {
     expect(fire.isCampfirePlaying()).toBe(true);
   });
 
-  it("stops scheduling crackles once out", () => {
+  it("stops scheduling crackles once out", async () => {
+    offline();
     fire.startCampfire(0.15);
+    await settled();
     fire.stopCampfire(0);
     vi.advanceTimersByTime(400);
     const after = (mockCtx.createBufferSource as ReturnType<typeof vi.fn>).mock.calls.length;

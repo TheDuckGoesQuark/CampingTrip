@@ -39,9 +39,11 @@ Still to do, in order:
 - Not yet checked: a real screen reader, a browser other than Chromium, and
   the dark colour scheme.
 - Sound is in `components/camp/sound`: cues read off each cinematic's steps,
-  synthesised voices, and a bed of birds, crickets, rain and fire. Still to do:
-  Jordan's recording of the gathering's song at `public/audio/camp/guitar.mp3`
-  (a strummed G, C, D stands in), and a listening pass on levels by ear.
+  played as CC0 recordings Jordan picked (`samples.ts`, sources in
+  `SOURCES.md`), with the synth for rustle and for any file that fails to load.
+  Still to do: Jordan's recording of the gathering's song at
+  `public/audio/camp/guitar.mp3` (a strummed G, C, D stands in), and a
+  listening pass on the `target` levels by ear.
 
 ### Contact — nothing limits how often one sender may post
 

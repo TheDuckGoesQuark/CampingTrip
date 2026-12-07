@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { startCampfire, stopCampfire, isCampfirePlaying } from "../audio/campfireSynth";
+import { startCampfire, stopCampfire, isCampfirePlaying } from "../audio/campfire";
 import { useSceneStore } from "../store/sceneStore";
 import { useSessionStore } from "../store/sessionStore";
 

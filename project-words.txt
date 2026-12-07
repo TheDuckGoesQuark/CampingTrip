@@ -17,6 +17,7 @@ awsdns
 barless
 Baronnies
 baselined
+beakful
 blinky
 breathiness
 Buis
@@ -173,9 +174,9 @@ usercontent
 vars
 vendored
 victorbasso
+volumedetect
 WCAG
 webglcontextlost
 xxxs
 yoyo
 zstd
-beakful
