@@ -56,6 +56,7 @@ function everyOrder() {
   const gooseChases: { order: Item[]; logsThen: number; end: Camp }[] = [];
   const rainsOnAFire: { order: Item[]; after: Camp }[] = [];
   const drowningsWithoutRain: Item[][] = [];
+  const tripsAcrossARisingRiver: Item[][] = [];
 
   for (const order of orders(ITEMS)) {
     let camp = emptyCamp;
@@ -72,6 +73,9 @@ function everyOrder() {
       if (camp.lastTurn.some((transition) => transition.to === "guarding")) {
         logsAtTheChase = logsBefore;
       }
+      const fetched = camp.lastTurn.some((t) => t.item === "axe" && t.to.startsWith("log"));
+      const stranded = camp.lastTurn.some((t) => t.item === "shovel" && t.to === "strandedStream");
+      if (fetched && stranded) tripsAcrossARisingRiver.push(order);
       const changed = camp.lastTurn.map((transition) => transition.item);
       if (new Set(changed).size !== changed.length) turnsChangingAnItemTwice.push(order);
       if (changed.filter((other) => other === item).length !== 1) {
@@ -99,6 +103,7 @@ function everyOrder() {
     gooseChases,
     rainsOnAFire,
     drowningsWithoutRain,
+    tripsAcrossARisingRiver,
   };
 }
 
@@ -266,6 +271,10 @@ describe("mishaps", () => {
     expect(all.drowningsWithoutRain).toEqual([]);
   });
 
+  it("fetches no log on the press the river cuts the path", () => {
+    expect(all.tripsAcrossARisingRiver).toEqual([]);
+  });
+
   it("lights a fire after the rain that burns as any other", () => {
     const order: Item[] = ["tent", "axe", "shovel", "berries", "matches"];
     expect(play(order.slice(0, -1)).items.shovel).toBe("pond");
@@ -333,7 +342,7 @@ describe("mishaps", () => {
   });
 
   it("has the cat chase the goose out of camp when the river has no fish", () => {
-    const order: Item[] = ["tent", "shovel", "berries", "axe", "matches", "lights"];
+    const order: Item[] = ["tent", "axe", "shovel", "berries", "matches", "lights", "moka"];
     expect(play(order.slice(0, -1)).items.berries).toBe("gooseBerries");
     const camp = mishapAfter(order, "berries");
     expect(camp.items).toMatchObject({ berries: "chased", shovel: "strandedWide" });
@@ -487,9 +496,9 @@ describe("endings", () => {
   it("split every order between them in fixed numbers", () => {
     expect(Object.fromEntries(all.endings)).toEqual({
       gathering: 1,
-      burntGuitar: 4758,
-      stranded: 13266,
-      coldNight: 17256,
+      burntGuitar: 5358,
+      stranded: 17754,
+      coldNight: 12168,
       goose: 254,
       quiet: 4785,
     });

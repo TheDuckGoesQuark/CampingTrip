@@ -267,3 +267,15 @@ describe("the press that ends a game", () => {
     }
   });
 });
+
+describe("the turn an axe is pressed as the river cuts the path", () => {
+  const turn = turnOf(play(["tent", "shovel", "berries", "axe"]));
+
+  it("floods the stream before he finds no way across", () => {
+    expect(turn.beats.map(({ transition }) => `${transition.item} ${transition.to}`)).toEqual([
+      "shovel strandedStream",
+      "axe idle",
+      "berries goose",
+    ]);
+  });
+});

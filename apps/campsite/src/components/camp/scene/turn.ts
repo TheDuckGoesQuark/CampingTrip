@@ -36,8 +36,15 @@ const is = (transition: Transition, item: string, to: string) =>
 const comesWithTheCrowd = (transition: Transition) =>
   is(transition, "tent", "full") || is(transition, "moka", "shared");
 
-/** The pressed item first, then what grew: but a gathering waits for all but what the crowd brings. */
+/**
+ * The pressed item first, then what grew: but an axe with no way across waits for the river that
+ * bars it, and a gathering waits for all but what the crowd brings.
+ */
 function inOrder([pressed, ...grown]: readonly Transition[]): Transition[] {
+  if (is(pressed, "axe", "idle")) {
+    const river = grown.filter((transition) => is(transition, "shovel", "strandedStream"));
+    return [...river, pressed, ...grown.filter((transition) => !river.includes(transition))];
+  }
   if (!is(pressed, "guitar", "gathering")) return [pressed, ...grown];
   const closing = grown.filter(comesWithTheCrowd);
   return [...grown.filter((transition) => !closing.includes(transition)), pressed, ...closing];

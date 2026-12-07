@@ -224,7 +224,7 @@ describe.each([
   },
   {
     name: "with no fire",
-    order: ["tent", "axe", "shovel", "berries", "lights"] as Item[],
+    order: ["tent", "axe", "berries", "moka", "lights"] as Item[],
     lands: SPOTS.bigLog,
     home: HOMES.jordan,
     seated: false,

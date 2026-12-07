@@ -180,9 +180,12 @@ export const guards = {
   noPond: { label: "there is no pond", test: (camp) => !pondOrMore(camp) },
   // A river that cut the forest off has no fish, which is the only way the goose can miss them.
   riverWide: { label: "fish are running in the wide river", test: is("shovel", "wide") },
+  // A pond with no big log to bridge it becomes the stream that cuts the path on this same press.
   forestReachable: {
     label: "the forest can be reached",
-    test: (camp) => !is("shovel", "strandedStream", "strandedWide")(camp),
+    test: (camp) =>
+      !is("shovel", "strandedStream", "strandedWide")(camp) &&
+      !(is("shovel", "pond")(camp) && logsOf(camp) < 4),
   },
   bridgeUp: { label: "the bridge is up", test: bridgeUp },
   // False from the turn the goose gives chase, so that trip brings back no log.
