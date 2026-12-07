@@ -89,7 +89,8 @@ describe("the guitar when something else takes him from it", () => {
     }
   });
 
-  it("is never in his hands and on the ground at once", () => {
+  // Stages every cinematic that moves him every 700 ms: about 2 s here, over 5 s on CI's runner.
+  it("is never in his hands and on the ground at once", { timeout: 20_000 }, () => {
     for (const { transition, compiled } of leaving) {
       for (const time of every(700, compiled.duration)) {
         if (!guitarAt(compiled, time)) continue;
