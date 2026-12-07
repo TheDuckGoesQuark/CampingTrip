@@ -358,11 +358,11 @@ describe("sceneOf", () => {
   it("removes the goose and leaves the bowl empty once the cat has chased it off", () => {
     const chased = play([
       "tent",
+      "axe",
       "shovel",
       "berries",
-      "axe",
-      "lights",
       "matches",
+      "lights",
       "moka",
       "guitar",
     ]);

@@ -1,14 +1,22 @@
 /**
- * Synthesised campfire crackling: low-passed noise for the body of the fire,
- * plus random short bursts for the crackles.
+ * The campfire: a looped CC0 recording, the same one the camp game's fire plays. Should it fail
+ * to load, a synthesised fire burns instead, low-passed noise for its body and random short
+ * bursts for its crackles.
  *
  * Web Audio stays mute until the page has seen a user gesture, so `startCampfire`
  * declines to build a graph that would play to nobody and reports the failure
  * through `isCampfirePlaying`, leaving the caller to retry on one.
  */
 
+import { asset } from "../utils/assetPath";
 import { getAudioContext } from "./audioContext";
+import { fromDecibels, loadClip, startLoop } from "./clips";
 import { getMasterBus } from "./masterVolume";
+
+export const CAMPFIRE_CLIP = asset("audio/ambience/campfire.mp3");
+
+/** How far the recording sits over the caller's volume, the file being mastered at -40 dBFS. */
+const RECORDING_DB = 8;
 
 let masterGain: GainNode | null = null;
 let baseSource: AudioBufferSourceNode | null = null;
@@ -64,18 +72,10 @@ function scheduleCrackle(context: AudioContext, into: GainNode) {
   crackleTimeout = setTimeout(() => scheduleCrackle(context, into), 40 + Math.random() * 180);
 }
 
-export function startCampfire(volume = 0.18) {
-  if (playing) return;
-  const context = getAudioContext();
-  if (context.state !== "running") return;
-
-  masterGain = context.createGain();
-  masterGain.gain.value = 0;
-  masterGain.connect(getMasterBus());
-
-  baseSource = context.createBufferSource();
-  baseSource.buffer = createNoiseBuffer(context, 6);
-  baseSource.loop = true;
+function burnSynthesised(context: AudioContext, into: GainNode): AudioBufferSourceNode {
+  const base = context.createBufferSource();
+  base.buffer = createNoiseBuffer(context, 6);
+  base.loop = true;
 
   const baseLp = context.createBiquadFilter();
   baseLp.type = "lowpass";
@@ -85,13 +85,36 @@ export function startCampfire(volume = 0.18) {
   const baseGain = context.createGain();
   baseGain.gain.value = 0.35;
 
-  baseSource.connect(baseLp).connect(baseGain).connect(masterGain);
-  baseSource.start();
+  base.connect(baseLp).connect(baseGain).connect(into);
+  base.start();
 
-  scheduleCrackle(context, masterGain);
+  scheduleCrackle(context, into);
+  return base;
+}
 
-  masterGain.gain.linearRampToValueAtTime(volume, context.currentTime + 1);
+export function startCampfire(volume = 0.18) {
+  if (playing) return;
+  const context = getAudioContext();
+  if (context.state !== "running") return;
+
+  const graph = context.createGain();
+  graph.gain.value = 0;
+  graph.connect(getMasterBus());
+  graph.gain.linearRampToValueAtTime(volume, context.currentTime + 1);
+  masterGain = graph;
   playing = true;
+
+  void loadClip(CAMPFIRE_CLIP).then((buffer) => {
+    if (masterGain !== graph) return;
+    if (!buffer) {
+      baseSource = burnSynthesised(context, graph);
+      return;
+    }
+    const recording = context.createGain();
+    recording.gain.value = fromDecibels(RECORDING_DB);
+    recording.connect(graph);
+    baseSource = startLoop(context, buffer, recording);
+  });
 }
 
 export function stopCampfire(fadeTime = 1.0) {

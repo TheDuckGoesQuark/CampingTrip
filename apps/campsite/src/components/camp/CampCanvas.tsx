@@ -5,8 +5,10 @@ import { ACTIONS_SHEET, FACES_SHEET, PEOPLE_SHEET } from "./art/people";
 import type { Camp } from "./engine/rules";
 import { SCENE } from "./scene/layout";
 import { type Art, paint } from "./scene/paint";
-import { sceneOf } from "./scene/scene";
+import { type Scene, sceneOf } from "./scene/scene";
 import { sceneAt, type Turn, turnOf } from "./scene/turn";
+import { ambienceOf, type Cue, cuesBetween, cuesOf } from "./sound/cues";
+import { play, setAmbience } from "./sound/sound";
 import { SCENE_LABEL } from "./strings";
 
 import styles from "./CampGame.module.css";
@@ -68,6 +70,24 @@ interface CampCanvasProps {
 interface Running {
   readonly turn: Turn;
   readonly startedAt: number;
+  readonly cues: readonly Cue[];
+  /** How far into the turn its sounds have been played. */
+  heard: number;
+}
+
+/** Whether the stage is on screen: the camp's ambience is for whoever is looking at it. */
+function useInView(stage: RefObject<HTMLElement | null>): RefObject<boolean> {
+  const inView = useRef(false);
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      inView.current = entry.isIntersecting;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [stage]);
+  return inView;
 }
 
 /** The scene. Plays the latest turn as its cinematics, one after another, then idles. */
@@ -78,20 +98,30 @@ export default function CampCanvas({ camp, still, skipped, onSettled }: CampCanv
   const scale = useScale(stage);
   const art = usePeople();
   const settled = useEffectEvent(onSettled);
+  const inView = useInView(stage);
+
+  useEffect(() => () => setAmbience(null), []);
 
   useEffect(() => {
     const cut = still || skipped;
     const playing = running.current?.turn.camp === camp;
     if (cut) running.current = null;
-    else if (!playing) running.current = { turn: turnOf(camp), startedAt: performance.now() };
+    else if (!playing) {
+      const turn = turnOf(camp);
+      running.current = { turn, startedAt: performance.now(), cues: cuesOf(turn), heard: 0 };
+    }
     if (cut) settled(camp);
   }, [camp, still, skipped]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d") ?? null;
+    const listen = (scene: Scene) => setAmbience(inView.current ? ambienceOf(scene) : null);
     if (still) {
-      if (ctx) paint(ctx, sceneOf(camp, 0), art, scale);
-      return;
+      const scene = sceneOf(camp, 0);
+      if (ctx) paint(ctx, scene, art, scale);
+      listen(scene);
+      const timer = setInterval(() => listen(scene), IDLE_PAINT_MS * 10);
+      return () => clearInterval(timer);
     }
 
     let frame = 0;
@@ -104,16 +134,22 @@ export default function CampCanvas({ camp, still, skipped, onSettled }: CampCanv
         settled(current.turn.camp);
       }
       const playing = running.current;
+      if (playing) {
+        for (const cue of cuesBetween(playing.cues, playing.heard, elapsed)) play(cue);
+        playing.heard = elapsed;
+      }
       const tick = Math.floor(now / IDLE_PAINT_MS);
-      if (ctx && (playing || tick !== painted)) {
-        paint(ctx, playing ? sceneAt(playing.turn, elapsed, now) : sceneOf(camp, now), art, scale);
+      if (playing || tick !== painted) {
+        const scene = playing ? sceneAt(playing.turn, elapsed, now) : sceneOf(camp, now);
+        if (ctx) paint(ctx, scene, art, scale);
+        if (tick !== painted) listen(scene);
         painted = tick;
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [camp, still, scale, art]);
+  }, [camp, still, scale, art, inView]);
 
   return (
     <div className={styles.stage} ref={stage}>

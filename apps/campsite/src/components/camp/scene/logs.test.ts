@@ -83,8 +83,9 @@ const TABLE: Record<string, string> = {
     ["bowl", ...RAINED_ON].map((shovel) => [`small ${shovel} cold friend fetched`, ""]),
   ),
   "small strandedWide fire friend stranded": "",
+  // No trip for the big log crosses on the press the river strands him, so he never holds one stranded.
   ...Object.fromEntries(
-    SPARE_SHOVELS.flatMap((shovel) => [
+    ["unplaced", "bowl", "pond"].flatMap((shovel) => [
       [`big ${shovel} cold alone`, "bigLog"],
       [`big ${shovel} fire alone`, "seat0"],
     ]),
@@ -92,8 +93,6 @@ const TABLE: Record<string, string> = {
   "big unplaced fire friend fetched": "seat0 seat1",
   "big bowl fire friend fetched": "seat0 seat1",
   "big pond fire friend fetched": "seat0 seat1",
-  ...Object.fromEntries(RAINED_ON.map((shovel) => [`big ${shovel} cold friend fetched`, "bigLog"])),
-  "big strandedWide fire friend stranded": "seat0",
   "big stream cold alone": "bridge",
   "big stream fire alone": "bridge",
   "big stream fire friend fetched": "bridge seat1",

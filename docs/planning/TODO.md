@@ -38,8 +38,12 @@ Still to do, in order:
 - The wording in `strings.ts` is a first draft for Jordan to rewrite.
 - Not yet checked: a real screen reader, a browser other than Chromium, and
   the dark colour scheme.
-- Sound, synthesised in the style of `src/audio/soundEffects.ts`, on the
-  site's mute switch, with a slot for a recorded guitar part.
+- Sound is in `components/camp/sound`: cues read off each cinematic's steps,
+  played as CC0 recordings Jordan picked (`samples.ts`, sources in
+  `SOURCES.md`), with the synth for rustle and for any file that fails to load.
+  Jordan has listened to the mix. Still to do: his recording of the
+  gathering's song at `public/audio/camp/guitar.mp3` (a strummed G, C, D
+  stands in).
 
 ### Contact — nothing limits how often one sender may post
 

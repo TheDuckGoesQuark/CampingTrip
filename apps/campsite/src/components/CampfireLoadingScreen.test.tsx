@@ -8,7 +8,7 @@ import CampfireLoadingScreen from "./CampfireLoadingScreen";
 const startCampfire = vi.fn();
 const stopCampfire = vi.fn();
 
-vi.mock("../audio/campfireSynth", () => ({
+vi.mock("../audio/campfire", () => ({
   startCampfire: (v?: number) => startCampfire(v),
   stopCampfire: (f?: number) => stopCampfire(f),
   isCampfirePlaying: () => startCampfire.mock.calls.length > stopCampfire.mock.calls.length,
