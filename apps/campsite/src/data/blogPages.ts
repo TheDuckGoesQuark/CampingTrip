@@ -6,8 +6,7 @@ import type { Cv } from "../types/cv";
 import type { DesktopItem } from "../types/desktop";
 import type { Issue } from "../types/newsletter";
 import type { Post } from "../types/post";
-import type { Bookmark, Project } from "../types/project";
-import { bookmarks } from "./bookmarks";
+import type { Project } from "../types/project";
 import { contactMailto, emailOf, MAILTO } from "./contactEmail";
 import { cv } from "./cv";
 import { findDesktopItem } from "./desktopItems";
@@ -26,7 +25,6 @@ export type BlogPage =
   | { kind: "post"; post: Post }
   | { kind: "tag"; tag: string; posts: Post[] }
   | { kind: "project"; project: Project }
-  | { kind: "tool"; bookmark: Bookmark }
   | { kind: "cv"; cv: Cv }
   | { kind: "cvCondensed"; cv: Cv }
   | { kind: "desk"; item: DesktopItem }
@@ -75,10 +73,6 @@ export function resolveBlogPage(ref: BlogRef): BlogPage | null {
     case "project": {
       const project = bySlug(projects, ref.slug);
       return project ? { kind: "project", project } : null;
-    }
-    case "tool": {
-      const bookmark = bySlug(bookmarks, ref.slug);
-      return bookmark ? { kind: "tool", bookmark } : null;
     }
     case "cv":
       return { kind: "cv", cv };
@@ -129,8 +123,6 @@ export function titleOfBlogPage(page: BlogPage): string {
       return `Tag: ${page.tag}`;
     case "project":
       return page.project.title;
-    case "tool":
-      return page.bookmark.title;
     case "cv":
       return "CV";
     case "cvCondensed":
@@ -172,8 +164,6 @@ export function iconOfBlogPage(page: BlogPage): TabIcon {
       return "tag";
     case "project":
       return "globe";
-    case "tool":
-      return "cassette";
     case "cv":
     case "cvCondensed":
       return "document";
@@ -221,7 +211,6 @@ export function iconOfDesktopItem(item: DesktopItem): IconName {
 export function pathForLegacySlug(slug: string): string | null {
   if (bySlug(posts, slug)) return blogPaths.post(slug);
   if (bySlug(projects, slug)) return blogPaths.project(slug);
-  if (bySlug(bookmarks, slug)) return blogPaths.tool(slug);
   return null;
 }
 
@@ -300,12 +289,6 @@ export function metaOfBlogPage(page: BrowserPage): PageMeta {
           typeof page.project.description === "string"
             ? summarise(page.project.description)
             : `${page.project.title}, a project by Jordan Mackie.`,
-        kind: "website",
-      };
-    case "tool":
-      return {
-        title: page.bookmark.title,
-        description: summarise(page.bookmark.blurb),
         kind: "website",
       };
     case "cv":

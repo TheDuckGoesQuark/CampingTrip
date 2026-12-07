@@ -11,7 +11,6 @@
     "missing-primitive|apps/campsite/src/components/overlays/SceneControls.tsx|style:switch",
     "missing-primitive|apps/campsite/src/components/overlays/VolumeSlider.tsx|component:VolumeSlider",
     "missing-primitive|apps/photobroom/src/overlay/ui.tsx|component:Spinner",
-    "reinvented-component|apps/campsite/src/components/blog/ToolPage.tsx|style:toolIcon",
     "reinvented-component|apps/campsite/src/components/catos/CatosWindow.tsx|component:CatosWindow",
     "reinvented-component|apps/campsite/src/components/overlays/MusicPlayerOverlay.tsx|component:WheelButton",
     "reinvented-component|apps/campsite/src/components/overlays/PhotoBroomPage.tsx|style:card",

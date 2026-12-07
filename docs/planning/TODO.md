@@ -353,17 +353,12 @@ only hide it.
 
 ### Blog — content to write
 
-- Every post in `data/posts` is seeded with a real standfirst and opening
-  paragraph and bracketed `[DRAFT: …]` beats to finish. They are placeholders
-  for Jordan's words, not content, and each stays `draft: true` until its beats
-  are filled.
+- `growAndSystems` is published without its bridge: the paragraph on how GROW
+  shows up in how Jordan builds things. It is his to write, and the in-browser
+  game planned for the post may take its place.
 - `ourDesignersWriteTheUi` is written and its `draft` flag is off. It names the
   employer and the domain deliberately, so the review from someone there is the
   last gate before it is merged and deployed.
-- `Things I think are cool` on the homepage is fed from `bookmarks.ts`, which
-  mixes two things: tools (myNoise) and things loved (Eyezmaze). The heading is
-  wide enough to hold both, so the open question is whether they read better
-  split across two homepage sections.
 
 ### Blog: the useless machine has no repeat visual check
 

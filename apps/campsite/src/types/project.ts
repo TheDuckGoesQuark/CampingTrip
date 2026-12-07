@@ -19,11 +19,14 @@ export interface Project {
   updatedAt?: string; // ISO date string for "updated" badge
 }
 
+/** A tile under "Things I think are cool": a picture, a name and where it goes. */
 export interface Bookmark {
-  title: string;
-  url: string;
-  blurb: string;
+  /** Path under `public/`. */
   icon: string;
+  label: string;
+  /** A root-relative path stays in CatOS; anything else opens off-site. */
+  link: string;
+  /** Shown on hover, for a tile whose link leaves without explaining itself. */
+  hint?: string;
   color?: string;
-  addedAt?: string; // ISO date string for "new" badge
 }
