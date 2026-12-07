@@ -41,9 +41,9 @@ Still to do, in order:
 - Sound is in `components/camp/sound`: cues read off each cinematic's steps,
   played as CC0 recordings Jordan picked (`samples.ts`, sources in
   `SOURCES.md`), with the synth for rustle and for any file that fails to load.
-  Still to do: Jordan's recording of the gathering's song at
-  `public/audio/camp/guitar.mp3` (a strummed G, C, D stands in), and a
-  listening pass on the `target` levels by ear.
+  Jordan has listened to the mix. Still to do: his recording of the
+  gathering's song at `public/audio/camp/guitar.mp3` (a strummed G, C, D
+  stands in).
 
 ### Contact — nothing limits how often one sender may post
 
