@@ -1,7 +1,7 @@
 import { Link, Text } from "@jordanscamp/ds";
 import type { ReactNode } from "react";
 
-import type { Cv, CvProject, Education, Role } from "../../types/cv";
+import type { Certification, Cv, CvProject, Education, Role } from "../../types/cv";
 import CvHeader from "./CvHeader";
 import { monthYear } from "./formatDate";
 import { offsiteLinkProps } from "./offsiteLink";
@@ -77,6 +77,9 @@ export default function CvCondensedPage({ cv }: CvCondensedPageProps) {
         <ul className={styles.cvShortList}>
           {cv.education.map((entry) => (
             <EducationLine key={`${entry.institution} ${entry.start}`} entry={entry} />
+          ))}
+          {cv.certifications.map((entry) => (
+            <CertificationLine key={entry.url} entry={entry} />
           ))}
         </ul>
       </Section>
@@ -181,6 +184,31 @@ function EducationLine({ entry }: { entry: Education }) {
         )}{" "}
         <span className={styles.cvShortDates}>
           (<DateRange start={entry.start} end={entry.end} />)
+        </span>
+      </Text>
+    </li>
+  );
+}
+
+function CertificationLine({ entry }: { entry: Certification }) {
+  return (
+    <li>
+      <Text variant="body-sm" as="span">
+        <strong>{entry.name}</strong>
+        {" · "}
+        {entry.issuerUrl ? (
+          <Link href={entry.issuerUrl} {...offsiteLinkProps(entry.issuerUrl)}>
+            {entry.issuer}
+          </Link>
+        ) : (
+          entry.issuer
+        )}
+        {" · "}
+        <Link href={entry.url} {...offsiteLinkProps(entry.url)}>
+          certificate
+        </Link>{" "}
+        <span className={styles.cvShortDates}>
+          (<time dateTime={entry.awarded}>{monthYear(entry.awarded)}</time>)
         </span>
       </Text>
     </li>

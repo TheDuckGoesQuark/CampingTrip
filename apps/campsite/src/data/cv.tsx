@@ -531,4 +531,13 @@ export const cv: Cv = {
       ],
     },
   ],
+  certifications: [
+    {
+      name: "The Joy of React",
+      issuer: "Josh W Comeau",
+      issuerUrl: JOY_OF_REACT_URL,
+      awarded: "2026-12-10",
+      url: JOY_OF_REACT_CERTIFICATE_URL,
+    },
+  ],
 };

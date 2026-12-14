@@ -76,10 +76,21 @@ describe("CvCondensedPage", () => {
     renderCondensed();
     for (const [name, expected] of [
       ["Projects", cv.projects.length],
-      ["Education", cv.education.length],
+      ["Education", cv.education.length + cv.certifications.length],
     ] as const) {
       const section = screen.getByRole("heading", { name }).closest("section")!;
       expect(within(section).getAllByRole("listitem"), name).toHaveLength(expected);
+    }
+  });
+
+  it("links each certification to its certificate", () => {
+    renderCondensed();
+    const section = screen.getByRole("heading", { name: "Education" }).closest("section")!;
+    for (const { name, url } of cv.certifications) {
+      const line = within(section)
+        .getAllByRole("listitem")
+        .find((li) => li.textContent?.startsWith(name))!;
+      expect(within(line).getByRole("link", { name: "certificate" })).toHaveAttribute("href", url);
     }
   });
 

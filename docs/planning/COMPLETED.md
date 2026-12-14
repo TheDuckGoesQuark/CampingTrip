@@ -6,25 +6,31 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
-## CV: the Joy of React certificate is linked from its achievement
+## CV: the Joy of React certificate, under Education and beside its achievement
 
 **Date**: 2026-12-14
 
-**What changed**: the "Spreading the Joy (of React)" achievement's approach
-line links the certificate of completion beside the course itself, and the CV's
-`updated` date moves to match.
+**What changed**: the CV carries a `certifications` list, printed under
+Education after the degree on both the full and the condensed CV, so it reaches
+both PDFs. The Joy of React is its first entry. The "Spreading the Joy (of
+React)" achievement's approach line also links the certificate beside the
+course, and the CV's `updated` date moves to match.
 
-**Why**: the course was already claimed there; the certificate is the evidence
-for the claim, so it sits next to it.
+**Why**: the course was already claimed in the achievement, and the certificate
+is the evidence for it. That achievement is not printed on the condensed CV, so
+a line under Education is what puts it in front of a recruiter.
 
 **Decisions**:
 
 - A link, not an image: the certificate page offers no image or PDF to embed.
-- The condensed CV is untouched. That achievement carries no `short`, so it is
-  not printed there.
+- A `Certification` type of its own rather than an `Education` entry: it is
+  awarded on a day, not over a range, and it has a certificate to link.
+- No section of its own. One line does not earn a heading, and the section
+  names are the conventional ones resume parsers map.
+- The condensed PDF still fits its two pages.
 
-**Deferred**: a Certifications line under Education, which would also put it on
-the condensed CV.
+**Deferred**: the certificate is not in the `schema.org/Person` JSON-LD
+(`hasCredential`).
 
 ---
 

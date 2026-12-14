@@ -73,6 +73,17 @@ export interface Education {
   coursework?: Coursework[];
 }
 
+/** A course finished and certified. One date, not a range: it is awarded on a day. */
+export interface Certification {
+  name: string;
+  issuer: string;
+  issuerUrl?: string;
+  /** ISO date. */
+  awarded: string;
+  /** The certificate itself, where a reader can check it. */
+  url: string;
+}
+
 /** `quote` carries no surrounding quotation marks; the markup supplies them. */
 export interface Commendation {
   /** Verbatim. Square brackets mark a substitution, an ellipsis marks a cut. */
@@ -116,6 +127,8 @@ export interface Cv {
   projects: CvProject[];
   skills: SkillGroup[];
   education: Education[];
+  /** Printed under Education, after the degrees. */
+  certifications: Certification[];
   /** Authored order. Empty hides the section rather than printing an empty one. */
   commendations: Commendation[];
   /** Says where the quotes came from, so role-only attribution does not read as evasion. */

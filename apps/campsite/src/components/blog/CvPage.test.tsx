@@ -207,6 +207,17 @@ describe("CvPage", () => {
     }
   });
 
+  it("lists each certification under Education, linked to its certificate", () => {
+    renderCv();
+    const education = screen.getByRole("heading", { name: "Education" }).parentElement!;
+    for (const { name, url } of cv.certifications) {
+      expect(within(education).getByRole("heading", { name })).toBeInTheDocument();
+      expect(
+        within(education).getByRole("link", { name: "Certificate of completion" }),
+      ).toHaveAttribute("href", url);
+    }
+  });
+
   it("sends an achievement naming a post to that post, and leaves the rest unlinked", () => {
     renderCv();
     const links = screen.getAllByRole("link", { name: "read the blog post" });
