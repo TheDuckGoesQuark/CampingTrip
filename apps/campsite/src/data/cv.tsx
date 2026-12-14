@@ -10,6 +10,8 @@ import { ourDesignersWriteTheUi } from "./posts/ourDesignersWriteTheUi";
 import { slugify } from "./slug";
 
 const JOY_OF_REACT_URL = "https://www.joyofreact.com";
+const JOY_OF_REACT_CERTIFICATE_URL =
+  "https://courses.joshwcomeau.com/certificate/6b1ab16df0f4563e67b38c23";
 
 const report = (repo: string, path = "report/report.pdf") =>
   `https://github.com/TheDuckGoesQuark/${repo}/blob/master/${path}`;
@@ -158,7 +160,14 @@ const roles: Role[] = [
             <Link href={JOY_OF_REACT_URL} {...offsiteLinkProps(JOY_OF_REACT_URL)}>
               Joy of React
             </Link>{" "}
-            course, and relayed the content as interactive workshops to the rest of engineering.
+            course (
+            <Link
+              href={JOY_OF_REACT_CERTIFICATE_URL}
+              {...offsiteLinkProps(JOY_OF_REACT_CERTIFICATE_URL)}
+            >
+              certificate
+            </Link>
+            ), and relayed the content as interactive workshops to the rest of engineering.
           </>
         ),
       },
@@ -329,7 +338,7 @@ export const cv: Cv = {
     "Senior full-stack product engineer who loves building reliable systems for regulated, high-stakes domains, to solve real user problems and build powerful, trustworthy tools.",
   location: "Valencia, Spain (remote)",
   citizenship: { label: "British citizen", flag: "images/flags/scotland.svg" },
-  updated: "2026-09-15",
+  updated: "2026-12-14",
   /* The address is its own label: a link that only says "Email" hides the one
      thing a reader might want to copy rather than click. */
   links: [

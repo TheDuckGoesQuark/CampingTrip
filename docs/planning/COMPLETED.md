@@ -6,6 +6,28 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
+## CV: the Joy of React certificate is linked from its achievement
+
+**Date**: 2026-12-14
+
+**What changed**: the "Spreading the Joy (of React)" achievement's approach
+line links the certificate of completion beside the course itself, and the CV's
+`updated` date moves to match.
+
+**Why**: the course was already claimed there; the certificate is the evidence
+for the claim, so it sits next to it.
+
+**Decisions**:
+
+- A link, not an image: the certificate page offers no image or PDF to embed.
+- The condensed CV is untouched. That achievement carries no `short`, so it is
+  not printed there.
+
+**Deferred**: a Certifications line under Education, which would also put it on
+the condensed CV.
+
+---
+
 ## Things I think are cool: a tile is an icon, a label and a link
 
 **Date**: 2026-12-02

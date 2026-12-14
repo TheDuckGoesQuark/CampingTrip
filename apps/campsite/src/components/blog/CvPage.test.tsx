@@ -231,6 +231,10 @@ describe("CvPage", () => {
     renderCv();
     const link = screen.getByRole("link", { name: "Joy of React" });
     expect(link).toHaveAttribute("href", "https://www.joyofreact.com");
+    expect(screen.getByRole("link", { name: "certificate" })).toHaveAttribute(
+      "href",
+      "https://courses.joshwcomeau.com/certificate/6b1ab16df0f4563e67b38c23",
+    );
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
