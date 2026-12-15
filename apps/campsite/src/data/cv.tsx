@@ -338,7 +338,7 @@ export const cv: Cv = {
     "Senior full-stack product engineer who loves building reliable systems for regulated, high-stakes domains, to solve real user problems and build powerful, trustworthy tools.",
   location: "Valencia, Spain (remote)",
   citizenship: { label: "British citizen", flag: "images/flags/scotland.svg" },
-  updated: "2026-12-14",
+  updated: "2026-12-15",
   /* The address is its own label: a link that only says "Email" hides the one
      thing a reader might want to copy rather than click. */
   links: [
@@ -530,14 +530,46 @@ export const cv: Cv = {
         },
       ],
     },
-  ],
-  certifications: [
     {
-      name: "The Joy of React",
-      issuer: "Josh W Comeau",
-      issuerUrl: JOY_OF_REACT_URL,
-      awarded: "2026-12-10",
-      url: JOY_OF_REACT_CERTIFICATE_URL,
+      institution: "Josh W Comeau",
+      url: JOY_OF_REACT_URL,
+      qualification: "The Joy of React",
+      /* Started at some point in January; finished slowly. */
+      start: "2026-01-01",
+      end: "2026-12-10",
+      coursework: [
+        {
+          subject: "About the course",
+          detail:
+            "an interactive React course by Josh W Comeau, formerly a senior engineer at Gatsby, DigitalOcean and Khan Academy, who led development of Concordia University's React curriculum and whose blog is a widely read front-end reference. Taught through exercises, mini-games and projects, it explains how React works rather than only how to use it",
+          certificate: JOY_OF_REACT_CERTIFICATE_URL,
+        },
+        {
+          subject: "Fundamentals and state",
+          detail:
+            "built a stateless mini-React from scratch to understand JSX, rendering and why keys matter, then event handling, forms, complex state and lifting state up.",
+        },
+        {
+          subject: "Hooks",
+          detail:
+            "effects, refs, memoisation with useMemo and useCallback, custom hooks, data fetching, immutability and stale values in effects.",
+        },
+        {
+          subject: "Component API design",
+          detail:
+            "composition, polymorphism, prop delegation, compound components and slots, Context, and accessible modals built from scratch, with habits such as the principle of least privilege and Immer for complex state.",
+        },
+        {
+          subject: "Full-stack React",
+          detail:
+            "the Next.js App Router, React Server Components, Suspense and streaming server rendering, building and deploying a full-stack app.",
+        },
+        {
+          subject: "Projects",
+          detail:
+            "a Wordle-style word game, a reusable accessible toast component, and an interactive MDX blog built on the App Router and Server Components.",
+        },
+      ],
     },
   ],
 };

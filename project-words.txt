@@ -177,6 +177,7 @@ victorbasso
 volumedetect
 WCAG
 webglcontextlost
+Wordle
 xxxs
 yoyo
 zstd

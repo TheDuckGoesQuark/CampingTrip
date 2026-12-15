@@ -6,30 +6,36 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
-## CV: the Joy of React certificate, under Education and beside its achievement
+## CV: the Joy of React as an Education entry
 
-**Date**: 2026-12-14
+**Date**: 2026-12-15
 
-**What changed**: the CV carries a `certifications` list, printed under
-Education after the degree on both the full and the condensed CV, so it reaches
-both PDFs. The Joy of React is its first entry. The "Spreading the Joy (of
-React)" achievement's approach line also links the certificate beside the
-course, and the CV's `updated` date moves to match.
+**What changed**: the Joy of React is an Education entry after the degree,
+dated Jan 2026 to Dec 2026, with Josh W Comeau as the institution. Its bullets
+say who Josh W Comeau is and why the course is worth taking, then cover the
+course content module by module and its three projects. The certificate link
+sits at the end of the first bullet. A coursework line can now carry a
+`certificate`. The condensed CV prints no coursework, so it links the
+certificate from the qualification's line instead. The "Spreading the Joy (of
+React)" achievement also links the certificate beside the course, and the CV's
+`updated` date moves to match.
 
 **Why**: the course was already claimed in the achievement, and the certificate
 is the evidence for it. That achievement is not printed on the condensed CV, so
-a line under Education is what puts it in front of a recruiter.
+the Education line is what puts it in front of a recruiter.
 
 **Decisions**:
 
 - A link, not an image: the certificate page offers no image or PDF to embed.
-- A `Certification` type of its own rather than an `Education` entry: it is
-  awarded on a day, not over a range, and it has a certificate to link.
-- No section of its own. One line does not earn a heading, and the section
-  names are the conventional ones resume parsers map.
+- An Education entry, not a certifications list of its own (the first cut). An
+  entry gets the same dates and bullets as the degree.
+- The start date, January 2026, is approximate: the exact start is not
+  remembered.
+- The course content comes from the curriculum on joyofreact.com. The bio comes
+  from joshwcomeau.com's about page.
 - The condensed PDF still fits its two pages.
 
-**Deferred**: the certificate is not in the `schema.org/Person` JSON-LD
+**Deferred**: the course is not in the `schema.org/Person` JSON-LD
 (`hasCredential`).
 
 ---

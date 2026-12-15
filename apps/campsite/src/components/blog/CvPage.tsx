@@ -4,7 +4,6 @@ import { Fragment, type ReactNode } from "react";
 import { useDocumentId } from "../../prerender/renderTarget";
 import { blogPaths } from "../../routing/blogPaths";
 import type {
-  Certification,
   Achievement,
   Commendation,
   Coursework,
@@ -108,9 +107,6 @@ export default function CvPage({ cv }: CvPageProps) {
         {cv.education.map((entry) => (
           <EducationEntry key={`${entry.institution} ${entry.start}`} entry={entry} />
         ))}
-        {cv.certifications.map((entry) => (
-          <CertificationEntry key={entry.url} entry={entry} />
-        ))}
       </CvSection>
 
       {cv.commendations.length > 0 && (
@@ -204,32 +200,11 @@ function EducationEntry({ entry }: { entry: Education }) {
   );
 }
 
-function CertificationEntry({ entry }: { entry: Certification }) {
-  return (
-    <div className={styles.cvEducation}>
-      <div className={shared.cvRoleHead}>
-        <Text variant="title-4" as="h3">
-          {entry.name}
-        </Text>
-        <Text variant="body-sm" tone="muted" as="span">
-          <time dateTime={entry.awarded}>{monthYear(entry.awarded)}</time>
-        </Text>
-      </div>
-      <OrgLine name={entry.issuer} url={entry.issuerUrl} />
-      <Text variant="body-sm" as="div">
-        <Link href={entry.url} {...offsiteLinkProps(entry.url)}>
-          Certificate of completion
-        </Link>
-      </Text>
-    </div>
-  );
-}
-
 /** The subject carries the link so the line stays prose, rather than trailing a bare URL. */
 function CourseworkList({ items }: { items: Coursework[] }) {
   return (
     <ul className={styles.cvHighlights}>
-      {items.map(({ subject, detail, url }) => (
+      {items.map(({ subject, detail, url, certificate }) => (
         <li key={subject}>
           <Text variant="body-sm" as="span">
             {url ? (
@@ -240,6 +215,15 @@ function CourseworkList({ items }: { items: Coursework[] }) {
               subject
             )}
             {`: ${detail}`}
+            {certificate && (
+              <>
+                {" ("}
+                <Link href={certificate} {...offsiteLinkProps(certificate)}>
+                  certificate
+                </Link>
+                {")."}
+              </>
+            )}
           </Text>
         </li>
       ))}

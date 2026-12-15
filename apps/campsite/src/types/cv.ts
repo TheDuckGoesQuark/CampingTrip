@@ -59,6 +59,9 @@ export interface Coursework {
   detail: string;
   /** The write-up, not the repository: it is the part worth a reader's click. */
   url?: string;
+  /** A certificate of completion, linked at the end of the line. The condensed
+      CV links it from the qualification's line, which prints no coursework. */
+  certificate?: string;
 }
 
 export interface Education {
@@ -71,17 +74,6 @@ export interface Education {
   end: string;
   /** Coursework and projects worth a line each. */
   coursework?: Coursework[];
-}
-
-/** A course finished and certified. One date, not a range: it is awarded on a day. */
-export interface Certification {
-  name: string;
-  issuer: string;
-  issuerUrl?: string;
-  /** ISO date. */
-  awarded: string;
-  /** The certificate itself, where a reader can check it. */
-  url: string;
 }
 
 /** `quote` carries no surrounding quotation marks; the markup supplies them. */
@@ -127,8 +119,6 @@ export interface Cv {
   projects: CvProject[];
   skills: SkillGroup[];
   education: Education[];
-  /** Printed under Education, after the degrees. */
-  certifications: Certification[];
   /** Authored order. Empty hides the section rather than printing an empty one. */
   commendations: Commendation[];
   /** Says where the quotes came from, so role-only attribution does not read as evasion. */
