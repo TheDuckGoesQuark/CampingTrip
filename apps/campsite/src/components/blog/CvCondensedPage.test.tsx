@@ -83,6 +83,22 @@ describe("CvCondensedPage", () => {
     }
   });
 
+  it("links a qualification's certificate from its line, though its coursework is not printed", () => {
+    renderCondensed();
+    const section = screen.getByRole("heading", { name: "Education" }).closest("section")!;
+    const certified = cv.education.filter((entry) => entry.coursework?.some((c) => c.certificate));
+    expect(certified.length).toBeGreaterThan(0);
+    for (const entry of certified) {
+      const line = within(section)
+        .getAllByRole("listitem")
+        .find((li) => li.textContent?.startsWith(entry.qualification))!;
+      expect(within(line).getByRole("link", { name: "certificate" })).toHaveAttribute(
+        "href",
+        entry.coursework!.find((c) => c.certificate)!.certificate,
+      );
+    }
+  });
+
   it("writes every date as a month a parser recognises", () => {
     renderCondensed();
     for (const time of document.querySelectorAll("time")) {

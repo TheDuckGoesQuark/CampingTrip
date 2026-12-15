@@ -6,6 +6,39 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
+## CV: the Joy of React as an Education entry
+
+**Date**: 2026-12-15
+
+**What changed**: the Joy of React is an Education entry after the degree,
+dated Jan 2026 to Dec 2026, with Josh W Comeau as the institution. A single
+bullet says who Josh W Comeau is and why the course is worth taking, and ends
+with the certificate link. A coursework line can now carry a `certificate`, and
+can leave out its `subject` to stand as a sentence of its own. The condensed CV prints no coursework, so it links the
+certificate from the qualification's line instead. The "Spreading the Joy (of
+React)" achievement also links the certificate beside the course, and the CV's
+`updated` date moves to match.
+
+**Why**: the course was already claimed in the achievement, and the certificate
+is the evidence for it. That achievement is not printed on the condensed CV, so
+the Education line is what puts it in front of a recruiter.
+
+**Decisions**:
+
+- A link, not an image: the certificate page offers no image or PDF to embed.
+- An Education entry, not a certifications list of its own (the first cut). An
+  entry gets the same dates and bullets as the degree.
+- The start date, January 2026, is approximate: the exact start is not
+  remembered.
+- One bullet, not one per module: a bullet per module outweighed the degree
+  above it. The bio comes from joshwcomeau.com's about page.
+- The condensed PDF still fits its two pages.
+
+**Deferred**: the course is not in the `schema.org/Person` JSON-LD
+(`hasCredential`).
+
+---
+
 ## Things I think are cool: a tile is an icon, a label and a link
 
 **Date**: 2026-12-02

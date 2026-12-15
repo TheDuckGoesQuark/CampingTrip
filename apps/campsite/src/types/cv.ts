@@ -55,10 +55,14 @@ export interface SkillGroup {
 }
 
 export interface Coursework {
-  subject: string;
+  /** Absent where the line is a sentence of its own, not a subject and its detail. */
+  subject?: string;
   detail: string;
   /** The write-up, not the repository: it is the part worth a reader's click. */
   url?: string;
+  /** A certificate of completion, linked at the end of the line. The condensed
+      CV links it from the qualification's line, which prints no coursework. */
+  certificate?: string;
 }
 
 export interface Education {

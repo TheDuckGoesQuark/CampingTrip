@@ -10,6 +10,8 @@ import { ourDesignersWriteTheUi } from "./posts/ourDesignersWriteTheUi";
 import { slugify } from "./slug";
 
 const JOY_OF_REACT_URL = "https://www.joyofreact.com";
+const JOY_OF_REACT_CERTIFICATE_URL =
+  "https://courses.joshwcomeau.com/certificate/6b1ab16df0f4563e67b38c23";
 
 const report = (repo: string, path = "report/report.pdf") =>
   `https://github.com/TheDuckGoesQuark/${repo}/blob/master/${path}`;
@@ -158,7 +160,14 @@ const roles: Role[] = [
             <Link href={JOY_OF_REACT_URL} {...offsiteLinkProps(JOY_OF_REACT_URL)}>
               Joy of React
             </Link>{" "}
-            course, and relayed the content as interactive workshops to the rest of engineering.
+            course (
+            <Link
+              href={JOY_OF_REACT_CERTIFICATE_URL}
+              {...offsiteLinkProps(JOY_OF_REACT_CERTIFICATE_URL)}
+            >
+              certificate
+            </Link>
+            ), and relayed the content as interactive workshops to the rest of engineering.
           </>
         ),
       },
@@ -329,7 +338,7 @@ export const cv: Cv = {
     "Senior full-stack product engineer who loves building reliable systems for regulated, high-stakes domains, to solve real user problems and build powerful, trustworthy tools.",
   location: "Valencia, Spain (remote)",
   citizenship: { label: "British citizen", flag: "images/flags/scotland.svg" },
-  updated: "2026-09-15",
+  updated: "2026-12-15",
   /* The address is its own label: a link that only says "Email" hides the one
      thing a reader might want to copy rather than click. */
   links: [
@@ -518,6 +527,21 @@ export const cv: Cv = {
           subject: "Physics and mathematics",
           detail:
             "a joint Computer Science and Physics degree before specialising - mechanics, thermodynamics, waves and optics, gravitation, quantum phenomena and special relativity, with multivariate calculus, complex numbers and matrices.",
+        },
+      ],
+    },
+    {
+      institution: "Josh W Comeau",
+      url: JOY_OF_REACT_URL,
+      qualification: "The Joy of React",
+      /* Started at some point in January; finished slowly. */
+      start: "2026-01-01",
+      end: "2026-12-10",
+      coursework: [
+        {
+          detail:
+            "An interactive React course by Josh W Comeau, formerly a senior engineer at Gatsby, DigitalOcean and Khan Academy, who led development of Concordia University's React curriculum and whose blog is a widely read front-end reference. Taught through exercises, mini-games and projects, it explains how React works rather than only how to use it",
+          certificate: JOY_OF_REACT_CERTIFICATE_URL,
         },
       ],
     },

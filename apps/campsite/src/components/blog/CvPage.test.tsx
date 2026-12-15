@@ -197,13 +197,22 @@ describe("CvPage", () => {
 
     const lines = within(education).getAllByRole("listitem");
 
-    for (const { subject, detail, url } of cv.education.flatMap((e) => e.coursework ?? [])) {
-      const line = lines.find((li) => li.textContent?.startsWith(`${subject}:`))!;
-      expect(line.textContent).toBe(`${subject}: ${detail}`);
+    for (const { subject, detail, url, certificate } of cv.education.flatMap(
+      (e) => e.coursework ?? [],
+    )) {
+      const text = subject === undefined ? detail : `${subject}: ${detail}`;
+      const line = lines.find((li) => li.textContent?.startsWith(text))!;
+      expect(line.textContent).toBe(certificate ? `${text} (certificate).` : text);
 
-      const link = within(line).queryByRole("link");
-      if (url === undefined) expect(link).toBeNull();
-      else expect(link).toHaveAttribute("href", url);
+      if (subject !== undefined) {
+        const link = within(line).queryByRole("link", { name: subject });
+        if (url === undefined) expect(link).toBeNull();
+        else expect(link).toHaveAttribute("href", url);
+      }
+
+      const cert = within(line).queryByRole("link", { name: "certificate" });
+      if (certificate === undefined) expect(cert).toBeNull();
+      else expect(cert).toHaveAttribute("href", certificate);
     }
   });
 
@@ -232,5 +241,10 @@ describe("CvPage", () => {
     const link = screen.getByRole("link", { name: "Joy of React" });
     expect(link).toHaveAttribute("href", "https://www.joyofreact.com");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const line = link.closest("dd, li, p, div")!;
+    expect(within(line as HTMLElement).getByRole("link", { name: "certificate" })).toHaveAttribute(
+      "href",
+      "https://courses.joshwcomeau.com/certificate/6b1ab16df0f4563e67b38c23",
+    );
   });
 });

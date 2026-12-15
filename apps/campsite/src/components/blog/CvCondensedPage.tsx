@@ -167,6 +167,7 @@ function ProjectLine({ project }: { project: CvProject }) {
 }
 
 function EducationLine({ entry }: { entry: Education }) {
+  const certificate = entry.coursework?.find((item) => item.certificate)?.certificate;
   return (
     <li>
       <Text variant="body-sm" as="span">
@@ -178,6 +179,14 @@ function EducationLine({ entry }: { entry: Education }) {
           </Link>
         ) : (
           entry.institution
+        )}
+        {certificate && (
+          <>
+            {" · "}
+            <Link href={certificate} {...offsiteLinkProps(certificate)}>
+              certificate
+            </Link>
+          </>
         )}{" "}
         <span className={styles.cvShortDates}>
           (<DateRange start={entry.start} end={entry.end} />)
