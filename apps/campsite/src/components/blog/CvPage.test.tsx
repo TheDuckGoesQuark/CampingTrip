@@ -200,14 +200,15 @@ describe("CvPage", () => {
     for (const { subject, detail, url, certificate } of cv.education.flatMap(
       (e) => e.coursework ?? [],
     )) {
-      const line = lines.find((li) => li.textContent?.startsWith(`${subject}:`))!;
-      expect(line.textContent).toBe(
-        certificate ? `${subject}: ${detail} (certificate).` : `${subject}: ${detail}`,
-      );
+      const text = subject === undefined ? detail : `${subject}: ${detail}`;
+      const line = lines.find((li) => li.textContent?.startsWith(text))!;
+      expect(line.textContent).toBe(certificate ? `${text} (certificate).` : text);
 
-      const link = within(line).queryByRole("link", { name: subject });
-      if (url === undefined) expect(link).toBeNull();
-      else expect(link).toHaveAttribute("href", url);
+      if (subject !== undefined) {
+        const link = within(line).queryByRole("link", { name: subject });
+        if (url === undefined) expect(link).toBeNull();
+        else expect(link).toHaveAttribute("href", url);
+      }
 
       const cert = within(line).queryByRole("link", { name: "certificate" });
       if (certificate === undefined) expect(cert).toBeNull();

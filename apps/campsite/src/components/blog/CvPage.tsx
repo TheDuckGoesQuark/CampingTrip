@@ -205,16 +205,22 @@ function CourseworkList({ items }: { items: Coursework[] }) {
   return (
     <ul className={styles.cvHighlights}>
       {items.map(({ subject, detail, url, certificate }) => (
-        <li key={subject}>
+        <li key={subject ?? detail}>
           <Text variant="body-sm" as="span">
-            {url ? (
-              <Link href={url} {...offsiteLinkProps(url)}>
-                {subject}
-              </Link>
+            {subject === undefined ? (
+              detail
             ) : (
-              subject
+              <>
+                {url ? (
+                  <Link href={url} {...offsiteLinkProps(url)}>
+                    {subject}
+                  </Link>
+                ) : (
+                  subject
+                )}
+                {`: ${detail}`}
+              </>
             )}
-            {`: ${detail}`}
             {certificate && (
               <>
                 {" ("}

@@ -539,35 +539,9 @@ export const cv: Cv = {
       end: "2026-12-10",
       coursework: [
         {
-          subject: "About the course",
           detail:
-            "an interactive React course by Josh W Comeau, formerly a senior engineer at Gatsby, DigitalOcean and Khan Academy, who led development of Concordia University's React curriculum and whose blog is a widely read front-end reference. Taught through exercises, mini-games and projects, it explains how React works rather than only how to use it",
+            "An interactive React course by Josh W Comeau, formerly a senior engineer at Gatsby, DigitalOcean and Khan Academy, who led development of Concordia University's React curriculum and whose blog is a widely read front-end reference. Taught through exercises, mini-games and projects, it explains how React works rather than only how to use it",
           certificate: JOY_OF_REACT_CERTIFICATE_URL,
-        },
-        {
-          subject: "Fundamentals and state",
-          detail:
-            "built a stateless mini-React from scratch to understand JSX, rendering and why keys matter, then event handling, forms, complex state and lifting state up.",
-        },
-        {
-          subject: "Hooks",
-          detail:
-            "effects, refs, memoisation with useMemo and useCallback, custom hooks, data fetching, immutability and stale values in effects.",
-        },
-        {
-          subject: "Component API design",
-          detail:
-            "composition, polymorphism, prop delegation, compound components and slots, Context, and accessible modals built from scratch, with habits such as the principle of least privilege and Immer for complex state.",
-        },
-        {
-          subject: "Full-stack React",
-          detail:
-            "the Next.js App Router, React Server Components, Suspense and streaming server rendering, building and deploying a full-stack app.",
-        },
-        {
-          subject: "Projects",
-          detail:
-            "a Wordle-style word game, a reusable accessible toast component, and an interactive MDX blog built on the App Router and Server Components.",
         },
       ],
     },

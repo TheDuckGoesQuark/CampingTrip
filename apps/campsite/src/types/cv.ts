@@ -55,7 +55,8 @@ export interface SkillGroup {
 }
 
 export interface Coursework {
-  subject: string;
+  /** Absent where the line is a sentence of its own, not a subject and its detail. */
+  subject?: string;
   detail: string;
   /** The write-up, not the repository: it is the part worth a reader's click. */
   url?: string;

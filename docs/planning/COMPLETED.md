@@ -11,11 +11,10 @@ History of what's been built, key decisions made, and what was deferred along th
 **Date**: 2026-12-15
 
 **What changed**: the Joy of React is an Education entry after the degree,
-dated Jan 2026 to Dec 2026, with Josh W Comeau as the institution. Its bullets
-say who Josh W Comeau is and why the course is worth taking, then cover the
-course content module by module and its three projects. The certificate link
-sits at the end of the first bullet. A coursework line can now carry a
-`certificate`. The condensed CV prints no coursework, so it links the
+dated Jan 2026 to Dec 2026, with Josh W Comeau as the institution. A single
+bullet says who Josh W Comeau is and why the course is worth taking, and ends
+with the certificate link. A coursework line can now carry a `certificate`, and
+can leave out its `subject` to stand as a sentence of its own. The condensed CV prints no coursework, so it links the
 certificate from the qualification's line instead. The "Spreading the Joy (of
 React)" achievement also links the certificate beside the course, and the CV's
 `updated` date moves to match.
@@ -31,8 +30,8 @@ the Education line is what puts it in front of a recruiter.
   entry gets the same dates and bullets as the degree.
 - The start date, January 2026, is approximate: the exact start is not
   remembered.
-- The course content comes from the curriculum on joyofreact.com. The bio comes
-  from joshwcomeau.com's about page.
+- One bullet, not one per module: a bullet per module outweighed the degree
+  above it. The bio comes from joshwcomeau.com's about page.
 - The condensed PDF still fits its two pages.
 
 **Deferred**: the course is not in the `schema.org/Person` JSON-LD
