@@ -6,6 +6,39 @@ History of what's been built, key decisions made, and what was deferred along th
 
 ---
 
+## Repo: drop PhotoBroom
+
+**Date**: 2026-12-16
+
+**What changed**: `apps/photobroom`, `extensions/photobroom`, the campsite's
+PhotoBroom project page (`PhotoBroomPage.tsx`, its stylesheet and the four
+screenshots under `public/images/screenshots`) and its `projects.tsx` entry are
+gone, with the three root `*:photobroom` scripts and every config line that
+named them (`.oxlintrc.json`, `.oxfmtrc.json`, `.gitignore`, `cspell.json`,
+`project-words.txt`, `scripts/ds-guard`). README, CLAUDE.md,
+`docs/architecture.md` and the `run-locally` skill describe one app. The design
+system's Tile and Window stories use CatMaps and Music Production as sample
+labels instead.
+
+**Why**: the extension is not coming back, and the references to it kept
+turning up in docs, config and backlog items.
+
+**Decisions**:
+
+- The project page went with the code. It told visitors to clone the repo and
+  run `pnpm --filter photobroom build:overlay`, which no longer exists, and the
+  project was already `listed: false`.
+- The flat legacy blog-slug redirect stays: its tests now use `catmaps`.
+- The ds-guard baseline was regenerated in the same change; the five entries it
+  lost were all PhotoBroom files.
+- Backlog items that existed only for PhotoBroom (its polish list, the horizontal
+  rail scrollbar, its `Spinner` and `Button`) were dropped from TODO.md.
+
+**Deferred**: `/blog/photobroom` now lands on the desktop like any unknown blog
+path; nothing redirects it.
+
+---
+
 ## CV: the Joy of React as an Education entry
 
 **Date**: 2026-12-15

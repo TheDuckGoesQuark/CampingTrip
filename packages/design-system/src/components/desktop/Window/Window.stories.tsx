@@ -37,9 +37,15 @@ export const Default: Story = {
 export const AllVariants: Story = {
   render: () => (
     <Window>
-      <Window.TitleBar title="PhotoBroom — CatNav" onClose={() => {}} />
+      <Window.TitleBar title="Music Production — CatNav" onClose={() => {}} />
       <Window.Tabs>
-        <Window.Tab label="PhotoBroom" icon="🧹" active onSelect={() => {}} onClose={() => {}} />
+        <Window.Tab
+          label="Music Production"
+          icon="🎸"
+          active
+          onSelect={() => {}}
+          onClose={() => {}}
+        />
         <Window.Tab label="CatMap" icon="🗺️" onSelect={() => {}} onClose={() => {}} />
         <Window.Tab
           label="A tab with a very long title indeed"
@@ -50,13 +56,13 @@ export const AllVariants: Story = {
         <Window.NewTab onClick={() => {}} />
       </Window.Tabs>
       <Window.AddressBar
-        url="https://jordanscamp.site/blog/photobroom"
+        url="https://jordanscamp.site/blog/projects/music-production.html"
         onBack={() => {}}
         onReload={() => {}}
       />
       <Window.Bookmarks>
         <Window.Bookmark label="Home Page" icon="🏠" href="#" />
-        <Window.Bookmark label="PhotoBroom" icon="🧹" href="#" current />
+        <Window.Bookmark label="Music Production" icon="🎸" href="#" current />
         <Window.Bookmark label="CatMap" icon="🗺️" href="#" />
       </Window.Bookmarks>
       <Window.Body>
@@ -85,8 +91,8 @@ export const InertControls: Story = {
 /** Switching tabs and closing them, to prove the strip wiring. */
 export const Interactive: Story = {
   render: function Render() {
-    const [tabs, setTabs] = useState(["PhotoBroom", "CatMap", "Camping Trip"]);
-    const [active, setActive] = useState("PhotoBroom");
+    const [tabs, setTabs] = useState(["CatMaps", "Music Production", "Camping Trip"]);
+    const [active, setActive] = useState("CatMaps");
     return (
       <Window>
         <Window.TitleBar title={`${active} — CatNav`} onClose={() => {}} />

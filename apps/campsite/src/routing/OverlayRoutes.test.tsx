@@ -70,11 +70,10 @@ describe("overlay route components declare scene state on mount", () => {
   });
 
   it("redirects a flat legacy slug to its namespaced path", () => {
-    // The link in projects.ts still points at the flat form, so it has to land.
-    renderAt("/blog/photobroom", "/blog/*", <BlogRoute />);
+    renderAt("/blog/catmaps", "/blog/*", <BlogRoute />);
     const s = useSceneStore.getState();
     expect(s.laptopFocused).toBe(true);
-    expect(s.browserPath).toBe("/blog/projects/photobroom.html");
+    expect(s.browserPath).toBe("/blog/projects/catmaps.html");
   });
 
   it("NotesRoute opens the notepad", () => {

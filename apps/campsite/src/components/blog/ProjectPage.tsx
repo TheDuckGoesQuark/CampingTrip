@@ -2,12 +2,10 @@ import { Badge, Button, Text } from "@jordanscamp/ds";
 import { Link as RouterLink } from "react-router-dom";
 
 import { SITE_ORIGIN } from "../../data/site";
-import { slugify } from "../../data/slug";
 import { routes } from "../../routing/navigation";
 
 import "../../styles/blogProse.css";
 import type { Project } from "../../types/project";
-import PhotoBroomPage from "../overlays/PhotoBroomPage";
 
 import shared from "./blog.module.css";
 import styles from "./ProjectPage.module.css";
@@ -26,9 +24,6 @@ function isThisSite(url: string): boolean {
 }
 
 export default function ProjectPage({ project }: ProjectPageProps) {
-  // PhotoBroom has a full landing page, folded in from its old subdomain.
-  if (slugify(project.title) === "photobroom") return <PhotoBroomPage />;
-
   const body =
     typeof project.description === "string"
       ? project.description.split("\n\n").map((para) => <p key={para.slice(0, 32)}>{para}</p>)

@@ -10,18 +10,13 @@
     "missing-primitive|apps/campsite/src/components/overlays/SceneControls.tsx|component:ToggleSwitch",
     "missing-primitive|apps/campsite/src/components/overlays/SceneControls.tsx|style:switch",
     "missing-primitive|apps/campsite/src/components/overlays/VolumeSlider.tsx|component:VolumeSlider",
-    "missing-primitive|apps/photobroom/src/overlay/ui.tsx|component:Spinner",
     "reinvented-component|apps/campsite/src/components/catos/CatosWindow.tsx|component:CatosWindow",
     "reinvented-component|apps/campsite/src/components/overlays/MusicPlayerOverlay.tsx|component:WheelButton",
-    "reinvented-component|apps/campsite/src/components/overlays/PhotoBroomPage.tsx|style:card",
-    "reinvented-component|apps/campsite/src/components/overlays/PhotoBroomPage.tsx|style:coffeeCard",
     "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|component:ControlButton",
     "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|component:GearIcon",
     "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|component:SparkleIcon",
     "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|component:SpeakerOffIcon",
     "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|component:SpeakerOnIcon",
-    "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|style:button",
-    "reinvented-component|apps/photobroom/src/overlay/PhotoCard.tsx|component:PhotoCard",
-    "reinvented-component|apps/photobroom/src/overlay/ui.tsx|component:Button"
+    "reinvented-component|apps/campsite/src/components/overlays/SceneControls.tsx|style:button"
   ]
 }

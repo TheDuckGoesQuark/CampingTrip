@@ -138,7 +138,7 @@
     {
       // GRANDFATHERED inline `style` (react/forbid-dom-props). These are the
       // pre-existing bespoke, inline-styled surfaces (the 3D scene + CatOS
-      // chrome, and photobroom's shadow-root overlay). The rule IS enforced for
+      // chrome). The rule IS enforced for
       // every other app file — including new ones — so fresh UI must use the
       // design system / CSS modules. This is a shrinking tech-debt list: delete
       // an entry once its inline styles are migrated. (R3F material/mesh props
@@ -154,12 +154,7 @@
         "apps/campsite/src/components/overlays/BlogSettingsMenu.tsx",
         "apps/campsite/src/components/overlays/MusicPlayerOverlay.tsx",
         "apps/campsite/src/components/overlays/NotepadOverlay.tsx",
-        "apps/campsite/src/components/overlays/TimeOfDayArc.tsx",
-        "apps/photobroom/src/App.tsx",
-        "apps/photobroom/src/overlay/Overlay.tsx",
-        "apps/photobroom/src/overlay/PhotoCard.tsx",
-        "apps/photobroom/src/overlay/phases.tsx",
-        "apps/photobroom/src/overlay/ui.tsx"
+        "apps/campsite/src/components/overlays/TimeOfDayArc.tsx"
       ],
       "rules": {
         "react/forbid-dom-props": "off"
@@ -196,7 +191,6 @@
     "**/node_modules/**",
     "**/storybook-static/**",
     "**/coverage/**",
-    "extensions/photobroom/overlay.js",
     "apps/campsite/public/**"
   ]
 }

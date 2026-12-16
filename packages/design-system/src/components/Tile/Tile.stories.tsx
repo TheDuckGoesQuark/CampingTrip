@@ -23,7 +23,7 @@ export const AllVariants: Story = {
         <Tile key={size} label={size} size={size} />
       ))}
       <Tile label="CatMap" color="#1a1a1a" size="lg" />
-      <Tile label="PhotoBroom" color="#ffb347" size="lg" />
+      <Tile label="CatMaps" color="#ffb347" size="lg" />
     </div>
   ),
 };
@@ -38,7 +38,7 @@ export const Faces: Story = {
         icon={`data:image/svg+xml,${encodeURIComponent(SWATCH)}`}
       />
       <Tile label="Music Production" color="#8a5cf6" size="md" glyph="note" />
-      <Tile label="PhotoBroom" color="#ffb347" size="md" />
+      <Tile label="CatMaps" color="#ffb347" size="md" />
     </div>
   ),
 };
