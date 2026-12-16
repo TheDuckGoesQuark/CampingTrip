@@ -176,32 +176,6 @@ the YouTube iframe API (`postMessage` `setVolume`, which also needs the player
 to be ready before the first call) and put it on the same level as everything
 else, or stop the status line claiming a number it does not set.
 
-### Repo: drop PhotoBroom
-
-Dead code we no longer want here. `apps/photobroom` (2.0M) and
-`extensions/photobroom` (332K) are 26 tracked files between them, plus three
-root scripts (`dev:photobroom`, `build:photobroom`, `test:photobroom`).
-
-**The decision to make first**: the campsite has a project page _about_
-PhotoBroom, `components/overlays/PhotoBroomPage.tsx`, reached from
-`data/projects.tsx` and asserted by `blogPages.test.ts`,
-`OverlayRoutes.test.tsx` and `blogPaths.test.ts`, with screenshots under
-`public/images/screenshots`. That is portfolio content, not app source: retiring
-the extension does not oblige the site to stop saying it was built. Whether the
-page stays is a separate call from whether the code does.
-
-Named in config besides: `.oxlintrc.json`, `.oxfmtrc.json`, `cspell.json`,
-`project-words.txt`, `scripts/ds-guard/config.json` and its `baseline.json`.
-Named in prose: `README.md`, `CLAUDE.md`, `docs/architecture.md` and the
-`run-locally` skill, which devotes its opening paragraph to why PhotoBroom has
-no dev server. The CI workflows say nothing about it: they run `pnpm -r`, so
-they need no edit.
-
-**The knock-on worth expecting**: ds-guard reports design-system reach as a
-ratio over consumer files. Removing an app that never used the design system
-moves that ratio, so the baseline wants regenerating in the same change and the
-new number is not a regression.
-
 ### Blog: the highlighter loads on the landing page
 
 Nothing splits the blog out of the entry chunk: only `TentScene` has its own
@@ -287,10 +261,8 @@ the popover's outside-click handling is already there to lift.
   dragging to an arbitrary size has no keyboard equivalent.
 - **Two scrollers still draw the platform's bar.** `Window.Body` takes the
   design system's `classic` class and CatOS's plain-text window no longer
-  scrolls itself; the modal and PhotoBroom's horizontal rail are still the
-  platform's. Each is a deliberate call rather than a sweep: a modal is a
-  document surface, and the rail is horizontal, where the end caps and the 16px
-  band cost more.
+  scrolls itself; the modal is still the platform's. That is a deliberate
+  call rather than a sweep: a modal is a document surface.
 - **A window can be completely hidden.** The browser is the widest frame and it
   centres, so a cascaded viewer lands inside its bounds. Re-clicking the desktop
   icon raises it, which works but is not discoverable. A dock, or windows that
@@ -420,7 +392,7 @@ a place in `scripts/`, or whether animation stays a thing only a human checks.
   `--brand-border-strong` and `--shadow-bevel-out`, which no `Button` variant
   has. Decide whether that is a new variant or a scoped override like the radius.
 - `Button` logs a Base UI `nativeButton` console error when given
-  `render={<a href=… />}`. Reproduce on `/blog/photobroom`. Fix belongs in
+  `render={<a href=… />}`. Reproduce on any project page's "Visit Project →" link. Fix belongs in
   `src/primitives/Button` (components may not import Base UI directly).
 
 ### Design system — more than one window on screen
@@ -499,8 +471,8 @@ would have refused the commit.
 Deferred when the personal column kept its project pages: a "See this on my CV"
 link needs a mapping from a `projects.tsx` title to a `CvProject` name. CatMaps
 no longer needs one, since both now spell it the same way, but
-`JordansCamp.Site` and "Jordan's Campsite" still disagree, and PhotoBroom and
-Music Production have no CV entry to land on at all. So the link wants either
+`JordansCamp.Site` and "Jordan's Campsite" still disagree, and Music Production
+has no CV entry to land on at all. So the link wants either
 an explicit optional `cvName` on `Project`, or to appear only where a name
 matches.
 
@@ -513,14 +485,13 @@ list, and an entry deleted from it must stay fixed. Two kinds:
 wanted one built it. `ToggleSwitch` and `VolumeSlider` in `overlays/` are the
 clearest: both hand-write keyboard behaviour that `@base-ui/react` already
 ships, and the switch is a `<div role="switch">` with its own keydown handler.
-`Spinner` (photobroom), the `catos` menus and the tab bar's `pill` are the rest.
+The `catos` menus and the tab bar's `pill` are the rest.
 Each is a DS PR — a primitive over the Base UI component, then a styled export —
 not something a lint rule can fix.
 
 `reinvented-component` — a local name matching something the DS already exports.
 `SceneControls` alone carries a `ControlButton`, four inline glyph components and
 a `.button` class, with `Button` and `Icon` sitting in `@jordanscamp/ds`.
-`photobroom/overlay/ui.tsx` declares its own `Button` outright.
 
 Worth doing in DS-first order: land `Switch` and `Slider`, then migrate
 `SceneControls`, which clears most of the baseline in one change.
@@ -657,13 +628,6 @@ are there only for the tent:
 - Easing curves for smoother scroll interpolation (Phase 2 in plan)
 - Wait time chart (avg wait time per project over time)
 - Per-project throughput breakdown chart
-
-### PhotoBroom — polish & robustness
-
-- Error recovery: report which photos failed to bin (e.g. shared/partner items Google won't delete) rather than silently skipping
-- Surface the `inspectPage()` health check in the UI as a "Google's layout may have changed" warning when selectors stop matching
-- Loading skeleton / nicer progress while scanning very large result sets
-- Code-split / shrink the overlay bundle (currently ~290KB)
 
 ---
 

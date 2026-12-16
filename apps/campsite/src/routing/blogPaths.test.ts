@@ -81,7 +81,7 @@ describe("parseBlogPath", () => {
 
   it("returns null for the desktop and for anything unrecognised", () => {
     expect(parseBlogPath("/blog")).toBeNull();
-    expect(parseBlogPath("/blog/photobroom")).toBeNull();
+    expect(parseBlogPath("/blog/catmaps")).toBeNull();
     expect(parseBlogPath("/blog/nowhere/x.html")).toBeNull();
     expect(parseBlogPath("/music")).toBeNull();
   });

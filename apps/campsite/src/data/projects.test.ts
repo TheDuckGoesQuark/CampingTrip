@@ -41,7 +41,6 @@ describe("projects data", () => {
 
   it("keeps an unlisted project's page while leaving it off the homepage", () => {
     const unlisted = projects.filter((project) => project.listed === false);
-    expect(unlisted.length).toBeGreaterThan(0);
     for (const project of unlisted) expect(listedProjects).not.toContain(project);
     for (const project of listedProjects) expect(projects).toContain(project);
   });

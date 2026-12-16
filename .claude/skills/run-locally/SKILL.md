@@ -5,12 +5,8 @@ description: Start campingtrip's dev server so a reviewer or agent sees the CURR
 
 # Run campingtrip locally
 
-The platform is static-only, no backend: `campsite` and `photobroom` (see
-`README.md`). Only **campsite** has a dev server: `photobroom` is a browser
-extension overlay bundle with a `build`/`build:overlay` script but no `dev`
-script, so there is nothing to "run" for it; verify a photobroom change by
-running `pnpm --filter photobroom build:overlay` and loading the built
-`extensions/photobroom/overlay.js`, not this skill.
+The platform is static-only, no backend: one app, `campsite` (see
+`README.md`).
 
 ## Start
 

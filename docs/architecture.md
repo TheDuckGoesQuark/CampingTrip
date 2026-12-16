@@ -2,27 +2,18 @@
 
 ## Overview
 
-Jordan's Campsite is a monorepo hosting web apps under the `jordanscamp.site` domain. Each frontend app is a separate Vite project in `apps/`. They are currently **static SPAs** — there is no backend or database. All are served as static files by Caddy on a single EC2 instance.
+Jordan's Campsite is a monorepo hosting the `jordanscamp.site` web app. Each frontend app is a separate Vite project in `apps/`, and there is one, the campsite: a **static SPA**, with no backend or database, served as static files by Caddy on a single EC2 instance.
 
 ```
 Browser
   |
   |-- jordanscamp.site               --> Campsite (static SPA)
-  |-- photobroom.jordanscamp.site    --> PhotoBroom landing page (static SPA)
   |
   v
 Caddy (static file server + auto TLS)
   |
   |-- static files from /opt/jordanscamp/webapp/        (campsite)
-  |-- static files from /opt/jordanscamp/photobroom/    (photobroom landing page)
 ```
-
-**PhotoBroom is more than the static site.** The site (`apps/photobroom`) is just
-an install/usage landing page. The actual tool is a Chrome extension in
-`extensions/photobroom` that injects an in-page overlay onto `photos.google.com`
-to sweep search results into the bin — it runs entirely in the browser (not served
-by Caddy). The overlay is built from `apps/photobroom` via `vite.overlay.config.ts`
-into `extensions/photobroom/overlay.js`.
 
 > **No backend today.** The platform previously ran a shared Django REST API on
 > RDS PostgreSQL, used only by the (now retired) workout tracker. With that app
@@ -71,10 +62,7 @@ Ids from React's `useId` are not covered and are still duplicated.
 ```
 /
 ├── apps/
-│   ├── campsite/           # 3D camping scene homepage (+ /home blog via the laptop)
-│   └── photobroom/         # PhotoBroom landing page + source of the extension overlay
-├── extensions/
-│   └── photobroom/         # Chrome extension (manifest + built overlay.js)
+│   └── campsite/           # 3D camping scene homepage (+ /home blog via the laptop)
 ├── infra/                  # Terraform IaC
 │   ├── main.tf
 │   ├── ec2.tf

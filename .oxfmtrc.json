@@ -8,7 +8,6 @@
     "storybook-static",
     "coverage",
     "**/public/**",
-    "extensions/photobroom/overlay.js",
     "pnpm-lock.yaml",
     ".claude/settings.local.json"
   ]

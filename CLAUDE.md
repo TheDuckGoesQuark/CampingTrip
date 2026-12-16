@@ -14,7 +14,7 @@ After completing a task or making a significant change:
 
 ## Conventions
 
-The platform is static-only — two frontend apps (campsite, photobroom) plus
+The platform is static-only — one frontend app (campsite) plus
 `packages/design-system` (`@jordanscamp/ds` — Mantine + Storybook brand DS), no backend.
 The whole workspace is React 19; Mantine is v9.
 
@@ -26,8 +26,6 @@ The whole workspace is React 19; Mantine is v9.
   spelling. See the Language section of `README.md`; unknown-but-correct words
   go in `project-words.txt`, and `pnpm spell:words` lists candidates.
 - Design system stories: `pnpm --filter @jordanscamp/ds storybook`
-- PhotoBroom extension bundle: `pnpm --filter photobroom build:overlay`
-  (outputs `extensions/photobroom/overlay.js`)
 - Recompress 3D models: `pnpm --filter campsite models:optimise`
   (WebP + Draco, in place; run it on any model added to `public/models`)
 - Stacked PRs: GitHub-native, via `gh stack`

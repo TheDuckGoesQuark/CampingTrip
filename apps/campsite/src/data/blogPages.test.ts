@@ -101,8 +101,7 @@ describe("metaOfBlogPage", () => {
 
 describe("pathForLegacySlug", () => {
   it("sends a flat slug to whichever directory now holds it", () => {
-    // projects.ts still publishes this link, so it has to keep resolving.
-    expect(pathForLegacySlug("photobroom")).toBe("/blog/projects/photobroom.html");
+    expect(pathForLegacySlug("catmaps")).toBe("/blog/projects/catmaps.html");
     expect(pathForLegacySlug(slugify(posts[0].title))).toBe(
       `/blog/posts/${slugify(posts[0].title)}.html`,
     );

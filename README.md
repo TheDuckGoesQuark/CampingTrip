@@ -1,20 +1,12 @@
 # Jordan's Campsite
 
-A personal platform hosted at **[jordanscamp.site](https://jordanscamp.site)**, structured as a pnpm monorepo of static frontend apps. There is currently no backend — the apps are static SPAs served by Caddy on a single EC2 instance.
+A personal platform hosted at **[jordanscamp.site](https://jordanscamp.site)**, structured as a pnpm monorepo of a static frontend app and its design system. There is currently no backend — the app is a static SPA served by Caddy on a single EC2 instance.
 
 ## Apps
 
-| App            | URL                                                                          | Description                                                                                                     | Docs                                                               |
-| -------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **Campsite**   | [jordanscamp.site](https://jordanscamp.site)                                 | Interactive 3D camping scene — the homepage, with the laptop opening a `/blog`                                  | [apps/campsite/README.md](apps/campsite/README.md)                 |
-| **PhotoBroom** | [jordanscamp.site/blog/photobroom](https://jordanscamp.site/blog/photobroom) | Chrome extension for sweeping Google Photos search results into the bin; its landing lives in the campsite blog | [extensions/photobroom/README.md](extensions/photobroom/README.md) |
-
-PhotoBroom is a Chrome extension in `extensions/photobroom` that injects an
-in-page overlay onto `photos.google.com`. `apps/photobroom` is now just that
-overlay's source + build (`pnpm --filter photobroom build:overlay` emits
-`extensions/photobroom/overlay.js`); its landing/marketing page lives in the
-campsite blog at `/blog/photobroom`. See its
-[README](extensions/photobroom/README.md).
+| App          | URL                                          | Description                                                                    | Docs                                               |
+| ------------ | -------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| **Campsite** | [jordanscamp.site](https://jordanscamp.site) | Interactive 3D camping scene — the homepage, with the laptop opening a `/blog` | [apps/campsite/README.md](apps/campsite/README.md) |
 
 See [docs/architecture.md](docs/architecture.md) for how everything fits together.
 
@@ -23,7 +15,6 @@ See [docs/architecture.md](docs/architecture.md) for how everything fits togethe
 ```bash
 pnpm install                    # install all workspace dependencies
 pnpm --filter campsite dev            # run campsite locally
-pnpm --filter photobroom build:overlay  # build the PhotoBroom extension bundle
 pnpm --filter campsite models:optimise  # recompress public/models after adding one
 ```
 
@@ -48,7 +39,7 @@ cannot see, because there is no import edge to forbid. See
 
 Prose is British English — comments, docs, JSDoc, test names and anything a
 reader sees. Code keeps whatever spelling its API uses, so `color`, `center` and
-photobroom's `gray` button colour stay as they are, and the design system's
+the `--gray-*` colour tokens stay as they are, and the design system's
 `centered` modal variant keeps its name.
 
 `cspell.json` holds the rule, and the VS Code Code Spell Checker extension reads

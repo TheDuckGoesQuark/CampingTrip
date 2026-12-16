@@ -37,7 +37,6 @@
     "**/storybook-static/**",
     "pnpm-lock.yaml",
     "yarn.lock",
-    "extensions/photobroom/overlay.js",
     "apps/campsite/public/**",
     "cspell.json",
     "project-words.txt",
@@ -110,7 +109,7 @@
   // must stay absent:
   //
   //   color, center   — CSS properties and flex/grid values, ~580 uses
-  //   gray            — photobroom's ButtonColor union (`<Button color="gray">`)
+  //   gray            — the design system's `--gray-*` colour tokens
   //   centered        — a value in the DS Modal's public API (ModalVariant)
   //   license         — "MIT License" is a proper noun, and British English
   //                     splits licence (noun) / license (verb) anyway

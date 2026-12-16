@@ -138,18 +138,6 @@ export const projects: Project[] = [
     addedAt: "2026-02-01",
   },
   {
-    title: "PhotoBroom",
-    url: "https://jordanscamp.site/blog/photobroom",
-    github: "https://github.com/TheDuckGoesQuark/CampingTrip",
-    description:
-      "Google Photos quietly took away the ability to bulk-delete photos from a search, and their API can't delete at all, which drove me up the wall every time I wanted to clear out a day's worth of near-identical shots. So PhotoBroom is my answer: a Chrome extension that overlays a fast, keyboard-driven review right on top of Google Photos. Search a date, flick through with the arrow keys (keep, skip, or bin), then send the whole pile to the bin in one go.\n\nIt drives Google's own interface (the only way that's actually possible), runs entirely in your browser, and nothing's gone for good since the bin holds onto things for 60 days. A small, stubborn little tool born purely out of being annoyed at not being able to do a basic thing.",
-    year: 2026,
-    color: "#ffb347",
-    tags: ["Chrome-Extension", "Tools"],
-    addedAt: "2026-06-29",
-    listed: false,
-  },
-  {
     title: "Music Production",
     description:
       "The tent is full of kit for a reason: the guitar, the MIDI controller, the interface and the mic are the same set that lives next to my desk. I play guitar and drums, and I'm learning to turn the noodling into finished tracks in Ableton.\n\nNothing to listen to yet. When there is, it will live here.",
