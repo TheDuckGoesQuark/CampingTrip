@@ -134,6 +134,10 @@
   margin-bottom: var(--space-m);
 }
 
+.blog-prose .centred {
+  text-align: center;
+}
+
 .blog-prose .formula {
   margin: var(--space-l) 0;
   text-align: center;

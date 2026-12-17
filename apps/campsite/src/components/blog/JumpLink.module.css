@@ -1,0 +1,14 @@
+.target {
+  scroll-margin-top: var(--space-l);
+}
+
+.target:focus {
+  outline: none;
+}
+
+.back {
+  position: fixed;
+  right: var(--space-l);
+  bottom: var(--space-l);
+  z-index: 10;
+}
