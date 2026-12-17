@@ -1,0 +1,79 @@
+/* The figure is its own container: the page's container is the window, wider
+   than the prose column these tiles have to fit. */
+.figure {
+  container: grow-first-moves / inline-size;
+  margin: var(--space-l) 0;
+}
+
+.fan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.start {
+  width: min(100%, 11rem);
+}
+
+.fanArrow {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-lg-size);
+  line-height: 1;
+  color: var(--brand-text-muted);
+  rotate: 90deg;
+}
+
+/* Two classes, to outrank the prose sheet's `.blog-prose ul` and `li + li`. */
+.figure .outcomes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--space-s);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure .outcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xxs);
+  min-width: 0;
+  margin: 0;
+}
+
+.transition {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xxs);
+}
+
+.arrow {
+  rotate: 90deg;
+}
+
+.cube {
+  width: 100%;
+}
+
+@container grow-first-moves (min-width: 36rem) {
+  .fan {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .start {
+    flex: none;
+    width: 9rem;
+  }
+
+  .fanArrow {
+    rotate: none;
+  }
+
+  .figure .outcomes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

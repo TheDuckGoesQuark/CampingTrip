@@ -1,4 +1,12 @@
-import { type RefObject, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { asset } from "../../utils/assetPath";
 import { ACTIONS_SHEET, FACES_SHEET, PEOPLE_SHEET } from "./art/people";
@@ -65,6 +73,8 @@ interface CampCanvasProps {
   skipped: boolean;
   /** Called once the camp on screen has caught up with `camp`. */
   onSettled: (camp: Camp) => void;
+  /** Laid out under the scene at exactly its width. */
+  children?: ReactNode;
 }
 
 interface Running {
@@ -91,7 +101,7 @@ function useInView(stage: RefObject<HTMLElement | null>): RefObject<boolean> {
 }
 
 /** The scene. Plays the latest turn as its cinematics, one after another, then idles. */
-export default function CampCanvas({ camp, still, skipped, onSettled }: CampCanvasProps) {
+export default function CampCanvas({ camp, still, skipped, onSettled, children }: CampCanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const running = useRef<Running | null>(null);
@@ -161,6 +171,7 @@ export default function CampCanvas({ camp, still, skipped, onSettled }: CampCanv
         role="img"
         aria-label={SCENE_LABEL}
       />
+      {children}
     </div>
   );
 }

@@ -26,6 +26,9 @@ importers:
 
   apps/campsite:
     dependencies:
+      '@fontsource/press-start-2p':
+        specifier: 5.3.0
+        version: 5.3.0
       '@jordanscamp/ds':
         specifier: workspace:*
         version: link:../../packages/design-system
@@ -871,6 +874,9 @@ packages:
 
   '@fontsource/nunito@5.2.7':
     resolution: {integrity: sha512-pmtBq0H9ex9nk+RtJYEJOD9pag393iHETnl/PVKleF4i06cd0ttngK5ZCTgYb5eOqR3Xdlrjtev8m7bmgYprew==}
+
+  '@fontsource/press-start-2p@5.3.0':
+    resolution: {integrity: sha512-gxWFxdeDglPhEYSwEeooomcaFK8kSQYLQwVxfnOJeYRj2sPEHXjpVtFgEaYfqzOjuAJGrIcJOipu2KY5YkbyuQ==}
 
   '@gltf-transform/cli@4.4.2':
     resolution: {integrity: sha512-DBez2yawK9uXjefRBOJfFxkeTl2Jr4BZG8oOtHZd8if5KQaIdGN99ombzjf2ugjC7Lms9QSpY2pTBANE3H+kGQ==}
@@ -4808,6 +4814,8 @@ snapshots:
   '@fontsource-variable/nunito-sans@5.3.0': {}
 
   '@fontsource/nunito@5.2.7': {}
+
+  '@fontsource/press-start-2p@5.3.0': {}
 
   '@gltf-transform/cli@4.4.2':
     dependencies:

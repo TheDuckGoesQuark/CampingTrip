@@ -8,14 +8,44 @@ import styles from "./Code.module.css";
    only styling. */
 const UNSTYLED: PrismTheme = { plain: {}, styles: [] };
 
-export default function Code({ code, language = "tsx" }: { code: string; language?: string }) {
+type Mark = "added" | "removed" | undefined;
+
+/** Splits a unified diff's `+`, `-` and space markers from the code, which is highlighted without them. */
+function parseDiff(diff: string): { code: string; marks: Mark[] } {
+  const lines = diff.split("\n");
+  const marks = lines.map(
+    (line): Mark => (line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : undefined),
+  );
+  return { code: lines.map((line) => line.slice(1)).join("\n"), marks };
+}
+
+export default function Code({
+  code,
+  language = "tsx",
+  diff = false,
+}: {
+  code: string;
+  language?: string;
+  /** Read `code` as a unified diff, and mark its added and removed lines. */
+  diff?: boolean;
+}) {
+  const parsed = diff ? parseDiff(code) : { code, marks: [] };
+  const mark = (lineNumber: number) => {
+    const kind = parsed.marks[lineNumber - 1];
+    return kind && styles[kind];
+  };
   return (
-    <CodeBlock code={code} language={language} theme={UNSTYLED}>
+    <CodeBlock code={parsed.code} language={language} theme={UNSTYLED}>
       <CodeBlock.Code as="pre" className={styles.code}>
-        <CodeBlock.LineContent as="span" className={styles.line}>
-          {/* The default renders a second span inside every token. */}
-          <CodeBlock.Token>{({ children }) => children}</CodeBlock.Token>
-        </CodeBlock.LineContent>
+        {({ lineNumber }) => (
+          <CodeBlock.LineContent
+            as="span"
+            className={[styles.line, mark(lineNumber)].filter(Boolean).join(" ")}
+          >
+            {/* The default renders a second span inside every token. */}
+            <CodeBlock.Token>{({ children }) => children}</CodeBlock.Token>
+          </CodeBlock.LineContent>
+        )}
       </CodeBlock.Code>
     </CodeBlock>
   );

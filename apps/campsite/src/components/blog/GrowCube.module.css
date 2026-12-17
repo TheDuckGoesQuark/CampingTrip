@@ -1,0 +1,23 @@
+.cube {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: var(--border-frame);
+  box-shadow: var(--shadow-hard-1);
+}
+
+.arrow {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-lg-size);
+  line-height: 1;
+  color: var(--brand-text-muted);
+}
+
+.caption {
+  margin-top: var(--space-m);
+  text-align: center;
+  font-family: var(--font-text);
+  font-size: var(--text-body-sm-size);
+  line-height: var(--text-body-sm-lh);
+  color: var(--brand-text-muted);
+}

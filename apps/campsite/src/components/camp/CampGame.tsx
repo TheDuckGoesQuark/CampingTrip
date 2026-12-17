@@ -1,4 +1,5 @@
-import { Button, Text } from "@jordanscamp/ds";
+import "@fontsource/press-start-2p/400.css";
+import { Button, Card } from "@jordanscamp/ds";
 import { lazy, Suspense, useId, useState } from "react";
 
 import { useReducedMotion } from "../../hooks/useReducedMotion";
@@ -59,6 +60,12 @@ const CARDS: Record<Ending, string> = {
   quiet: "cardQuiet",
 };
 
+const HALF = Math.ceil(ALL_ENDINGS.length / 2);
+const SIDES = [
+  { name: "left", endings: ALL_ENDINGS.slice(0, HALF) },
+  { name: "right", endings: ALL_ENDINGS.slice(HALF) },
+] as const;
+
 function sentenceOf(transition: Transition): string {
   const sentences: Record<string, string> = SENTENCES[transition.item];
   return sentences[transition.to] ?? "";
@@ -87,7 +94,11 @@ function ItemButton({ item, pressed, shown, locked, onPress }: ItemButtonProps) 
   const fill = reached / MAX_LEVEL[item];
   const standing = standingOf(pressed, shown, item);
   return (
-    <li className={styles.item} data-standing={standing}>
+    <Card
+      render={<li className={styles.item} data-standing={standing} />}
+      elevation="raised"
+      padding="none"
+    >
       <span
         className={styles.fill}
         data-fill={fill}
@@ -115,7 +126,7 @@ function ItemButton({ item, pressed, shown, locked, onPress }: ItemButtonProps) 
       <span id={described} className={styles.hidden}>
         {levelOutOf(reached, MAX_LEVEL[item])}
       </span>
-    </li>
+    </Card>
   );
 }
 
@@ -146,11 +157,57 @@ function Game() {
 
   return (
     <section className={styles.game} aria-labelledby={title}>
-      <Text variant="title-3" as="h2" id={title}>
+      <h2 className={styles.title} id={title}>
         {TITLE}
-      </Text>
+      </h2>
 
-      <CampCanvas camp={camp} still={still} skipped={skipped === camp} onSettled={handleSettled} />
+      <div className={styles.board}>
+        <CampCanvas camp={camp} still={still} skipped={skipped === camp} onSettled={handleSettled}>
+          <ul className={styles.items}>
+            {ITEMS.map((item) => (
+              <ItemButton
+                key={item}
+                item={item}
+                pressed={camp.placed.includes(item)}
+                shown={playing ? settled : camp}
+                locked={playing}
+                onPress={() => {
+                  unlockSound();
+                  setCamp(press(camp, item));
+                }}
+              />
+            ))}
+          </ul>
+        </CampCanvas>
+
+        <div className={styles.endings}>
+          <h3 className={styles.hidden}>
+            {ENDINGS_TITLE}: {foundCount(found.length, ALL_ENDINGS.length)}
+          </h3>
+          {SIDES.map((side) => (
+            <ul key={side.name} className={styles.spread} data-side={side.name}>
+              {side.endings.map((id) => {
+                const known = found.includes(id);
+                return (
+                  <li
+                    key={id}
+                    className={styles.tarot}
+                    data-found={known || undefined}
+                    data-latest={(over && endingOf(camp) === id) || undefined}
+                  >
+                    <Sprite name={known ? CARDS[id] : "cardBack"} />
+                    {known ? (
+                      <span className={styles.tarotName}>{ENDINGS[id].name}</span>
+                    ) : (
+                      <span className={styles.hidden}>{NOT_FOUND}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
 
       <div className={styles.hidden} role="status" aria-live="polite">
         <p>{outcome}</p>
@@ -159,46 +216,6 @@ function Game() {
             {ending.name}. {ending.description}
           </p>
         )}
-      </div>
-
-      <ul className={styles.items}>
-        {ITEMS.map((item) => (
-          <ItemButton
-            key={item}
-            item={item}
-            pressed={camp.placed.includes(item)}
-            shown={playing ? settled : camp}
-            locked={playing}
-            onPress={() => {
-              unlockSound();
-              setCamp(press(camp, item));
-            }}
-          />
-        ))}
-      </ul>
-
-      <div className={styles.endings}>
-        <Text variant="title-4" as="h3">
-          {ENDINGS_TITLE}: {foundCount(found.length, ALL_ENDINGS.length)}
-        </Text>
-        <ul className={styles.spread}>
-          {ALL_ENDINGS.map((id) => {
-            const known = found.includes(id);
-            return (
-              <li
-                key={id}
-                className={styles.tarot}
-                data-found={known || undefined}
-                data-latest={(over && endingOf(camp) === id) || undefined}
-              >
-                <Sprite name={known ? CARDS[id] : "cardBack"} />
-                <span className={known ? styles.tarotName : styles.hidden}>
-                  {known ? ENDINGS[id].name : NOT_FOUND}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
       </div>
 
       <div className={styles.actions}>

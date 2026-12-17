@@ -1,0 +1,222 @@
+.map {
+  --leg: 0.8s;
+
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--brand-surface-sunken);
+}
+
+/* One path stroked three times: sleepers, both rails, then the gap that splits them. */
+.sleepers,
+.rails,
+.gauge {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.sleepers {
+  stroke: var(--brand-border);
+  stroke-width: 17;
+  stroke-dasharray: 3 7;
+}
+
+.rails {
+  stroke: var(--brand-border-strong);
+  stroke-width: 10;
+}
+
+.ridden {
+  stroke: var(--brand-accent);
+}
+
+.gauge {
+  stroke: var(--brand-surface-sunken);
+  stroke-width: 5;
+}
+
+.depot {
+  stroke: var(--brand-border-strong);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.station {
+  fill: var(--brand-surface);
+  stroke: var(--brand-text);
+  stroke-width: 3.5;
+}
+
+.name {
+  fill: var(--brand-text-muted);
+  font-family: var(--font-text);
+  font-size: 15px;
+  text-anchor: middle;
+}
+
+/* Native pixel art: a smoothed scale would blur it. */
+.sprite {
+  image-rendering: pixelated;
+}
+
+.away {
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+
+/* Lights up as its train pulls in, not as it sets off. */
+.here {
+  opacity: 1;
+  transition: opacity 0.3s calc(var(--leg) * 1.5);
+}
+
+.wire,
+.read {
+  fill: none;
+  stroke: var(--brand-accent);
+  stroke-width: 2.5;
+}
+
+.wire {
+  stroke-dasharray: 6 5;
+}
+
+.post {
+  stroke: var(--brand-text);
+  stroke-width: 2.5;
+}
+
+.signal {
+  cursor: help;
+  pointer-events: bounding-box;
+}
+
+.tooltip {
+  pointer-events: none;
+}
+
+.tip {
+  fill: var(--brand-surface-raised);
+  stroke: var(--brand-text);
+  stroke-width: 2;
+}
+
+.expression,
+.verdict {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.expression {
+  fill: var(--brand-text);
+}
+
+.verdict {
+  text-anchor: end;
+  font-weight: var(--weight-bold);
+}
+
+.true {
+  fill: var(--brand-control-maximise);
+}
+
+.false {
+  fill: var(--brand-danger);
+}
+
+.lamp {
+  stroke: var(--brand-text);
+  stroke-width: 2.5;
+  transition: fill 0.3s;
+}
+
+.go {
+  fill: var(--brand-control-maximise);
+}
+
+.stop {
+  fill: var(--brand-control-close);
+}
+
+.wait {
+  fill: var(--brand-control-minimise);
+}
+
+.off {
+  fill: var(--brand-surface);
+}
+
+.train {
+  transition: opacity 0.3s;
+}
+
+.parked {
+  opacity: 0.4;
+}
+
+/* Without motion paths a train stays on the `transform` its station gave it. */
+@supports (offset-path: path("M0 0 H1")) {
+  .riding,
+  .held,
+  .twoLegs {
+    transform: none;
+    offset-path: var(--ride);
+    offset-distance: 100%;
+    offset-rotate: auto;
+    animation: ride var(--leg) ease-in-out both;
+  }
+
+  .held {
+    animation-delay: var(--leg);
+  }
+
+  /* The arrival is listed last so it wins while both animations apply. */
+  .twoLegs {
+    animation:
+      ride var(--leg) ease-in-out var(--leg) both,
+      arrive var(--leg) ease-in-out;
+  }
+}
+
+@keyframes ride {
+  from {
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes arrive {
+  from {
+    offset-path: var(--arrive);
+    offset-distance: 0%;
+  }
+
+  to {
+    offset-path: var(--arrive);
+    offset-distance: 100%;
+  }
+}
+
+.car {
+  fill: var(--brand-surface-raised);
+  stroke: var(--brand-text);
+  stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riding,
+  .held,
+  .twoLegs {
+    animation: none;
+  }
+
+  .lamp,
+  .away,
+  .here,
+  .train {
+    transition: none;
+  }
+}

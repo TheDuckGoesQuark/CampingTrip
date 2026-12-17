@@ -1,0 +1,10 @@
+.note {
+  margin: var(--space-m) 0;
+  padding: var(--space-s) var(--space-m);
+  border: 2px dashed var(--brand-accent);
+  background: var(--brand-accent-subtle);
+  font-family: var(--font-text);
+  font-size: var(--text-body-sm-size);
+  line-height: var(--text-body-sm-lh);
+  color: var(--brand-text);
+}

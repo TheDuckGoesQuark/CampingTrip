@@ -3,11 +3,32 @@
   margin: var(--space-xl) 0;
 }
 
+/* The endings flank the scene; on a narrow column they stack under the items instead. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "stage stage"
+    "left right";
+  gap: var(--space-m);
+  margin: var(--space-m) 0;
+}
+
+@container (min-width: 37.5rem) {
+  .board {
+    /* 24rem is a whole number of art pixels at 1x, 1.5x and 2x, so the scene fills its column. */
+    grid-template-columns: minmax(0, 5.5rem) minmax(0, 24rem) minmax(0, 5.5rem);
+    grid-template-areas: "left stage right";
+    justify-content: center;
+  }
+}
+
 .stage {
+  grid-area: stage;
   display: flex;
-  justify-content: center;
-  max-width: 30rem;
-  margin: var(--space-m) auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
 }
 
 /* `useScale` sets the width to a whole number of device pixels per art pixel;
@@ -30,8 +51,15 @@
   white-space: nowrap;
 }
 
-.game h3 {
-  margin-top: 0;
+.title {
+  margin: 0 0 var(--space-m);
+  font-family: "Press Start 2P", var(--font-mono);
+  font-size: clamp(1rem, 4cqi, 1.5rem);
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--brand-text);
+  text-shadow: 3px 3px 0 var(--brand-accent);
 }
 
 .game .items,
@@ -49,28 +77,21 @@
   margin: 0;
 }
 
+/* Two rows of square panels, edge to edge with the scene above them. */
 .game .items {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 4.75rem));
-  justify-content: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-s);
+  width: var(--camp-width, 100%);
   margin-top: var(--space-m);
 }
 
-@container (min-width: 38rem) {
-  .game .items {
-    grid-template-columns: repeat(8, minmax(0, 4.75rem));
-  }
-}
-
 /* The frame and the fill belong to the cell, so the button over them stays see-through. */
-.item {
+.items .item {
   position: relative;
   display: grid;
+  aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid var(--brand-border);
-  border-radius: var(--radius-m);
-  background: var(--brand-surface);
 }
 
 .fill {
@@ -93,12 +114,14 @@
   background: var(--brand-accent-subtle);
 }
 
-.item[data-standing="max"] {
+.items .item[data-standing="max"] {
   border-color: var(--brand-accent);
 }
 
 .item button {
   position: relative;
+  padding: var(--space-xxs);
+  border-radius: 0;
 }
 
 .item:not([data-standing="unused"]) button {
@@ -118,6 +141,13 @@
   font-weight: var(--weight-bold);
   line-height: 1.4;
   pointer-events: none;
+}
+
+/* Too small a panel to clear the icon; the accent border and fill still mark it. */
+@container (max-width: 26rem) {
+  .max {
+    display: none;
+  }
 }
 
 .face {
@@ -149,20 +179,35 @@
   cursor: not-allowed;
 }
 
+/* Its heading and two lists are laid out by the board. */
 .endings {
-  margin-top: var(--space-m);
+  display: contents;
 }
 
 .game .spread {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-s);
-  margin-top: var(--space-s);
+}
+
+.spread[data-side="left"] {
+  grid-area: left;
+}
+
+.spread[data-side="right"] {
+  grid-area: right;
 }
 
 @container (max-width: 26rem) {
   .game .spread {
     gap: var(--space-xs);
+  }
+}
+
+@container (min-width: 37.5rem) {
+  .game .spread {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
 }
 
@@ -196,7 +241,7 @@
 }
 
 /* The card art leaves a cream plate along its bottom for the name, once that is big enough to read. */
-@container (min-width: 36rem) {
+@container (min-width: 37.5rem) {
   .tarotName {
     position: absolute;
     inset: 72% 14% 10%;
