@@ -1,3 +1,4 @@
+// comment-guard: allow (the comments are inside the post's code samples, written for its readers)
 import Code from "../../components/blog/Code";
 import { DraftNote } from "../../components/blog/DraftNote";
 import { GrowTransitions } from "../../components/blog/GrowRules";
