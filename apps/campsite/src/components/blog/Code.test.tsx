@@ -40,4 +40,35 @@ describe("Code", () => {
       expect(span.getAttribute("style")).toBeNull();
     }
   });
+
+  describe("with a diff", () => {
+    const DIFF = ` const a = 1;
+-const b = 2;
++const b = 3;
+
+ const c = 4;`;
+
+    it("highlights the code without its markers", () => {
+      const { container } = render(<Code code={DIFF} language="ts" diff />);
+      const lines = [...container.querySelectorAll(".token-line")].map((l) =>
+        l.textContent?.trim(),
+      );
+      expect(lines).toEqual(["const a = 1;", "const b = 2;", "const b = 3;", "", "const c = 4;"]);
+    });
+
+    it("marks each added and removed line, and only those", () => {
+      const { container } = render(<Code code={DIFF} language="ts" diff />);
+      const has = (line: Element, name: string) =>
+        [...line.classList].some((c) => c.includes(name));
+      const marks = [...container.querySelectorAll(".token-line")].map((l) =>
+        has(l, "added") ? "+" : has(l, "removed") ? "-" : " ",
+      );
+      expect(marks).toEqual([" ", "-", "+", " ", " "]);
+    });
+  });
+
+  it("leaves a plain block's leading characters alone", () => {
+    const { container } = render(<Code code={"-1\n+2"} language="ts" />);
+    expect(container.querySelector(".token-line")).toHaveTextContent("-1");
+  });
 });

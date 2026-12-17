@@ -159,12 +159,27 @@ describe("CampGame", () => {
     });
   });
 
-  describe("the endings row", () => {
-    it("is one list of six card backs before anything is found", () => {
+  describe("the endings", () => {
+    it("are six card backs before anything is found", () => {
       render(<CampGame />);
       expect(cards()).toHaveLength(6);
       expect(pictures()).toEqual(Array(6).fill("cardBack"));
       for (const card of cards()) expect(card).toHaveTextContent(NOT_FOUND);
+    });
+
+    it("split into two lists of three, one for each side of the scene", () => {
+      render(<CampGame />);
+      const lists = within(
+        screen.getByRole("heading", { name: /Endings found/ }).parentElement!,
+      ).getAllByRole("list");
+      expect(lists.map((list) => within(list).getAllByRole("listitem").length)).toEqual([3, 3]);
+    });
+
+    it("names an ending only once it is found", () => {
+      render(<CampGame />);
+      playThrough(BEST);
+      expect(cards()[0]).not.toHaveTextContent(NOT_FOUND);
+      expect(cards()[1]).toHaveTextContent(NOT_FOUND);
     });
 
     it("shows no ending before the last press", () => {

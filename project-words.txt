@@ -149,6 +149,8 @@ Skyscanner
 smittens
 smoothstep
 smoothsteps
+spelunking
+Stamets
 standfirst
 Stockfish
 Strava

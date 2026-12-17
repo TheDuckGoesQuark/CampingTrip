@@ -1,0 +1,104 @@
+/* The figure is its own container: the page's container is the window, wider
+   than the prose column these states have to fit. */
+.figure {
+  container: grow-dead-end / inline-size;
+  margin: var(--space-l) 0;
+}
+
+/* Two classes, to outrank the prose sheet's list margins and `li + li`. */
+.figure .path,
+.figure .branches {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.figure .branches {
+  gap: var(--space-l);
+  margin-top: var(--space-m);
+}
+
+.figure .branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+  width: 100%;
+  margin: 0;
+  padding-top: var(--space-s);
+  border-top: var(--border-frame);
+}
+
+.figure .state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0;
+}
+
+.transition {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xxs);
+}
+
+.arrow {
+  rotate: 90deg;
+}
+
+.cube {
+  width: min(100%, 11rem);
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+@container grow-dead-end (min-width: 36rem) {
+  .figure .path {
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: center;
+    column-gap: var(--space-s);
+    row-gap: var(--space-m);
+  }
+
+  .figure .branches {
+    align-items: stretch;
+    gap: var(--space-m);
+    margin-inline-start: var(--space-xl);
+    padding-inline-start: var(--space-m);
+    border-inline-start: var(--border-frame);
+  }
+
+  .figure .branch {
+    align-items: flex-start;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .figure .state {
+    flex-direction: row;
+  }
+
+  .transition {
+    width: 4.5rem;
+  }
+
+  .arrow {
+    rotate: none;
+  }
+
+  .cube {
+    width: 7rem;
+  }
+}

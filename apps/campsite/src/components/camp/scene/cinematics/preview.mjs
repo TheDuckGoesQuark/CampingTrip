@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
-const PAGE = "/blog/posts/grow-and-the-games-that-taught-me-systems.html";
+const PAGE = "/blog/posts/sudoku-for-robots.html";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

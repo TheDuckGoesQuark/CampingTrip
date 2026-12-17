@@ -1,6 +1,6 @@
 import type { Ending, Item, StateOf } from "./engine/rules";
 
-export const TITLE = "Make camp";
+export const TITLE = "GROW Camping";
 export const INTRO = "Eight things, each used once. The order is everything.";
 export const FALLBACK = "There's a small camp game here. It only runs with JavaScript on.";
 export const SCENE_LABEL = "A pixel-art clearing at the edge of a forest";
@@ -10,7 +10,6 @@ export const SKIP = "Skip";
 export const NOT_FOUND = "Not found yet";
 export const MAX = "MAX";
 export const ENDINGS_TITLE = "Endings found";
-export const UNKNOWN_ENDING = "???";
 
 export function levelOutOf(value: number, max: number): string {
   return `Level ${value} of ${max}`;

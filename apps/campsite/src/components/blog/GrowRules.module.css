@@ -1,0 +1,13 @@
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  white-space: nowrap;
+}
+
+/* Native pixel art: a smoothed scale would blur it. */
+.sprite {
+  width: auto;
+  height: 1.5rem;
+  image-rendering: pixelated;
+}

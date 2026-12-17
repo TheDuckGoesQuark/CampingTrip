@@ -364,9 +364,15 @@ only hide it.
 
 ### Blog — content to write
 
-- `growAndSystems` is published without its bridge: the paragraph on how GROW
-  shows up in how Jordan builds things. It is his to write, and the in-browser
-  game planned for the post may take its place.
+- `growAndSystems` ("Sudoku for robots") is live and being rewritten on
+  `blog/sudoku-for-robots`. Sections 7 to 9 are still `DraftNote`s, which a
+  build drops, so the branch merges only once they are written. Open on it:
+  - The fire-under-tea bug: with the tea brewing, the fire's guard lets it grow
+    to big. Step three's type-level check reports it, and its prose and output
+    block describe it, so fixing the rules means rewriting both.
+  - The red signal lamp on moves into smashed or big.
+  - `PotLine` loops with no pause control, which WCAG 2.2.2 may require.
+  - `GrowDeadEnd`, `GrowFirstMoves` and `stations/fire-torch.png` are unused.
 - `ourDesignersWriteTheUi` is written and its `draft` flag is off. It names the
   employer and the domain deliberately, so the review from someone there is the
   last gate before it is merged and deployed.

@@ -27,6 +27,16 @@
   text-indent: -3.5ch;
 }
 
+/* A removed line has no number: the gutter counts the code as it now reads. */
+.removed {
+  counter-increment: none;
+  background: var(--brand-danger-subtle);
+}
+
+.added {
+  background: var(--brand-accent-subtle);
+}
+
 .line::before {
   content: counter(line);
   display: inline-block;
@@ -36,6 +46,14 @@
   text-indent: 0;
   color: var(--brand-text-muted);
   user-select: none;
+}
+
+.added::before {
+  content: "+";
+}
+
+.removed::before {
+  content: "\2212";
 }
 
 /* A Prism token carries several types at once, and every rule below is a single
