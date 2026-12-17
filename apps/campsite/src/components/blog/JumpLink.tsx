@@ -6,11 +6,9 @@ import { easeScrollTo } from "../../utils/easeScrollTo";
 
 import styles from "./JumpLink.module.css";
 
-function travel(target: HTMLElement) {
+async function travel(target: HTMLElement) {
   const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  void easeScrollTo(target, { instant }).then((landed) => {
-    if (landed) target.focus({ preventScroll: true });
-  });
+  if (await easeScrollTo(target, { instant })) target.focus({ preventScroll: true });
 }
 
 /** Somewhere earlier in a post that a `JumpLink` can send the reader to. */
@@ -52,11 +50,11 @@ export function JumpLink({ to, children }: { to: string; children: ReactNode }) 
     if (!target) return;
     event.preventDefault();
     setAway(true);
-    travel(target);
+    void travel(target);
   };
 
   const back = () => {
-    if (origin.current) travel(origin.current);
+    if (origin.current) void travel(origin.current);
     setAway(false);
   };
 
