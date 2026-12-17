@@ -400,22 +400,16 @@ export const growAndSystems: Post = {
       </p>
       <p>
         To put it in terms the compiler will understand - from the set of all possible combinations
-        of states, does <b>this</b> particular state exist? We can set this up in two steps:
+        of states, does <b>this</b> particular state exist? We can set this up in three steps:
       </p>
-      <ol>
-        <li>
-          <p>Teach the compiler the rules: every machine, and what one move does to a world.</p>
-          <Code code={REACHABLE_RULES} language="ts" />
-        </li>
-        <li>
-          <p>Starting from an empty board, take every possible move until no new world turns up.</p>
-          <Code code={REACHABLE_SEARCH} language="ts" />
-        </li>
-        <li>
-          <p>Assert that the bad world isn't among them.</p>
-          <Code code={REACHABLE_CHECKS} language="ts" />
-        </li>
-      </ol>
+      <h3>1. Teach the compiler the rules: every machine, and what one move does to a world.</h3>
+      <Code code={REACHABLE_RULES} language="ts" />
+      <h3>
+        2. Starting from an empty board, take every possible move until no new world turns up.
+      </h3>
+      <Code code={REACHABLE_SEARCH} language="ts" />
+      <h3>3. Assert that the bad world isn't among them.</h3>
+      <Code code={REACHABLE_CHECKS} language="ts" />
       <p>
         Run that through <code>tsc</code> and you'll see:
       </p>
@@ -482,9 +476,18 @@ export const growAndSystems: Post = {
         <ol>
           <li>
             I'm moving on from my current role after three years of working with a wholesome mix of
-            quirky and clever characters.
+            quirky and clever characters, with something exciting and very different lined up.
           </li>
+          <li>
+            I've married the love of my life, and we're setting off on an adventure to find the
+            place we want to call home.
+          </li>
+          <li>I have fostered friendships that filled this year with whimsy and joy.</li>
         </ol>
+        <p>
+          So to hopefully share a little of my joy with you, here is my <b>exhaustively</b> verified
+          camping puzzle. Have fun!
+        </p>
         <Island
           load={loadCampGame}
           fallback={
